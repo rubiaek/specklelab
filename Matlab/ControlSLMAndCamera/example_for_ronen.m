@@ -1,18 +1,17 @@
 %% setting the SLM
-correction=double(imread('F:\SLM-x13138-05\deformation_correction_pattern\CAL_LSH0801946_400nm.bmp')); % Load correction pattern for your wavelength. change directory if needed
+correction=double(imread('F:\SLM-x13138-05\deformation_correction_pattern\CAL_LSH0801946_400nm.bmp')); 
 
-%%  linear 
-% phase = 2*pi*rand(size(correction)); % phase mask to apply
-m = 2; 
-x = linspace(1, m*pi, size(correction, 2));
-y = linspace(0, m*pi, size(correction, 1));
-[X, Y] = meshgrid(x,y); 
-phase = X; 
+for m = 1:30:900
+    x = linspace(0, m*pi, size(correction, 2));
+    y = linspace(0, m*pi, size(correction, 1));
+    [X, Y] = meshgrid(x,y); 
+    phase = X; 
 
-init_fig=1;
-put_phase_SLM_5(phase,correction,init_fig) %applying the mask
-pause(0.5) %wait for the phase on the SLM to stabilize. not too important, but it's good practice to put puases here and there if you don't really care about speed
-% just to make sure everything stabalizes
+    init_fig=1;
+    % phase = 2*pi*rand(size(correction)); % phase mask to apply
+    put_phase_SLM_5(phase,correction,init_fig) % applying the mask
+    pause(0.5) % Wait for the phase on the SLM to stabilize. 
+end
 
 %% setting mako camera
 %{

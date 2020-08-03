@@ -9,6 +9,9 @@ elseif camera_num==2
 vid = videoinput('gentl', 2, 'Mono8');
 elseif camera_num==3
     vid = videoinput('gige', 1, 'Mono12');
+    
+%%    vid = videoinput('gentl', 3, 'Mono8');
+
 
 else
    msgbox('camera_num should be 1 or 2 or 3')  
