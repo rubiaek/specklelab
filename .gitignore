@@ -1,1 +1,7 @@
 .idea
+pycache 
+*.pyc 
+.ipynb_checkpoints/
+*.lyx~
+*.lyx\~
+*.lyx#
