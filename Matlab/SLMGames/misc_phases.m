@@ -1,3 +1,12 @@
+%% Doc 
+% The goal of this script is to demostrate putting different phase masks on
+% ths SLM and see the effect on the camera. We see 4 different effects:
+% 1) linear phase creates a mirror like effect, where we can choose the
+% angle. 
+% 2) a ~r^2 like phase gives the effect of a lense. 
+% 3) a random kind of pattern will give us speckles
+% 4) Using the Gerchberg Saxton algorithm we can get any picture we want on the camera 
+
 %% setting HW
 % Set root object a.k.a. screen to be in pixels unit 
 set(0,'units','pixels');
@@ -26,9 +35,10 @@ Lambda = 404e-6; % mm = 404nm
 % 1 : mirror
 % 2 : lense
 % 3 : speckle 
+% 3.5 : speckle in better method 
 % 4 : Gerchberg Saxton Algorithm
 
-option = 3; 
+option = 3.5; 
 
 if option == 1 % Mirror  
     src.ExposureTime = 100;
@@ -89,6 +99,8 @@ elseif option == 3 % Speckles
         
         % This logic is to care care of dimension mismatch, when
         % 1272%block_size != 1272%3
+        % Instead of all this stupid logic I probably should have used
+        % resizem. See option 3.5 
         for i=1:block_size_y-1
             if numel(phase(:, i:block_size_y:end)) == numel(phase(:, block_size_y:block_size_y:end))
                 phase(:, i:block_size_y:end) = phase(:, block_size_y:block_size_y:end);
@@ -110,12 +122,33 @@ elseif option == 3 % Speckles
         imagesc(camera_fig.CurrentAxes, img); 
     end
     
+elseif option == 3.5 % Speckle in not stupid way
+    for pixels_in_row = 2:4:80
+        phase = 2*pi*rand([pixels_in_row, pixels_in_row]);
+        phase = resizem(phase, mat_size);
+
+        f_put_phase_on_SLM(slm_fig, phase, correction) % applying the mask
+        pause(0.5) % Wait for the phase on the SLM to stabilize. 
+        img = double(getsnapshot(vid));
+        imagesc(camera_fig.CurrentAxes, img); 
+    end
+    
 elseif option == 4 % Gerchberg Saxton 
     % Following: 
     % https://en.wikipedia.org/wiki/Gerchberg%E2%80%93Saxton_algorithm 
     % https://www.mathworks.com/matlabcentral/fileexchange/65979-gerchberg-saxton-algorithm
+    path = 'Einstein.jpg';
+    im = imread(path);
+    gray_im = rgb2gray(im);
+    drawing = resizem(gra_im,[1024,1272]);
     
-    
+    % TODO: Gerchberg_Saxton doesn't exist / work yet...
+    phase = Gerchberg_Saxton(drawing);
+    f_put_phase_on_SLM(slm_fig, phase, correction) % applying the mask
+    pause(0.5) % Wait for the phase on the SLM to stabilize. 
+    img = double(getsnapshot(vid));
+    imagesc(camera_fig.CurrentAxes, img); 
+        
 end
 
 %% closing HW
