@@ -5,3 +5,4 @@ pycache
 *.lyx~
 *.lyx\~
 *.lyx#
+*.asv
