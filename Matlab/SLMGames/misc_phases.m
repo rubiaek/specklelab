@@ -18,6 +18,7 @@ src.ExposureTime = 1000; % in microsec
 
 triggerconfig(vid,'manual')
 start(vid)
+preview(vid)
 
 % Set SLM
 correction=double(imread('F:\SLM-x13138-05\deformation_correction_pattern\CAL_LSH0801946_400nm.bmp')); 
@@ -25,9 +26,6 @@ mat_size = size(correction);
 
 slm_fig = figure(100);
 f_set_slm_figure(slm_fig); 
-
-camera_fig = figure(30);
-axes(camera_fig); % Create axis 
 
 Lambda = 404e-6; % mm = 404nm
 
@@ -38,7 +36,7 @@ Lambda = 404e-6; % mm = 404nm
 % 3.5 : speckle in better method 
 % 4 : Gerchberg Saxton Algorithm
 
-option = 3.5; 
+option = 2; 
 
 if option == 1 % Mirror  
     src.ExposureTime = 100;
@@ -52,7 +50,6 @@ if option == 1 % Mirror
         f_put_phase_on_SLM(slm_fig, phase, correction) % applying the mask
         pause(0.5) % Wait for the phase on the SLM to stabilize. 
         img = double(getsnapshot(vid));
-        imagesc(camera_fig.CurrentAxes, img); 
     end
 
 elseif option == 2 % Lense 
@@ -63,7 +60,7 @@ elseif option == 2 % Lense
     src.ExposureTime = 10000; % in microsec
     pix_to_mm = 12.5e-3; % 1 pixel of SLM == 12.5 um == 12.5e-3 mm
     % try using f = 50, 100, 150
-    for f = 150 % mm. You can see effect with finding focus with card between SLM and lense. 
+    for f = 200 % mm. You can see effect with finding focus with card between SLM and lense. 
         fprintf('f=%d\n', f);
         
         % The minus sign is important and makes it converging and not
@@ -71,7 +68,6 @@ elseif option == 2 % Lense
         K = -(pi / (Lambda*f)) * pix_to_mm^2;
 
         rad_amount = max(mat_size)/1.5;
-        phase_range = linspace(0, max_phase, rad_amount); 
 
         phase = zeros(mat_size); 
         origin = [round(mat_size(2)/2) round(mat_size(1)/2)];
@@ -84,10 +80,6 @@ elseif option == 2 % Lense
         f_put_phase_on_SLM(slm_fig, phase, correction) % applying the mask
         pause(0.5) % Wait for the phase on the SLM to stabilize. 
         img = double(getsnapshot(vid));
-        imagesc(camera_fig.CurrentAxes, img); 
-
-        % figure;
-        % imagesc(phase); 
     end
     
 elseif option == 3 % Speckles 
@@ -119,7 +111,6 @@ elseif option == 3 % Speckles
         f_put_phase_on_SLM(slm_fig, phase, correction) % applying the mask
         pause(0.5) % Wait for the phase on the SLM to stabilize. 
         img = double(getsnapshot(vid));
-        imagesc(camera_fig.CurrentAxes, img); 
     end
     
 elseif option == 3.5 % Speckle in not stupid way
@@ -130,7 +121,6 @@ elseif option == 3.5 % Speckle in not stupid way
         f_put_phase_on_SLM(slm_fig, phase, correction) % applying the mask
         pause(0.5) % Wait for the phase on the SLM to stabilize. 
         img = double(getsnapshot(vid));
-        imagesc(camera_fig.CurrentAxes, img); 
     end
     
 elseif option == 4 % Gerchberg Saxton 
@@ -147,8 +137,7 @@ elseif option == 4 % Gerchberg Saxton
     f_put_phase_on_SLM(slm_fig, phase, correction) % applying the mask
     pause(0.5) % Wait for the phase on the SLM to stabilize. 
     img = double(getsnapshot(vid));
-    imagesc(camera_fig.CurrentAxes, img); 
-        
+       
 end
 
 %% closing HW
