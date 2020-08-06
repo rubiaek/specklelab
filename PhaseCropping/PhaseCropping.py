@@ -43,7 +43,7 @@ def plot_function(X, Y):
     plt.show()
 
 
-def get_fourier(X, Y):
+def get_fourier(X, Y):o d
     fa = np.fft.fft(Y)
     freqs = np.fft.fftfreq(len(X), X[1]-X[0])
     return freqs, fa
