@@ -10,7 +10,7 @@ class Borders(object):
 
 
 class Field(object):
-    def __init__(self, Xs, Ys, Es):
+    def __init__(self, Xs: np.ndarray, Ys: np.ndarray, Es: np.ndarray):
         self.Xs = Xs
         self.Ys = Ys
         self.Es = Es
@@ -29,7 +29,7 @@ class LightSource(object):
 class SLMDevice(OpticalDevice):
     def apply(self, f: Field):
         phases = self.get_phases(f.Xs, f.Ys)
-        f.Es *= np.exp(1j*phases)
+        f.Es *= np.exp(1j * phases)
 
     def get_phases(self, xs, ys):
         raise NotImplementedError

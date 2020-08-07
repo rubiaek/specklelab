@@ -1,4 +1,5 @@
 import numpy as np
+
 from opticaldevices import LightSource
 
 
@@ -29,4 +30,17 @@ class GaussianLightSource(LightSource):
 
     def get_intensity(self, xs, ys):
         rs = np.sqrt((xs - self.center_x) ** 2 + (ys - self.center_y) ** 2)
-        return np.exp(-rs ** 2 / (2 * self.sigma**2))
+        return np.exp(-rs ** 2 / (2 * self.sigma ** 2))
+
+
+class BoxLightSource(LightSource):
+    def __init__(self, box_width: float, box_height: float):
+        super().__init__()
+        self.box_width = box_width
+        self.box_height = box_height
+
+    def get_intensity(self, xs, ys) -> np.ndarray:
+        good_xs = np.logical_and(-self.box_width / 2 < xs, xs < self.box_width / 2)
+        good_ys = np.logical_and(-self.box_height / 2 < ys, ys < self.box_height / 2)
+        good_dots: np.ndarray = np.logical_and(good_xs, good_ys)
+        return good_dots.astype('complex128')
