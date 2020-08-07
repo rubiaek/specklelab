@@ -3,6 +3,12 @@ import numpy as np
 from opticaldevices import LightSource
 
 
+class EmptyLightSource(LightSource):
+
+    def get_intensity(self, xs, ys) -> np.ndarray:
+        return 0 * xs
+
+
 class CircularLightSource(LightSource):
     CENTER_X = 0
     CENTER_Y = 0

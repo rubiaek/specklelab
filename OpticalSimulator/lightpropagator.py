@@ -1,6 +1,7 @@
 import numpy as np
 
-from opticaldevices import OpticalDevice, Field
+from lightsources import EmptyLightSource
+from opticaldevices import OpticalDevice, Field, Borders, create_field_by_light_source
 
 
 class LightPropagator(OpticalDevice):
@@ -29,3 +30,44 @@ class LightPropagator(OpticalDevice):
         fa *= np.exp(1j * k_z * self.distance)
 
         field.Es = np.fft.ifft2(fa)
+
+
+class FrenselPropagator(OpticalDevice):
+    def __init__(self, borders: Borders, x_pixels, y_pixels, distance: float):
+        super().__init__()
+
+        self.new_field = create_field_by_light_source(borders, x_pixels, y_pixels, EmptyLightSource())
+        self.distance = distance
+
+    def apply(self, field: Field):
+        for y_index, Es_y in enumerate(self.new_field.Es):
+            for x_index, Es in enumerate(Es_y):
+                x = self.new_field.Xs[y_index, x_index]
+                y = self.new_field.Ys[y_index, x_index]
+                self.new_field.Es[y_index, x_index] = self.calc_E_at_point(x, y, field)
+
+        # Update new field:
+        field.Xs = self.new_field.Xs
+        field.Ys = self.new_field.Ys
+        field.Es = self.new_field.Es
+
+    def calc_E_at_point(self, x, y, field: Field):
+        E = 0
+        wave_length = 1
+        k = (2 * np.pi) / wave_length
+
+        dx_tag = field.Xs[0, 1] - field.Xs[0, 0]
+        dy_tag = field.Ys[1, 0] - field.Ys[0, 0]
+
+        """
+        for y_index, Es_y in enumerate(field.Es):
+            for x_index, Es in enumerate(Es_y):
+                x_tag = field.Xs[y_index, x_index]
+                y_tag = field.Ys[y_index, x_index]
+                E += np.exp((1j * k / (2 * self.distance)) * ((x - x_tag) ** 2 + (y - y_tag) ** 2)) * dx_tag * dy_tag
+        """
+
+        E = np.sum(field.Es * np.exp(
+            (1j * k / (2 * self.distance)) * ((x - field.Xs) ** 2 + (y - field.Ys) ** 2)) * dx_tag * dy_tag)
+        E *= np.exp(1j * k * self.distance) / (1j * wave_length * self.distance)
+        return E

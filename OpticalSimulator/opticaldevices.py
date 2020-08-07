@@ -41,3 +41,14 @@ class Camera(OpticalDevice):
 
     def show(self, f: Field):
         raise NotImplementedError()
+
+
+def create_field_by_light_source(borders: Borders, x_pixels, y_pixels, light_source: LightSource) -> Field:
+    x_range = np.linspace(borders.mix_x, borders.max_x, x_pixels)
+    y_range = np.linspace(borders.min_y, borders.max_y, y_pixels)
+    xs, ys = np.meshgrid(x_range, y_range)
+
+    Es = light_source.get_intensity(xs, ys)
+    # Making sure the field is a complex number
+    Es = Es.astype('complex128')
+    return Field(xs, ys, Es)
