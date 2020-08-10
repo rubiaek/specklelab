@@ -11,8 +11,8 @@ from slmsimulators import SLMSimulator
 
 def main():
     # light_propagation_test()
-    # single_slit_test()
-    circular_slit_test()
+    single_slit_test()
+    # circular_slit_test()
 
 
 def single_slit_test():

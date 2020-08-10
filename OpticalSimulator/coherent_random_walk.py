@@ -11,7 +11,6 @@ from matplotlib import pyplot as plt
 
 from cameras import *
 from lightpropagator import LightPropagator
-from lightsources import BoxLightSource
 from opticaldevices import LightSource, OpticalDevice
 from opticalsimulator import Simulator
 from slmdevices import *

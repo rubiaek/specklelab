@@ -3,7 +3,7 @@ import numpy as np
 
 class Borders(object):
     def __init__(self, min_x, min_y, max_x, max_y):
-        self.mix_x = min_x
+        self.min_x = min_x
         self.min_y = min_y
         self.max_x = max_x
         self.max_y = max_y
@@ -44,7 +44,7 @@ class Camera(OpticalDevice):
 
 
 def create_field_by_light_source(borders: Borders, x_pixels, y_pixels, light_source: LightSource) -> Field:
-    x_range = np.linspace(borders.mix_x, borders.max_x, x_pixels)
+    x_range = np.linspace(borders.min_x, borders.max_x, x_pixels)
     y_range = np.linspace(borders.min_y, borders.max_y, y_pixels)
     xs, ys = np.meshgrid(x_range, y_range)
 
