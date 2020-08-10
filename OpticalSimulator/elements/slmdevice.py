@@ -2,6 +2,7 @@ import numpy as np
 
 from opticalsimulator.elements.general import Borders, FieldGrid, OpticalDevice
 
+
 class SLMDevice(OpticalDevice):
     def apply(self, f: FieldGrid):
         phases = self.get_phases(f.Xs, f.Ys)

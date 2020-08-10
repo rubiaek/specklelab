@@ -6,12 +6,10 @@ For further reading, see
  Toni Eichelkraut, Christian Vetter, Armando Perez-Leija, Hector Moya-Cessa, Demetrios N. Christodoulides,
  and Alexander Szameit, "Coherent random walks in free space," Optica 1, 268-271 (2014)
 """
-import os
 import scipy.special
 from matplotlib import pyplot as plt
 
-import sys; sys.path.append(os.path.abspath('..'))
-from opticalsimulator.elements import *
+from opticalsimulator import *
 
 
 class InitialLight(LightSource):

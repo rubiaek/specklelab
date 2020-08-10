@@ -1,1 +1,1 @@
-from opticalsimulator.elements import * 
+from opticalsimulator.elements import *

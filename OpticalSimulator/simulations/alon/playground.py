@@ -1,7 +1,6 @@
 from matplotlib import pyplot as plt
 
-import os; import sys; sys.path.append(os.path.abspath('..'))
-from opticalsimulator.elements import * 
+from opticalsimulator.elements import *
 
 
 def main():
