@@ -5,3 +5,4 @@ from opticalsimulator.elements.lens import *
 from opticalsimulator.elements.lightsource import * 
 from opticalsimulator.elements.opticalsimulator import * 
 from opticalsimulator.elements.slmdevice import * 
+from opticalsimulator.elements.realcamera import * 
