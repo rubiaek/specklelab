@@ -13,7 +13,7 @@ def single_slit_test():
     fig, axes = plt.subplots(1, 2)
 
     slit_borders = Borders(-1, -1, 1, 1)
-    x_pixels = 200
+    x_pixels = 500
     y_pixels = 2
 
     output_borders = Borders(-10e7, -1, 10e7, 1)
