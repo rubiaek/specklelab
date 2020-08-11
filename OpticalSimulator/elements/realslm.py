@@ -33,6 +33,20 @@ class RealSLMDevice(OpticalDevice):
 
 
 
+# Using MPL
+fig = plt.figure(frameon=False)
+axes = fig.add_axes([0., 0., 1., 1.,])
+
+fig.canvas.toolbar.pack_forget()
+fig.canvas.manager.window.geometry('1280x1024+1912+-30')
+correction = plt.imread(r'F:\SLM-x13138-05\deformation_correction_pattern\CAL_LSH0801946_400nm.bmp')
+phase = np.zeros(correction.shape)
+phase = np.mod(phase*255/(2*np.pi)+correction, 256)
+phase = phase*215/255
+phase = np.uint8(phase)
+axes.set_axis_off()
+axes.imshow(phase, cmap='gray', vmin=0, vmax=255)
+fig.show()
 
 # mpl.rcParams['toolbar'] = 'None' 
 # fig, axes = fig, ax = plt.subplots()
@@ -42,3 +56,9 @@ class RealSLMDevice(OpticalDevice):
 # fig.canvas.manager.window.setGeometry(50,100,640, 545)
 # fig.canvas.manager.full_screen_toggle()
 # ax.axis("off")
+
+# Using TK? 
+# import tkinter
+# root = tkinter.Tk()
+# root.geometry('1272x1024+1920+-30')
+# Seems to be hard to control every pixel...
