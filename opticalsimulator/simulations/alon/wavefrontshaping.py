@@ -6,13 +6,12 @@ and it is described here:
 I. Vellekoop, "Feedback-based wavefront shaping," Opt. Express 23, 12189-12206 (2015).
 """
 # import cv2
-from matplotlib import pyplot as plt
 # from scipy import ndimage
 from opticalsimulator import *
 
 
 class SpeckleFixerSLMDevice(SLMDevice):
-    def __init__(self, borders: Borders, speckle_size, ax:matplotlib.axes.Axes):
+    def __init__(self, borders: Borders, speckle_size, ax: matplotlib.axes.Axes):
         self.borders = borders
         self.speckle_size = speckle_size
         x_speckles = int(np.ceil((self.borders.max_x - self.borders.min_x) / speckle_size))
@@ -28,10 +27,9 @@ class SpeckleFixerSLMDevice(SLMDevice):
         return self.phase_map[x_indexes, y_indexes]
 
     def put_phase_map(self, new_phase_map):
-        self.phase_map = np.mod(new_phase_map, 2*np.pi)
+        self.phase_map = np.mod(new_phase_map, 2 * np.pi)
         self.ax.clear()
-        self.ax.imshow(self.phase_map, vmin=0, vmax=2*np.pi)
-
+        self.ax.imshow(self.phase_map, vmin=0, vmax=2 * np.pi)
 
 
 class SpecklesCamera(Camera):
@@ -49,10 +47,22 @@ class SpecklesCamera(Camera):
         # self.ax.imshow(intensity[95:125, 95:125])
         # TODO: Using imshow each time causes
         self.ax.clear()
-        self.ax.imshow(intensity, vmin=0, vmax=5000)
+        self.ax.imshow(intensity, vmin=0, vmax=1000)
 
     def get_last_picture(self):
         return self.last_picture
+
+
+class OptimizationSummary(object):
+    def __init__(self, iteration, intensities):
+        self.iteration = iteration
+        self.intensities = intensities
+
+    def plot_intensity_vs_iteration(self, ax: matplotlib.axes.Axes):
+        ax.plot(self.iteration, self.intensities, '.')
+        ax.set_title('intensity in desired area vs iteration number')
+        ax.set_xlabel('iteration')
+        ax.set_ylabel('intensity')
 
 
 class SpecklesOptimizer(object):
@@ -73,17 +83,20 @@ class SpecklesOptimizer(object):
         self.last_intensity = 0
         self.fig = fig
 
-    def optimize(self, iterations=100):
+    def optimize(self, iterations=100) -> OptimizationSummary:
+        intensity_per_iteration = np.zeros(iterations)
         for i in range(iterations):
             print(f'iteration {i}')
-            # self.fig.canvas.draw()
-            # self.fig.canvas.flush_events()
+            self.fig.canvas.draw()
+            self.fig.canvas.flush_events()
 
             partition_indexes = np.random.choice([False, True], self.phase_map.shape)
             best_phase = self._find_best_phase(partition_indexes)
             print(f'new intensity {self.last_intensity}')
+            intensity_per_iteration[i] = self.last_intensity
             self.phase_map[partition_indexes] += best_phase
-            self.phase_map = np.mod(self.phase_map, 2*np.pi)
+            self.phase_map = np.mod(self.phase_map, 2 * np.pi)
+        return OptimizationSummary(np.arange(1, iterations + 1), intensity_per_iteration)
 
     def _find_best_phase(self, pixels_to_set):
         phases = np.linspace(0, np.pi * 2, self.PHASES_TO_CHECK + 1)
@@ -96,8 +109,8 @@ class SpecklesOptimizer(object):
             self.phase_map[pixels_to_set] += d_phase
             self.slm_device.put_phase_map(self.phase_map)
             self.simulator.simulate()
-            self.fig.canvas.draw()
-            self.fig.canvas.flush_events()
+            # self.fig.canvas.draw()
+            # self.fig.canvas.flush_events()
             picture = self.camera.last_picture
             intensities[i] = self._calc_intensity(picture)
 
@@ -166,9 +179,13 @@ def focus_speckles():
     plt.show(block=False)
     roi = Borders(300, 150, 303, 153)  # In pixels...
     optimizer = SpecklesOptimizer(borders, roi, slm_pixel_size, simulator, slm_fixer, output_camera, fig)
-    optimizer.optimize(100)
+    summary = optimizer.optimize(150)
+
+    fig, ax = plt.subplots()
+    summary.plot_intensity_vs_iteration(ax)
 
     plt.show()
+
 
 def main():
     focus_speckles()
