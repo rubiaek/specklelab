@@ -5,9 +5,13 @@ The algorithm used of the optimization is called Random  partitioning  algorithm
 and it is described here:
 I. Vellekoop, "Feedback-based wavefront shaping," Opt. Express 23, 12189-12206 (2015).
 """
-# import cv2
-# from scipy import ndimage
-from opticalsimulator import *
+import matplotlib.axes
+import numpy as np
+from matplotlib import pyplot as plt
+from scipy import ndimage
+
+from opticalsimulator import RealSLMDevice, SLMDevice, Borders, Camera, FieldGrid, Simulator, VimbaCamera, FourierLens, \
+    SpeckleSLMDevice, GaussianLightSource
 
 
 class SpeckleFixerSLMDevice(SLMDevice):
@@ -32,6 +36,18 @@ class SpeckleFixerSLMDevice(SLMDevice):
         self.ax.imshow(self.phase_map, vmin=0, vmax=2 * np.pi)
 
 
+class RealSLMDeviceAdapter(object):
+    def __init__(self):
+        self.device = RealSLMDevice()
+        self.phase_map = np.zeros(1024, 1272)
+
+    def put_phase_map(self, new_phase_map):
+        # Fixing the sizes
+        zoom = np.array(self.phase_map.shape) / np.array(new_phase_map.shape)
+        ndimage.zoom(new_phase_map, zoom, self.phase_map, order=1)
+        self.device.update_phase(new_phase_map)
+
+
 class SpecklesCamera(Camera):
     def __init__(self, name, ax: matplotlib.axes.Axes):
         self.name = name
@@ -48,6 +64,21 @@ class SpecklesCamera(Camera):
         # TODO: Using imshow each time causes
         self.ax.clear()
         self.ax.imshow(intensity, vmin=0, vmax=1000)
+
+    def get_last_picture(self):
+        return self.last_picture
+
+
+class RealCameraAdapter(SpecklesCamera):
+    def __init__(self, ax: matplotlib.axes.Axes):
+        self.camera = VimbaCamera(1)
+        self.ax = ax
+
+    def show(self, f: FieldGrid):
+        im = self.camera.get_image()
+        self.ax.clear()
+        self.ax.imshow(im)
+        self.last_picture = im
 
     def get_last_picture(self):
         return self.last_picture
@@ -144,7 +175,7 @@ class SpecklesOptimizer(object):
         return np.angle(A)
 
 
-def focus_speckles():
+def simulate_focus_speckles():
     fig, axes = plt.subplots(1, 3)
     slm_ax, before_ax, after_ax = axes
 
@@ -187,8 +218,46 @@ def focus_speckles():
     plt.show()
 
 
+class MockSimulator(Simulator):
+    def __init__(self):
+        pass
+
+    def simulate(self):
+        for device in self.devices:
+            device.apply(None)
+
+
+def focus_speckles_in_lab():
+    fig, axes = plt.subplots(1, 3)
+    slm_ax, before_ax, after_ax = axes
+
+    slm_fixer = RealSLMDeviceAdapter()
+    output_camera = RealCameraAdapter('output', None)
+
+    simulator = MockSimulator()
+    simulator.add_device(slm_fixer)
+    simulator.add_device(output_camera)
+
+    # Creating 'before' (original) image
+    output_camera.ax = before_ax
+    simulator.simulate()
+    output_camera.ax = after_ax
+
+    fig.show()
+    roi = Borders(300, 150, 303, 153)  # In pixels...
+    super_pixel_size = 3
+    borders = Borders(0, 0, 1272 / super_pixel_size, 1024 / super_pixel_size)
+    optimizer = SpecklesOptimizer(borders, roi, super_pixel_size, simulator, slm_fixer, output_camera, fig)
+    summary = optimizer.optimize(150)
+
+    fig, ax = plt.subplots()
+    summary.plot_intensity_vs_iteration(ax)
+
+    plt.show()
+
+
 def main():
-    focus_speckles()
+    focus_speckles_in_lab()
 
 
 if __name__ == '__main__':
