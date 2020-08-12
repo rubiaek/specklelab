@@ -1,20 +1,18 @@
-import wx
-import threading
-import numpy as np 
+import numpy as np
 import matplotlib.pyplot as plt 
 
 from opticalsimulator.elements.general import Borders, FieldGrid, OpticalDevice
 
 
 configs = {1: {
-    'monitor_num' : 0,
-    'correction_path' : r'F:\SLM-x13138-05\deformation_correction_pattern\CAL_LSH0801946_400nm.bmp',
-    'alpha' : 215,    # for 404nm, taken from the data sheet 
-    'geometry' : '1272x1024+1913+-30'
+    'monitor_num': 0,
+    'correction_path': r'F:\SLM-x13138-05\deformation_correction_pattern\CAL_LSH0801946_400nm.bmp',
+    'alpha': 215,    # for 404nm, taken from the data sheet
+    'geometry': '1272x1024+1913+-30'
 }}
 
 
-class RealSLMDevice(OpticalDevice):
+class RealSLMDevice(object):
     def __init__(self, config_num=1):
         self.config_num = config_num
         self.correction = plt.imread(configs[self.config_num]['correction_path'])

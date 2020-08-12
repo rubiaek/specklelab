@@ -7,3 +7,5 @@ from opticalsimulator.elements.simulator import *
 from opticalsimulator.elements.slmdevice import * 
 from opticalsimulator.elements.realcamera import * 
 from opticalsimulator.elements.realslm import *
+from opticalsimulator.elements.mask import *
+from opticalsimulator.elements.slmmask import *

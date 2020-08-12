@@ -21,3 +21,4 @@ class BasicCamera(Camera):
         intensity = np.abs(f.Es) ** 2
         self.ax.pcolormesh(f.Xs, f.Ys, intensity, shading='nearest')
         self.ax.set_title(self.name)
+        self.ax.figure.show()

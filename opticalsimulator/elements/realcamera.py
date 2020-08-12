@@ -1,6 +1,9 @@
 from opticalsimulator.elements.general import Borders, OpticalDevice
 
-from vimba import Vimba 
+try:
+    from vimba import Vimba
+except ImportError:
+    print("can't use vimbacamera")
 import numpy as np 
 import matplotlib.pyplot as plt 
 
