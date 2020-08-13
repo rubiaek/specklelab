@@ -22,6 +22,7 @@ class RealSLMDevice(object):
         self.fig.canvas.toolbar.pack_forget()
         self.fig.canvas.manager.window.geometry(configs[self.config_num]['geometry'])
         self.axes.set_axis_off()
+        self.update_phase(0)
         
     def update_phase(self, phase):
         """" phase between 0-2*pi"""
