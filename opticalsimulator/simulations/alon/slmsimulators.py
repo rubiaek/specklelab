@@ -4,14 +4,14 @@ from opticalsimulator.elements import *
 
 
 class SLMSimulator(object):
-    def __init__(self, slm_device: SLMDevice, ax: matplotlib.axes.Axes):
+    def __init__(self, slm_device: SLMDevice, ax: matplotlib.axes.Axes, roi=None):
         borders = Borders(-1, -1, 1, 1)
         x_pixels = 1000
         y_pixels = 1000
 
-        light_source = GaussianLightSource(sigma=0.6)
+        light_source = GaussianLightSource(-0, sigma=0.6)
         fourier_lens = FourierLens()
-        output_camera = BasicCamera('output', ax)
+        output_camera = BasicCamera('output', ax, roi)
 
         simulator = Simulator(borders, x_pixels, y_pixels, light_source)
         simulator.add_device(slm_device)
