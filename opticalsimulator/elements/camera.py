@@ -25,8 +25,6 @@ class BasicCamera(Camera):
 
         self.ax.clear()
         self.ax.pcolormesh(f.Xs, f.Ys, intensity, shading='nearest')
-        intensity = np.abs(f.Es) ** 2
-        self.ax.pcolormesh(f.Xs, f.Ys, intensity, shading='nearest', vmax=1500e7)
         self.ax.set_title(self.name)
         self.ax.figure.show()
         self.ax.figure.canvas.flush_events()
