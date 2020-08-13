@@ -29,10 +29,10 @@ def simulate():
     fig, axes = plt.subplots(1, 2)
 
     borders = Borders(-1, -1, 1, 1)
-    light_source = GaussianLightSource(sigma=0.04)
-    field = create_field_grid_by_light_source(borders, 600, 600, light_source)
+    light_source = GaussianLightSource(sigma=0.02)
 
     input_camera = BasicCamera('input', axes[0])
+    field = create_field_grid_by_light_source(borders, 600, 600, light_source)
     input_camera.apply(field)
 
     mask_border = Borders(-1, -1, 1, 1)  # TODO: Play with this!
@@ -40,10 +40,11 @@ def simulate():
     pixels_y = 1024
     slm = SLMMask(mask_border, pixels_x=pixels_x, pixels_y=pixels_y)
 
-    angle = np.pi / 6
-    for m in range(1, 1000, 20):
+    angle = -np.pi/4
+    for m in range(1, 1000, 50):
+        field = create_field_grid_by_light_source(borders, 400, 400, light_source)
         mirror_phase = get_mirror_phase(m, angle, pixels_x, pixels_y)
-        slm.update_phase(mirror_phase)  # Make this better
+        slm.update_phase(mirror_phase)
 
         field = slm.prop_through(field)
         fourier_lens = FourierLens()
