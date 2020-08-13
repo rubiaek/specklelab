@@ -40,13 +40,14 @@ def simulate():
     pixels_y = 1024
     slm = SLMMask(mask_border, pixels_x=pixels_x, pixels_y=pixels_y)
 
-    angle = -np.pi/4
-    for m in range(1, 1000, 50):
+    angle = np.pi/4
+    for m in range(200, 300, 20):
         field = create_field_grid_by_light_source(borders, 400, 400, light_source)
         mirror_phase = get_mirror_phase(m, angle, pixels_x, pixels_y)
         slm.update_phase(mirror_phase)
 
         field = slm.prop_through(field)
+        # Fourier lense takes us through the lense, to z=f of lense
         fourier_lens = FourierLens()
         field = fourier_lens.apply(field)
 

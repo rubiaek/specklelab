@@ -4,7 +4,6 @@ from opticalsimulator.elements.lightsource import EmptyLightSource, create_field
 from opticalsimulator.elements.general import OpticalDevice, FieldGrid, Borders
 
 
-
 class AngularMomentumPropagator(OpticalDevice):
     def __init__(self, distance):
         super().__init__()
@@ -31,6 +30,7 @@ class AngularMomentumPropagator(OpticalDevice):
         fa *= np.exp(1j * k_z * self.distance)
 
         field.Es = np.fft.ifft2(fa)
+        return field
 
 
 class FrenselPropagator(OpticalDevice):
@@ -51,6 +51,8 @@ class FrenselPropagator(OpticalDevice):
         field.Xs = self.new_field.Xs
         field.Ys = self.new_field.Ys
         field.Es = self.new_field.Es
+
+        return field
 
     def calc_E_at_point(self, x, y, field: FieldGrid):
         E = 0
