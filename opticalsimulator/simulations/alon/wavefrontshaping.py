@@ -35,7 +35,7 @@ class SpeckleFixerSLMDevice(SLMDevice):
     def put_phase_map(self, new_phase_map):
         self.phase_map = np.mod(new_phase_map, 2 * np.pi)
         self.ax.clear()
-        self.ax.imshow(self.phase_map, vmin=0, vmax=2 * np.pi)
+        self.ax.imshow(self.phase_map, cmap='gray', vmin=0, vmax=2 * np.pi)
 
 
 class RealSLMDeviceAdapter(object):
@@ -109,7 +109,7 @@ class OptimizationSummary(object):
 
 
 class SpecklesOptimizer(object):
-    PHASES_TO_CHECK = 7
+    PHASES_TO_CHECK = 10
 
     def __init__(self, borders: Borders, roi: Borders, pixel_size, simulator: Simulator,
                  slm_device: SpeckleFixerSLMDevice,
@@ -209,7 +209,7 @@ def simulate_focus_speckles():
     output_camera = SpecklesCamera('output', None)
 
     simulator = Simulator(borders, x_pixels, y_pixels, light_source)
-    # simulator.add_device(diffuser)
+    simulator.add_device(diffuser)
     simulator.add_device(slm_fixer)
     simulator.add_device(fourier_lens)
     simulator.add_device(output_camera)
@@ -315,10 +315,10 @@ def test_response_time():
 
 
 def main():
-    # simulate_focus_speckles()
+    simulate_focus_speckles()
     # focus_speckles_in_lab()
     # tests()
-    test_response_time()
+    # test_response_time()
 
 
 if __name__ == '__main__':
