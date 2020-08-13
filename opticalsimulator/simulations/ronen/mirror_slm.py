@@ -35,7 +35,7 @@ def simulate():
     field = create_field_grid_by_light_source(borders, 600, 600, light_source)
     input_camera.apply(field)
 
-    mask_border = Borders(-1, -1, 1, 1)  # TODO: Play with this!
+    mask_border = Borders(-1, -1, 1, 1)
     pixels_x = 1272
     pixels_y = 1024
     slm = SLMMask(mask_border, pixels_x=pixels_x, pixels_y=pixels_y)

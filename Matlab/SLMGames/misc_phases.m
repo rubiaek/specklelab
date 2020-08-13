@@ -132,7 +132,6 @@ elseif option == 4 % Gerchberg Saxton
     gray_im = rgb2gray(im);
     drawing = resizem(gra_im,[1024,1272]);
     
-    % TODO: Gerchberg_Saxton doesn't exist / work yet...
     phase = Gerchberg_Saxton(drawing);
     f_put_phase_on_SLM(slm_fig, phase, correction) % applying the mask
     pause(0.5) % Wait for the phase on the SLM to stabilize. 

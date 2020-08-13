@@ -36,7 +36,6 @@ y_pix_index = moved_Ys / pixel_size_y
 x_pix_index = x_pix_index.astype('int')
 y_pix_index = y_pix_index.astype('int')
 
-# TODO: check does this zero the right things..
 to_zero_x = x_pix_index > pixels_x
 to_zero_x = np.logical_or(to_zero_x, x_pix_index < 0)
 

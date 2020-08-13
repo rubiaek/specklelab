@@ -3,6 +3,9 @@ from opticalsimulator.elements.general import Borders, FieldGrid
 
 
 class LightSource(object):
+    def __init__(self, wavelength=1):
+        self.wavelength = wavelength
+
     def get_intensity(self, xs, ys) -> np.ndarray:
         raise NotImplementedError()
 
@@ -15,7 +18,7 @@ def create_field_grid_by_light_source(borders: Borders, x_pixels, y_pixels, ligh
     Es = light_source.get_intensity(xs, ys)
     # Making sure the field is a complex number
     Es = Es.astype('complex128')
-    return FieldGrid(xs, ys, Es)
+    return FieldGrid(xs, ys, Es, light_source.wavelength)
 
 
 class EmptyLightSource(LightSource):
@@ -29,7 +32,8 @@ class CircularLightSource(LightSource):
     CENTER_Y = 0
     RADIUS = 0.05
 
-    def __init__(self, center_x=CENTER_X, center_y=CENTER_Y, radius=RADIUS):
+    def __init__(self, center_x=CENTER_X, center_y=CENTER_Y, radius=RADIUS, **args):
+        super().__init__(**args)
         self.center_x = center_x
         self.center_y = center_y
         self.radius = radius
@@ -44,7 +48,8 @@ class GaussianLightSource(LightSource):
     CENTER_Y = 0
     SIGMA = 0.00001
 
-    def __init__(self, center_x=CENTER_X, center_y=CENTER_Y, sigma=SIGMA):
+    def __init__(self, center_x=CENTER_X, center_y=CENTER_Y, sigma=SIGMA, **args):
+        super().__init__(**args)
         self.center_x = center_x
         self.center_y = center_y
         self.sigma = sigma
@@ -55,8 +60,8 @@ class GaussianLightSource(LightSource):
 
 
 class BoxLightSource(LightSource):
-    def __init__(self, box_width: float, box_height: float):
-        super().__init__()
+    def __init__(self, box_width: float, box_height: float, **args):
+        super().__init__(**args)
         self.box_width = box_width
         self.box_height = box_height
 

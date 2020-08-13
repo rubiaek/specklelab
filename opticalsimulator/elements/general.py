@@ -18,10 +18,11 @@ class Borders(object):
 
 
 class FieldGrid(object):
-    def __init__(self, Xs: np.ndarray, Ys: np.ndarray, Es: np.ndarray):
+    def __init__(self, Xs: np.ndarray, Ys: np.ndarray, Es: np.ndarray, wavelength=1):
         self.Xs = Xs
         self.Ys = Ys
         self.Es = Es
+        self.wavelength = wavelength
 
 
 class OpticalDevice(object):
