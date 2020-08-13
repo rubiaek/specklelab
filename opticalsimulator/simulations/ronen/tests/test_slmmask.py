@@ -1,5 +1,5 @@
 """
-This is for checking the logic of finding pixels in slmmask.py is correct
+This is for checking the logic of finding pixels in _coords_to_phase in slmmask.py is correct
 """
 
 import numpy as np

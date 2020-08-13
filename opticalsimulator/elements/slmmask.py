@@ -13,10 +13,12 @@ class SLMMask(Mask):
         self.pixel_size_x = active_borders.width / pixels_x
         self.pixel_size_y = active_borders.height / pixels_y
         self.phase_mask = np.zeros([pixels_x, pixels_y])
+        self.correction = np.zeros([pixels_x, pixels_y])
 
     def update_phase(self, phase):
         assert isinstance(phase, np.ndarray)
-        assert phase.shape == (self.pixels_x, self.pixels_y)
+        # pixels_x = amount of columns
+        assert phase.shape == (self.pixels_y, self.pixels_x)
         self.phase_mask = phase
 
     def prop_through(self, field_grid: FieldGrid) -> FieldGrid:
@@ -36,16 +38,17 @@ class SLMMask(Mask):
         x_pix_index = x_pix_index.astype('int')
         y_pix_index = y_pix_index.astype('int')
 
-        to_zero_x = x_pix_index >= self.pixels_x - 1
+        to_zero_x = x_pix_index >= self.pixels_y - 1
         to_zero_x = np.logical_or(to_zero_x, x_pix_index < 0)
 
-        to_zero_y = y_pix_index >= self.pixels_y - 1
+        to_zero_y = y_pix_index >= self.pixels_x - 1
         to_zero_y = np.logical_or(to_zero_y, y_pix_index < 0)
 
         x_pix_index[to_zero_x] = 0
         y_pix_index[to_zero_y] = 0
 
         phases = self.phase_mask[x_pix_index, y_pix_index]
-        phases[to_zero_x, to_zero_y] = 0
+        phases[to_zero_x] = 0
+        phases[to_zero_y] = 0
 
         return phases

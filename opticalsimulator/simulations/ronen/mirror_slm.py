@@ -6,7 +6,10 @@ import matplotlib.pyplot as plt
 import time 
 
 
-def main(slm, cam):
+def lab():
+    slm = RealSLMDevice()
+    cam = VimbaCamera(1)
+
     angle = np.pi/4
     fig, ax = plt.subplots()
     for m in range(1, 200, 20):
@@ -19,18 +22,14 @@ def main(slm, cam):
         plt.pause(0.0001)  # Note this correction
         slm.update_phase(phase)
 
-
-def lab():
-    slm = RealSLMDevice()
-    cam = VimbaCamera(1)
-    main(slm, cam)
+    cam.close()
 
 
 def simulate():
     fig, axes = plt.subplots(1, 2)
 
     borders = Borders(-1, -1, 1, 1)
-    light_source = GaussianLightSource(sigma=0.3)
+    light_source = GaussianLightSource(sigma=0.04)
     field = create_field_grid_by_light_source(borders, 600, 600, light_source)
 
     input_camera = BasicCamera('input', axes[0])
@@ -40,20 +39,27 @@ def simulate():
     pixels_x = 1272
     pixels_y = 1024
     slm = SLMMask(mask_border, pixels_x=pixels_x, pixels_y=pixels_y)
-    field = slm.prop_through(field)
-    slm.update_phase(get_mirror_phase(7, np.pi/4, pixels_x, pixels_y))
-    # TODO: Now go through fourier lense
-    output_camera = BasicCamera('output', axes[1])
-    output_camera.apply(field)
+
+    angle = np.pi / 6
+    for m in range(1, 1000, 20):
+        mirror_phase = get_mirror_phase(m, angle, pixels_x, pixels_y)
+        slm.update_phase(mirror_phase)  # Make this better
+
+        field = slm.prop_through(field)
+        fourier_lens = FourierLens()
+        field = fourier_lens.apply(field)
+
+        output_camera = BasicCamera('output', axes[1])
+        output_camera.apply(field)
 
     plt.show()
 
 
 def get_mirror_phase(m, angle, sizex, sizey):
-    x = np.linspace(0, m*np.pi, sizex)
-    y = np.linspace(0, m*np.pi, sizey)
-    X, Y = np.meshgrid(x,y)
-    phase = np.sin(angle)*X + np.cos(angle)*Y
+    X = np.linspace(0, m*np.pi, sizex)
+    Y = np.linspace(0, m*np.pi, sizey)
+    Xs, Ys = np.meshgrid(X, Y)
+    phase = np.sin(angle)*Xs + np.cos(angle)*Ys
     return phase 
 
 
