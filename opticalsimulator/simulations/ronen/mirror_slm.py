@@ -8,10 +8,14 @@ import time
 
 def main(slm, cam):
     angle = np.pi/4
+    fig, ax = plt.subplots()
     for m in range(1, 200, 20):
         phase = get_mirror_phase(m, angle, slm.correction.shape[1], slm.correction.shape[0])
         time.sleep(0.2)
-        cam.show_image()
+        im = cam.get_image()
+        ax.clear()
+        ax.imshow(im)
+        fig.show()
         plt.pause(0.0001)  # Note this correction
         slm.update_phase(phase)
 
@@ -23,7 +27,26 @@ def lab():
 
 
 def simulate():
-    pass
+    fig, axes = plt.subplots(1, 2)
+
+    borders = Borders(-1, -1, 1, 1)
+    light_source = GaussianLightSource(sigma=0.3)
+    field = create_field_grid_by_light_source(borders, 600, 600, light_source)
+
+    input_camera = BasicCamera('input', axes[0])
+    input_camera.apply(field)
+
+    mask_border = Borders(-1, -1, 1, 1)  # TODO: Play with this!
+    pixels_x = 1272
+    pixels_y = 1024
+    slm = SLMMask(mask_border, pixels_x=pixels_x, pixels_y=pixels_y)
+    field = slm.prop_through(field)
+    slm.update_phase(get_mirror_phase(7, np.pi/4, pixels_x, pixels_y))
+    # TODO: Now go through fourier lense
+    output_camera = BasicCamera('output', axes[1])
+    output_camera.apply(field)
+
+    plt.show()
 
 
 def get_mirror_phase(m, angle, sizex, sizey):
@@ -35,4 +58,4 @@ def get_mirror_phase(m, angle, sizex, sizey):
 
 
 if __name__ == "__main__":
-    lab()
+    simulate()

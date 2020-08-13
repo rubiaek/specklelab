@@ -1,13 +1,51 @@
-from opticalsimulator.elements.general import Borders
+import numpy as np
+
+from opticalsimulator.elements.general import Borders, FieldGrid
 from opticalsimulator.elements.mask import Mask
 
 
 class SLMMask(Mask):
-    def __init__(self, active_borders: Borders, pixels_x, pixels_y, **mask_params):
+    def __init__(self, active_borders: Borders, pixels_x=1272, pixels_y=1024, **mask_params):
         """ active_borders in space"""
         super().__init__(active_borders=active_borders, **mask_params)
         self.pixels_x = pixels_x
         self.pixels_y = pixels_y
         self.pixel_size_x = active_borders.width / pixels_x
         self.pixel_size_y = active_borders.height / pixels_y
+        self.phase_mask = np.zeros([pixels_x, pixels_y])
 
+    def update_phase(self, phase):
+        assert isinstance(phase, np.ndarray)
+        assert phase.shape == (self.pixels_x, self.pixels_y)
+        self.phase_mask = phase
+
+    def prop_through(self, field_grid: FieldGrid) -> FieldGrid:
+        field_grid = super().prop_through(field_grid)
+        phases = self._coords_to_phase(field_grid)
+        field_grid.Es *= np.exp(1j * phases)
+
+        return field_grid
+
+    def _coords_to_phase(self, field_grid: FieldGrid):
+        # Think of Xs as x coord and Ys as y coord. it works
+        moved_Xs = field_grid.Xs - self.active_borders.min_x
+        moved_Ys = field_grid.Ys - self.active_borders.min_y
+        x_pix_index = moved_Xs / self.pixel_size_x
+        y_pix_index = moved_Ys / self.pixel_size_y
+
+        x_pix_index = x_pix_index.astype('int')
+        y_pix_index = y_pix_index.astype('int')
+
+        to_zero_x = x_pix_index >= self.pixels_x - 1
+        to_zero_x = np.logical_or(to_zero_x, x_pix_index < 0)
+
+        to_zero_y = y_pix_index >= self.pixels_y - 1
+        to_zero_y = np.logical_or(to_zero_y, y_pix_index < 0)
+
+        x_pix_index[to_zero_x] = 0
+        y_pix_index[to_zero_y] = 0
+
+        phases = self.phase_mask[x_pix_index, y_pix_index]
+        phases[to_zero_x, to_zero_y] = 0
+
+        return phases

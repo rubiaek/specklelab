@@ -24,7 +24,7 @@ class RealSLMDevice(object):
         self.axes.set_axis_off()
         
     def update_phase(self, phase):
-        ''' phase between 0-2*pi'''
+        """" phase between 0-2*pi"""
         # Calculating image to send to the SLM (see data sheet for an example)
         phase = np.mod(phase*255/(2*np.pi)+self.correction, 256)
         phase = phase*configs[self.config_num]['alpha']/255
