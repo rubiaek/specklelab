@@ -57,7 +57,7 @@ class RealSLMDeviceAdapter(object):
 
     def apply(self, f):
         self.device.update_phase(self.phase_map + self.diffusion_phase_map)
-        time.sleep(0.001)
+        time.sleep(0.2)
 
 
 class SpecklesCamera(Camera):
@@ -83,7 +83,7 @@ class SpecklesCamera(Camera):
 
 class RealCameraAdapter(SpecklesCamera):
     def __init__(self, ax: matplotlib.axes.Axes):
-        self.camera = VimbaCamera(1, exposure_time=150e3)
+        self.camera = VimbaCamera(1, exposure_time=50e3)
         self.ax = ax
 
     def show(self, f: FieldGrid):
@@ -119,14 +119,14 @@ class SpecklesOptimizer(object):
         self.pixel_size = pixel_size
         self.x_pixels = int((self.borders.max_x - self.borders.min_x) / pixel_size) + 1
         self.y_pixels = int((self.borders.max_y - self.borders.min_y) / pixel_size) + 1
-        self.phase_map = np.zeros((self.y_pixels, self.x_pixels))
+        self.phase_map:np.ndarray = np.zeros((self.y_pixels, self.x_pixels))
         self.simulator = simulator
         self.slm_device = slm_device
         self.camera = camera
         self.last_intensity = 0
         self.fig = fig
 
-    def optimize(self, iterations=100) -> OptimizationSummary:
+    def partitioning_optimize(self, iterations=100) -> OptimizationSummary:
         intensity_per_iteration = np.zeros(iterations)
         for i in range(iterations):
             print(f'iteration {i}')
@@ -140,6 +140,23 @@ class SpecklesOptimizer(object):
             self.phase_map[partition_indexes] += best_phase
             self.phase_map = np.mod(self.phase_map, 2 * np.pi)
         return OptimizationSummary(np.arange(1, iterations + 1), intensity_per_iteration)
+
+    def single_pixel_optimize(self):
+        intensity_per_iteration = np.zeros(self.x_pixels*self.y_pixels)
+        for x_index in range(self.x_pixels):
+            for y_index in range(self.y_pixels):
+                print(f'optimizing {x_index}, {y_index}')
+                self.fig.canvas.draw()
+                self.fig.canvas.flush_events()
+
+                partition_indexes = np.zeros(self.phase_map.shape, 'bool')
+                partition_indexes[x_index, y_index] = True
+                best_phase = self._find_best_phase(partition_indexes)
+                print(f'new intensity {self.last_intensity}')
+                intensity_per_iteration[x_index*self.y_pixels + y_index] = self.last_intensity
+                self.phase_map[partition_indexes] += best_phase
+                self.phase_map = np.mod(self.phase_map, 2 * np.pi)
+        return OptimizationSummary(np.arange(1, len(intensity_per_iteration) + 1), intensity_per_iteration)
 
     def _find_best_phase(self, pixels_to_set):
         phases = np.linspace(0, np.pi * 2, self.PHASES_TO_CHECK + 1)
@@ -198,8 +215,8 @@ def simulate_focus_speckles():
     x_pixels = 500
     y_pixels = 500
 
-    diffuser_pixel_size = 0.005
-    slm_pixel_size = 0.01
+    diffuser_pixel_size = 0.01
+    slm_pixel_size = 0.2
 
     light_source = GaussianLightSource(sigma=0.03)
     # input_camera = BasicCamera('input', axes[0])
@@ -222,7 +239,8 @@ def simulate_focus_speckles():
     plt.show(block=False)
     roi = Borders(300, 150, 303, 153)  # In pixels...
     optimizer = SpecklesOptimizer(borders, roi, slm_pixel_size, simulator, slm_fixer, output_camera, fig)
-    summary = optimizer.optimize(150)
+    # summary = optimizer.partitioning_optimize(150)
+    summary = optimizer.single_pixel_optimize()
 
     fig, ax = plt.subplots()
     summary.plot_intensity_vs_iteration(ax)
@@ -286,7 +304,7 @@ def tests():
 
 
 def test_response_time():
-    fig, axes = plt.subplots(5, 7)
+    fig, axes = plt.subplots(5, 2)
 
     output_camera = RealCameraAdapter(None)
     slm_fixer = RealSLMDeviceAdapter()
