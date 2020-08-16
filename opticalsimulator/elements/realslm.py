@@ -17,7 +17,7 @@ class RealSLMDevice(object):
         self.config_num = config_num
         self.correction = plt.imread(configs[self.config_num]['correction_path'])
 
-        self.fig = plt.figure(frameon=False)
+        self.fig = plt.figure('SLM-Figure', frameon=False)
         self.axes = self.fig.add_axes([0., 0., 1., 1.,])
         self.fig.canvas.toolbar.pack_forget()
         self.fig.canvas.manager.window.geometry(configs[self.config_num]['geometry'])
