@@ -36,7 +36,12 @@ def find_beam_center_using_step_phase():
 class RealSLMDeviceAdapter(object):
     def __init__(self):
         self.device = RealSLMDevice()
-        self.phase_map = np.zeros((1024, 1272))
+        self.x_pixels = 1272
+        self.y_pixels = 1024
+        self.phase_map = np.zeros((self.y_pixels, self.x_pixels))
+        x = np.arange(0, self.x_pixels)
+        y = np.arange(0, self.y_pixels)
+        self.xs, self.ys = np.meshgrid(x, y)
 
     def put_x_step(self, x):
         x = int(x)
@@ -68,17 +73,23 @@ class RealSLMDeviceAdapter(object):
         self.device.update_phase(self.phase_map)
         time.sleep(0.2)
 
+    def update(self):
+        self.device.update_phase(self.phase_map)
+        time.sleep(0.2)
+
 
 def find_beam_center_using_step_phase_in_lab_x():
     fig, axes = plt.subplots(3, 5)
     slm_device = RealSLMDeviceAdapter()
     # roi = Borders(360, 260, 450, 320)
-    roi = Borders(0, 0, 640, 480)
+    roi = Borders(400, 240, 460, 320)
+    # roi = Borders(0, 0, 640, 480)
 
     camera = VimbaCamera(1, borders=roi)
     # for x, ax in zip(np.linspace(0, 1272, 15), axes.flat):
-    # for x, ax in zip(np.linspace(600, 700, 15), axes.flat):
-    for x, ax in zip(np.linspace(630, 670, 15), axes.flat):
+    # for x, ax in zip(np.linspace(500, 800, 15), axes.flat):
+    # for x, ax in zip(np.linspace(620, 750, 15), axes.flat):
+    for x, ax in zip(np.linspace(670, 730, 15), axes.flat):
         slm_device.put_x_step(int(x))
         ax.set_title(f'x={int(x)}')
         im = camera.get_image()
@@ -87,7 +98,24 @@ def find_beam_center_using_step_phase_in_lab_x():
     plt.show()
 
 
-<<<<<<< HEAD
+def find_beam_center_using_step_phase_in_lab_y():
+    fig, axes = plt.subplots(3, 5)
+    slm_device = RealSLMDeviceAdapter()
+    roi = Borders(400, 240, 460, 320)
+    # roi = Borders(0, 0, 440, 344)
+
+    with VimbaCamera(1, borders=roi) as camera:
+        # for y, ax in zip(np.linspace(0, 1024, 15), axes.flat):
+        # for y, ax in zip(np.linspace(400, 600, 15), axes.flat):
+        for y, ax in zip(np.linspace(430, 530, 15), axes.flat):
+            slm_device.put_y_step(int(y))
+            ax.set_title(f'y={int(y)}')
+            im = camera.get_image()
+            ax.imshow(im, vmin=0, vmax=255)
+
+    plt.show()
+
+
 def find_beam_center_using_curved_mirror_test():
     class CurvedMirrorSLMDevice(SLMDevice):
         def get_phases(self, xs, ys):
@@ -139,7 +167,8 @@ def get_center_by_maximum(image: np.ndarray):
 def get_center_of_mass(image: np.ndarray):
     # TODO: Here, raising in the power of 4 to put more mass and the strong area,
     #  best solution would be to find the location where most light reaches
-    return ndimage.measurements.center_of_mass(image**4)
+    # return ndimage.measurements.center_of_mass(image ** 4)
+    return ndimage.measurements.center_of_mass(image)
 
 
 def find_beam_center_using_curved_mirror(slm_device, camera):
@@ -168,8 +197,8 @@ def find_beam_center_using_curved_mirror(slm_device, camera):
     center_x = slm_device.x_pixels / 2
     center_y = slm_device.y_pixels / 2
 
-    # We want that no pixel will get more than pi/4 phase than its neighbor
-    alpha = (np.pi / 4) / (center_x ** 2 - (center_x - 1) ** 2)
+    # We want that no pixel will get more than x phase than its neighbor
+    alpha = (np.pi / 12) / (center_x ** 2 - (center_x - 1) ** 2)
     # alpha *= 1.9
     curved_mirror_phase = alpha * ((slm_device.xs - center_x) ** 2 + (slm_device.ys - center_y) ** 2)
     slm_device.phase_map = curved_mirror_phase
@@ -177,12 +206,12 @@ def find_beam_center_using_curved_mirror(slm_device, camera):
     curved_mirror_image = camera.get_image()
     curved_mirror_axes.imshow(curved_mirror_image)
 
-    # basic_center = get_center_by_maximum(basic_image)
-    # calibration_center = get_center_by_maximum(calibration_image)
-    # curved_mirror_center = get_center_by_maximum(curved_mirror_image)
-    basic_center = get_center_of_mass(basic_image)
-    calibration_center = get_center_of_mass(calibration_image)
-    curved_mirror_center = get_center_of_mass(curved_mirror_image)
+    basic_center = get_center_by_maximum(basic_image)
+    calibration_center = get_center_by_maximum(calibration_image)
+    curved_mirror_center = get_center_by_maximum(curved_mirror_image)
+    # basic_center = get_center_of_mass(basic_image)
+    # calibration_center = get_center_of_mass(calibration_image)
+    # curved_mirror_center = get_center_of_mass(curved_mirror_image)
 
     curved_mirror_axes.plot(curved_mirror_center[1], curved_mirror_center[0], '*')
 
@@ -201,8 +230,6 @@ def find_beam_center_using_curved_mirror(slm_device, camera):
     x = center_x + r * np.cos(angle)
     y = center_y + r * np.sin(angle)
     print(f'r={r},angle={angle / np.pi * 180}; x={x}, y={y}')
-
-    plt.show()
 
 
 def simulate_find_beam_center_using_curved_mirror():
@@ -235,7 +262,7 @@ def simulate_find_beam_center_using_curved_mirror():
                              slm_borders.height,
                              edgecolor='r', facecolor="none")
     print('plotting rect at', (slm_borders.min_x, slm_borders.min_y), slm_borders.width,
-                             slm_borders.height)
+          slm_borders.height)
     # rect = patches.Rectangle((0, 0), 0.2, 0.2,
     #                          edgecolor='r', facecolor="none")
     ax.add_patch(rect)
@@ -255,41 +282,35 @@ def simulate_find_beam_center_using_curved_mirror():
     find_beam_center_using_curved_mirror(slm_device, camera)
 
 
-def main():
-    # find_beam_center_using_step_phase()
-    # find_beam_center_using_step_phase_in_lab()
-    simulate_find_beam_center_using_curved_mirror()
-=======
-def find_beam_center_using_step_phase_in_lab_y():
-    fig, axes = plt.subplots(3, 5)
+def find_beam_center_using_curved_mirror_in_lab():
     slm_device = RealSLMDeviceAdapter()
-    # roi = Borders(360, 260, 450, 320)
-    roi = Borders(0, 0, 440, 344)
 
-    with VimbaCamera(1, borders=roi) as camera:
-        for y, ax in zip(np.linspace(0, 1024, 15), axes.flat):
-        # for y, ax in zip(np.linspace(250, 300, 15), axes.flat):
-            slm_device.put_y_step(int(y))
-            ax.set_title(f'y={int(y)}')
-            im = camera.get_image()
-            ax.imshow(im, vmin=0, vmax=255)
-
+    with VimbaCamera(1, borders=Borders(0, 0, 800, 600)) as camera:
+        find_beam_center_using_curved_mirror(slm_device, camera)
     plt.show()
 
 
-def tests():
+def put_step():
     slm_device = RealSLMDeviceAdapter()
     # slm_device.put_x_step(1272)
-    slm_device.put_x_step(600)
+    sign = 1
+    # while True:
+    #     sign *= -1
+    #     slm_device.put_x_step(650 + sign*50)
+    #     time.sleep(10)
+    slm_device.put_x_step(690)
     plt.show()
 
 
 def main():
     # find_beam_center_using_step_phase()
-    find_beam_center_using_step_phase_in_lab_x()
-    # tests()
-
->>>>>>> 8445907f10fe8fdd56c7cf29c12b36764c88c3a6
+    # find_beam_center_using_step_phase_in_lab_x()
+    # find_beam_center_using_step_phase_in_lab_y()
+    # find_beam_center_using_step_phase()
+    # find_beam_center_using_step_phase_in_lab()
+    # simulate_find_beam_center_using_curved_mirror()
+    put_step()
+    # find_beam_center_using_curved_mirror_in_lab()
 
 
 if __name__ == '__main__':

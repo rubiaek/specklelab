@@ -25,6 +25,20 @@ def lab():
     cam.close()
 
 
+def alternating_angles():
+    slm = RealSLMDevice()
+
+    angle = np.pi/4
+    sign = -1
+
+    while True:
+        sign *= -1
+        phase = get_mirror_phase(sign*50, sign*angle, slm.correction.shape[1], slm.correction.shape[0])
+        time.sleep(0.6)
+        plt.pause(0.0001)  # Note this correction
+        slm.update_phase(phase)
+
+
 def simulate():
     fig, axes = plt.subplots(1, 2)
 
@@ -65,4 +79,5 @@ def get_mirror_phase(m, angle, sizex, sizey):
 
 
 if __name__ == "__main__":
-    simulate()
+    # lab()
+    alternating_angles()
