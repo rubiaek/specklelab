@@ -19,12 +19,19 @@ class BasicCamera(Camera):
         self.borders = borders
 
     def show(self, f: FieldGrid):
+        intensity = self.get_image(f)
         if self.borders is not None:
             f = self.crop_to_borders(f)
-        intensity = np.abs(f.Es) ** 2
-        self.ax.pcolormesh(f.Xs, f.Ys, intensity, shading='nearest', vmax=1500e7)
+
+        self.ax.clear()
+        self.ax.pcolormesh(f.Xs, f.Ys, intensity, shading='nearest')
         self.ax.set_title(self.name)
         self.ax.figure.show()
+        self.ax.figure.canvas.flush_events()
+
+    def get_image(self, f: FieldGrid):
+        intensity = np.abs(f.Es) ** 2
+        return intensity
 
     def crop_to_borders(self, field: FieldGrid):
         xs = field.Xs[0, :]
