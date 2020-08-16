@@ -9,7 +9,7 @@ class SLMSimulator(object):
         x_pixels = 1000
         y_pixels = 1000
 
-        light_source = GaussianLightSource(-0, sigma=0.6)
+        light_source = GaussianLightSource(-0.3, sigma=0.6)
         fourier_lens = FourierLens()
         output_camera = BasicCamera('output', ax, roi)
 
