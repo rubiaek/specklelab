@@ -304,7 +304,7 @@ def put_step():
 
 def main():
     # find_beam_center_using_step_phase()
-    # find_beam_center_using_step_phase_in_lab_x()
+    find_beam_center_using_step_phase_in_lab_x()
     # find_beam_center_using_step_phase_in_lab_y()
     # find_beam_center_using_step_phase()
     # find_beam_center_using_step_phase_in_lab()
