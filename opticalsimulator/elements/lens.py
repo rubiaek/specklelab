@@ -3,7 +3,7 @@ from opticalsimulator.elements.general import OpticalDevice, FieldGrid
 
 
 class FourierLens(OpticalDevice):
-    def apply(self, f: FieldGrid):
+    def prop_through(self, f: FieldGrid):
         f.Es = np.fft.fftshift(np.fft.fft2(np.fft.fftshift(f.Es)))
         return f
         # TODO: Fix freqs, see

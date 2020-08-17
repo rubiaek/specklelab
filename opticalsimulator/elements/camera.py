@@ -5,7 +5,7 @@ from opticalsimulator.elements.general import FieldGrid, Borders, OpticalDevice
 
 
 class Camera(OpticalDevice):
-    def apply(self, f: FieldGrid):
+    def prop_through(self, f: FieldGrid):
         self.show(f)
 
     def show(self, f: FieldGrid):

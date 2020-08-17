@@ -17,7 +17,7 @@ def show_speckles():
     fourier_lens = FourierLens()
     output_camera = BasicCamera('output', axes[1])
 
-    simulator = Simulator(borders, x_pixels, y_pixels, light_source)
+    simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
     simulator.add_device(input_camera)
     simulator.add_device(slm_device)
     simulator.add_device(fourier_lens)

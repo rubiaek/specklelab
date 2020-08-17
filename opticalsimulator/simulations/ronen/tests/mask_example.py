@@ -14,13 +14,13 @@ def main():
     field = create_field_grid_by_light_source(borders, 600, 600, light_source)
 
     input_camera = BasicCamera('input', axes[0])
-    input_camera.apply(field)
+    input_camera.prop_through(field)
 
     mask_border = Borders(-0.2, -0.2, 0.5, 0.5)
     mask = Mask(mask_border)
     field = mask.prop_through(field)
     output_camera = BasicCamera('output', axes[1])
-    output_camera.apply(field)
+    output_camera.prop_through(field)
 
     plt.show()
 
