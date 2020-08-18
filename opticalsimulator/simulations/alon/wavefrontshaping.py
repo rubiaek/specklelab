@@ -12,9 +12,9 @@ import numpy as np
 from matplotlib import pyplot as plt
 from scipy import ndimage
 
-from opticalsimulator import RealSLMDevice, SLMDevice, Borders, Camera, FieldGrid, Simulator, VimbaCamera, FourierLens, \
-    SpeckleSLMDevice, GaussianLightSource
-
+from opticalsimulator import RealSLMDevice, Borders, Camera, FieldGrid, OpticalSystem, VimbaCamera, FourierLens, \
+    GaussianLightSource
+from oldslmdevice import SpeckleSLMDevice, SLMDevice
 
 class SpeckleFixerSLMDevice(SLMDevice):
     def __init__(self, borders: Borders, speckle_size, ax: matplotlib.axes.Axes):
@@ -73,7 +73,8 @@ class SpecklesCamera(Camera):
         self.last_picture = intensity
         # self.ax.pcolormesh(f.Xs, f.Ys, intensity, shading='nearest')
         # self.ax.imshow(intensity[95:125, 95:125])
-        # TODO: Using imshow each time causes
+
+        # Note: Using imshow without clear causes memory leak
         self.ax.clear()
         self.ax.imshow(intensity, vmin=0, vmax=1000)
 
@@ -111,7 +112,7 @@ class OptimizationSummary(object):
 class SpecklesOptimizer(object):
     PHASES_TO_CHECK = 10
 
-    def __init__(self, borders: Borders, roi: Borders, pixel_size, simulator: Simulator,
+    def __init__(self, borders: Borders, roi: Borders, pixel_size, simulator: OpticalSystem,
                  slm_device: SpeckleFixerSLMDevice,
                  camera: SpecklesCamera, fig):
         self.borders = borders
@@ -225,7 +226,7 @@ def simulate_focus_speckles():
     fourier_lens = FourierLens()
     output_camera = SpecklesCamera('output', None)
 
-    simulator = Simulator(borders, x_pixels, y_pixels, light_source)
+    simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
     simulator.add_device(diffuser)
     simulator.add_device(slm_fixer)
     simulator.add_device(fourier_lens)
@@ -248,13 +249,13 @@ def simulate_focus_speckles():
     plt.show()
 
 
-class MockSimulator(Simulator):
+class MockOpticalSystem(OpticalSystem):
     def __init__(self):
         self.devices = []
 
     def simulate(self):
         for device in self.devices:
-            device.apply(None)
+            device.prop_through(None)
 
 
 def focus_speckles_in_lab():
@@ -264,7 +265,7 @@ def focus_speckles_in_lab():
     slm_fixer = RealSLMDeviceAdapter()
     output_camera = RealCameraAdapter(None)
 
-    simulator = MockSimulator()
+    simulator = MockOpticalSystem()
     simulator.add_device(slm_fixer)
     simulator.add_device(output_camera)
 
@@ -299,7 +300,7 @@ def tests():
     # import time
     # time.sleep(1)
 
-    output_camera.apply(None)
+    output_camera.prop_through(None)
     plt.show()
 
 
@@ -310,7 +311,7 @@ def test_response_time():
     slm_fixer = RealSLMDeviceAdapter()
     slm_fixer.put_phase_map(np.zeros((1, 1)))
 
-    simulator = MockSimulator()
+    simulator = MockOpticalSystem()
     simulator.add_device(slm_fixer)
     simulator.add_device(output_camera)
 

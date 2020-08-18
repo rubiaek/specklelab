@@ -29,7 +29,7 @@ class ZScanner(OpticalDevice):
         self.ax.set_xlabel('x')
         self.ax.set_ylabel('z (direction of propagation')
 
-    def apply(self, field: FieldGrid):
+    def prop_through(self, field: FieldGrid):
         y_pixels, x_pixels = field.Es.shape
         y_row = int(y_pixels / 2)  # Taking the middle row as representative
         picture = np.zeros((len(self.zs), x_pixels), 'complex128')
@@ -37,10 +37,10 @@ class ZScanner(OpticalDevice):
         for i in range(1, len(self.zs)):
             dz = self.zs[i] - self.zs[i - 1]
             light_propagator = AngularMomentumPropagator(dz)
-            light_propagator.apply(field)
+            light_propagator.prop_through(field)
             picture[i, :] = field.Es[y_row, :]
         xs = field.Xs[0, :]
-        self.ax.pcolormesh(xs, self.zs, abs(picture) ** 2)
+        self.ax.pcolormesh(xs, self.zs, abs(picture) ** 2, shading='nearest')
 
 
 def main():
@@ -55,7 +55,7 @@ def main():
     input_camera = BasicCamera('input', axes[0])
     z_scanner = ZScanner(600, 1000, axes[1])
 
-    simulator = Simulator(borders, x_pixels, y_pixels, light_source)
+    simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
     simulator.add_device(input_camera)
     simulator.add_device(z_scanner)
     simulator.simulate()

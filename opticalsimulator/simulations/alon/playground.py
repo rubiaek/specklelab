@@ -24,7 +24,7 @@ def single_slit_test():
     propagator = FrenselPropagator(output_borders, x_pixels, y_pixels, 1e7)
     output_camera = BasicCamera('output', axes[1])
 
-    simulator = Simulator(slit_borders, x_pixels, y_pixels, light_source)
+    simulator = OpticalSystem(slit_borders, x_pixels, y_pixels, light_source)
     simulator.add_device(input_camera)
     simulator.add_device(propagator)
     simulator.add_device(output_camera)
@@ -48,7 +48,7 @@ def circular_slit_test():
     propagator = FrenselPropagator(output_borders, x_pixels, y_pixels, 1e7)
     output_camera = BasicCamera('output', axes[1])
 
-    simulator = Simulator(slit_borders, x_pixels, y_pixels, light_source)
+    simulator = OpticalSystem(slit_borders, x_pixels, y_pixels, light_source)
     simulator.add_device(input_camera)
     simulator.add_device(propagator)
     simulator.add_device(output_camera)
@@ -69,7 +69,7 @@ def single_slit_test2():
     propagator = AngularMomentumPropagator(5e5)
     output_camera = BasicCamera('output', axes[1])
 
-    simulator = Simulator(borders, x_pixels, y_pixels, light_source)
+    simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
     simulator.add_device(input_camera)
     simulator.add_device(propagator)
     simulator.add_device(output_camera)
@@ -99,7 +99,7 @@ def light_propagation_test():
     propagator = LightPropagator(5000)
     output_camera = BasicCamera('output', axes[1])
 
-    simulator = Simulator(borders, x_pixels, y_pixels, light_source)
+    simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
     simulator.add_device(input_camera)
     simulator.add_device(propagator)
     simulator.add_device(output_camera)
@@ -123,7 +123,7 @@ def basic_slm_test():
     fourier_lens = FourierLens()
     output_camera = BasicCamera('output', axes[1])
 
-    simulator = Simulator(borders, x_pixels, y_pixels, light_source)
+    simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
     simulator.add_device(input_camera)
     simulator.add_device(slm_device)
     simulator.add_device(fourier_lens)
