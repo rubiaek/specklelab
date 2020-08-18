@@ -10,16 +10,17 @@ def cicular_slit():
     fig, axes = plt.subplots(1, 2)
 
     # at disances of ~5 we start getting a lot of aliasing
-    typical_d = 0.15
+    # typical_d = 0.15
+    typical_d = 30
 
-    slit_borders = Borders(-4, -4, 4, 4)
-    x_pixels = 150
-    y_pixels = 150
+    slit_borders = Borders(-40, -40, 40, 40)
+    x_pixels = 500
+    y_pixels = 500
 
     # The light source is the whole field
     light_source = CircularLightSource(radius=1)
     input_camera = BasicCamera('input', axes[0])
-    propagator = AngularMomentumPropagator(typical_d)
+    propagator = FourierLens()
     output_camera = BasicCamera('output', axes[1])
 
     system = OpticalSystem(slit_borders, x_pixels, y_pixels, light_source)
@@ -36,11 +37,11 @@ def cicular_slit():
 def fresnel_spot():
     fig, axes = plt.subplots(1, 2)
 
-    typical_d = 0.5
+    typical_d = 2
 
-    slit_borders = Borders(-4, -4, 4, 4)
-    x_pixels = 150
-    y_pixels = 150
+    slit_borders = Borders(-40, -40, 40, 40)
+    x_pixels = 1500
+    y_pixels = 1500
 
     # The light source is the whole field
     light_source = CircularBlockLightSource(radius=1)
@@ -59,6 +60,6 @@ def fresnel_spot():
 
 
 if __name__ == '__main__':
-    cicular_slit()
-    # fresnel_spot()
+    # cicular_slit()
+    fresnel_spot()
     plt.show()
