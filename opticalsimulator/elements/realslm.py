@@ -1,12 +1,17 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
-configs = {1: {
-    'monitor_num': 0,
+configs = {1: {  # SLM no. 1 with 404nm
     'correction_path': r'F:\SLM-x13138-05\deformation_correction_pattern\CAL_LSH0801946_400nm.bmp',
     'alpha': 215,  # for 404nm, taken from the data sheet
     'geometry': '1272x1024+1913+-30'
-}}
+},
+            2: {  # SLM no. 2 with 404nm
+    'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_400nm.bmp',
+    'alpha': 95,  # for 404nm, taken from the data sheet
+    'geometry': '1272x1024+3193+-30'
+}
+}
 
 
 class RealSLMDevice(object):
@@ -22,7 +27,7 @@ class RealSLMDevice(object):
 
         # TODO: Add sizes of pixel
 
-        self.fig = plt.figure('SLM-Figure', frameon=False)
+        self.fig = plt.figure(f'SLM{self.config_num}-Figure', frameon=False)
         self.axes = self.fig.add_axes([0., 0., 1., 1., ])
         self.fig.canvas.toolbar.pack_forget()
         self.fig.canvas.manager.window.geometry(configs[self.config_num]['geometry'])
