@@ -32,6 +32,7 @@ class RealSLMDevice(object):
     def update_phase(self, phase):
         """" phase between 0-2*pi"""
         self.phase_grid = phase
+        self.update()
 
     def update(self):
         # Calculating image to send to the SLM (see data sheet for an example)
