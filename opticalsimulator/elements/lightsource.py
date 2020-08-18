@@ -39,6 +39,22 @@ class CircularLightSource(LightSource):
         return is_inside.astype(int)
 
 
+class CircularBlockLightSource(LightSource):
+    # This can be used to show the fresnel_spot
+    CENTER_X = 0
+    CENTER_Y = 0
+    RADIUS = 0.05
+
+    def __init__(self, center_x=CENTER_X, center_y=CENTER_Y, radius=RADIUS):
+        self.center_x = center_x
+        self.center_y = center_y
+        self.radius = radius
+
+    def get_intensity(self, xs, ys):
+        is_outside = (xs - self.center_x) ** 2 + (ys - self.center_y) ** 2 > self.radius ** 2
+        return is_outside.astype(int)
+
+
 class GaussianLightSource(LightSource):
     CENTER_X = 0
     CENTER_Y = 0
