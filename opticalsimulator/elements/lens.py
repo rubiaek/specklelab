@@ -25,3 +25,5 @@ class FourierLens(OpticalDevice):
             k = 2 * np.pi / self.wavelength
             field.Xs = freq_Xs * self.f / k
             field.Ys = freq_Ys * self.f / k
+
+        return field

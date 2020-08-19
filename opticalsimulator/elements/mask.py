@@ -1,9 +1,9 @@
 import numpy as np
 
-from opticalsimulator.elements.general import Borders, FieldGrid
+from opticalsimulator.elements.general import Borders, FieldGrid, OpticalDevice
 
 
-class Mask(object):
+class Mask(OpticalDevice):
     def __init__(self, active_borders: Borders, dark_outside_borders=True):
         """
         The Mask has an active range where it does something to phase or amplitude.
