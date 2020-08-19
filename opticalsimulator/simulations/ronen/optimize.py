@@ -11,18 +11,22 @@ class Optimizer(object):
     MACRO_PIXELS_Y_SLM = int(np.round(MICRO_PIXELS_X / 30))
     MACRO_PIXELS_X_DIFFUSER = int(np.round(MICRO_PIXELS_X / 30))
     MACRO_PIXELS_Y_DIFFUSER = int(np.round(MICRO_PIXELS_Y / 30))
-    FIELD_PIXELS_X = 300
-    FIELD_PIXELS_Y = 300
+    FIELD_PIXELS_X = 100
+    FIELD_PIXELS_Y = 100
+    SLICE_OF_INTEREST = np.index_exp[60:62, 60:62]
+    POINTS_FOR_LOCK_IN = 7
 
     BORDERS = Borders(-0.010, -0.010, 0.010, 0.010)
     WAVELENGTH = 808e-9
     FOCAL_LENGTH = 0.300
 
-    def __init__(self):
+    def __init__(self, slice_of_interest=None):
         """
         Some numbers:
         - sigma / macro_pixels: it is important to small enough macro_pixels, so enough of them encounter the beam waist
         """
+        self.slice_of_interest = slice_of_interest or self.SLICE_OF_INTEREST
+
         self.fig, self.axes = plt.subplots(2, 2)
         self.orig_ax = self.axes[0, 0]
         self.cur_best_ax = self.axes[0, 1]
@@ -42,14 +46,28 @@ class Optimizer(object):
                                                              self.light_source)
         self.input_camera.show(self.start_field)
 
+        self.cur_best_slm_phase = np.zeros(self.MACRO_PIXELS_Y_DIFFUSER, self.MACRO_PIXELS_X_DIFFUSER)
+
     def _init_diffuser(self):
         diffuser_mask = self.generate_diffuser_mask()
         self.diffuser.update_phase(diffuser_mask)
         self.diffuser.update()
 
-    def optimize(self):
+    def optimize(self, iterations: int = 100):
         field = self.simulate_propagation()
         self.output_camera.show(field)
+        # for iteration in range(iterations):
+        #     self.lock_in()
+
+    def lock_in(self):
+        for n in range(self.POINTS_FOR_LOCK_IN):
+            # TODO: do this once in init and deep copy each time instead of recreate
+            phase_mask = 2 * np.pi * np.zeros(self.MACRO_PIXELS_Y_DIFFUSER, self.MACRO_PIXELS_X_DIFFUSER)
+            phase_mask = cv2.resize(phase_mask, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
+            self.slm.update_phase(phase_mask)
+            self.slm.update()
+            field = self.simulate_propagation()
+            self.output_camera.show(field)
 
     def simulate_propagation(self):
         # TODO: do this once in init and deep copy each time instead of recreate
@@ -74,6 +92,11 @@ class Optimizer(object):
     def show_phase_mask(phase_mask, ax, title='phase mask'):
         ax.imshow(phase_mask, cmap='gray', vmin=0, vmax=2 * np.pi)
         ax.set_title(title)
+
+    @staticmethod
+    def power_at_target(self, field):
+        power = np.sum(np.abs(field.Es[self.slice_of_interest]).flatten())
+        return power
 
 
 if __name__ == '__main__':
