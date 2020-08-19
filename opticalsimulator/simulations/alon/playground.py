@@ -5,8 +5,8 @@ from opticalsimulator.elements import *
 
 def main():
     # light_propagation_test()
-    single_slit_test()
-    # circular_slit_test()
+    # single_slit_test()
+    circular_slit_test()
 
 
 def single_slit_test():
@@ -37,15 +37,20 @@ def circular_slit_test():
     fig, axes = plt.subplots(1, 2)
 
     slit_borders = Borders(-2, -2, 2, 2)
-    x_pixels = 150
-    y_pixels = 150
+    # x_pixels = 150
+    # y_pixels = 150
+    x_pixels = 100
+    y_pixels = 100
 
-    output_borders = Borders(-2e7, -2e7, 2e7, 2e7)
+    # output_borders = Borders(-2e7, -2e7, 2e7, 2e7)
+    z_distance = 5000
+    output_borders = Borders(-2*z_distance, -2*z_distance, 2*z_distance, 2*z_distance)
 
     # The light source is the whole field
     light_source = CircularLightSource(radius=1)
     input_camera = BasicCamera('input', axes[0])
-    propagator = FrenselPropagator(output_borders, x_pixels, y_pixels, 1e7)
+
+    propagator = FrenselPropagator(output_borders, x_pixels, y_pixels, z_distance)
     output_camera = BasicCamera('output', axes[1])
 
     simulator = OpticalSystem(slit_borders, x_pixels, y_pixels, light_source)

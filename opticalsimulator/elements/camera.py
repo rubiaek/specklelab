@@ -19,12 +19,12 @@ class BasicCamera(Camera):
         self.borders = borders
 
     def show(self, f: FieldGrid):
-        intensity = self.get_image(f)
         if self.borders is not None:
             f = self.crop_to_borders(f)
+        intensity = self.get_image(f)
 
         self.ax.clear()
-        self.ax.pcolormesh(f.Xs, f.Ys, intensity, shading='nearest')
+        self.ax.pcolormesh(f.Xs, f.Ys, intensity, shading='nearest', vmin=0)
         self.ax.set_title(self.name)
         self.ax.figure.show()
         self.ax.figure.canvas.flush_events()
@@ -41,6 +41,6 @@ class BasicCamera(Camera):
         max_x_index = np.where(xs < self.borders.max_x)[0][-1]
         min_y_index = np.where(ys > self.borders.min_y)[0][0]
         max_y_index = np.where(ys < self.borders.max_y)[0][-1]
-        return FieldGrid(field.Xs[min_x_index:max_x_index, min_y_index:max_y_index],
-                         field.Ys[min_x_index:max_x_index, min_y_index:max_y_index],
-                         field.Es[min_x_index:max_x_index, min_y_index:max_y_index])
+        return FieldGrid(field.Xs[min_y_index:max_y_index, min_x_index:max_x_index],
+                         field.Ys[min_y_index:max_y_index, min_x_index:max_x_index],
+                         field.Es[min_y_index:max_y_index, min_x_index:max_x_index])

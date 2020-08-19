@@ -1,7 +1,7 @@
 from matplotlib import pyplot as plt
 
 from opticalsimulator.elements import * 
-
+from opticalsimulator.simulations.alon.oldslmdevice import SpeckleSLMDevice
 
 def show_speckles():
     fig, axes = plt.subplots(1, 2)
