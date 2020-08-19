@@ -1,28 +1,27 @@
 import numpy as np
-from opticalsimulator.elements.general import OpticalDevice, FieldGrid, Borders
-from opticalsimulator.elements.mask import Mask
+
+from opticalsimulator.elements.general import OpticalDevice, FieldGrid
 
 
 class FourierLens(OpticalDevice):
-    def apply(self, f: FieldGrid):
-        f.Es = np.fft.fftshift(np.fft.fft2(np.fft.fftshift(f.Es)))
-        return f
-        # TODO: Fix freqs, see
-        #  https://stackoverflow.com/questions/14582543/extracting-frequencies-from-multidimensional-fft
-
-
-class LenseMask(Mask):
-    def __init__(self, active_borders: Borders, center_x, center_y, f, **mask_params):
-        """ active_borders in space"""
-        super().__init__(active_borders=active_borders, **mask_params)
-        self.center_x = center_x
-        self.center_y = center_y
+    def __init__(self, wavelength=None, f=None):
+        self.wavelength = wavelength
         self.f = f
 
-    def prop_through(self, field_grid: FieldGrid) -> FieldGrid:
-        field_grid = super().prop_through(field_grid)
-        rs_sqr = (field_grid.Xs - self.center_x)**2 + (field_grid.Ys - self.center_y)**2
-        phases = (np.pi/field_grid.wavelength) * (rs_sqr/self.f)
-        field_grid.Es *= np.exp(1j * phases)
+    def prop_through(self, field: FieldGrid):
+        field.Es = np.fft.fftshift(np.fft.fft2(np.fft.fftshift(field.Es)))
 
-        return field_grid
+        if self.wavelength is not None:
+            dx = field.Xs[0, 1] - field.Xs[0, 0]
+            dy = field.Ys[1, 0] - field.Ys[0, 0]
+            freq_x = np.fft.fftfreq(field.Es.shape[1], d=dx)
+            freq_y = np.fft.fftfreq(field.Es.shape[0], d=dy)
+
+            freq_x = np.fft.fftshift(freq_x)
+            freq_y = np.fft.fftshift(freq_y)
+
+            freq_Xs, freq_Ys = np.meshgrid(freq_x, freq_y)
+
+            k = 2 * np.pi / self.wavelength
+            field.Xs = freq_Xs * self.f / k
+            field.Ys = freq_Ys * self.f / k

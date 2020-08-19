@@ -12,9 +12,9 @@ import numpy as np
 from matplotlib import pyplot as plt
 from scipy import ndimage
 
-from opticalsimulator import RealSLMDevice, SLMDevice, Borders, Camera, FieldGrid, Simulator, VimbaCamera, FourierLens, \
-    SpeckleSLMDevice, GaussianLightSource
-
+from opticalsimulator import RealSLMDevice, Borders, Camera, FieldGrid, OpticalSystem, VimbaCamera, FourierLens, \
+    GaussianLightSource
+from oldslmdevice import SpeckleSLMDevice, SLMDevice
 
 class SpeckleFixerSLMDevice(SLMDevice):
     def __init__(self, borders: Borders, speckle_size, ax: matplotlib.axes.Axes):
@@ -57,7 +57,7 @@ class RealSLMDeviceAdapter(object):
 
     def apply(self, f):
         self.device.update_phase(self.phase_map + self.diffusion_phase_map)
-        time.sleep(0.001)
+        time.sleep(0.2)
 
 
 class SpecklesCamera(Camera):
@@ -73,7 +73,8 @@ class SpecklesCamera(Camera):
         self.last_picture = intensity
         # self.ax.pcolormesh(f.Xs, f.Ys, intensity, shading='nearest')
         # self.ax.imshow(intensity[95:125, 95:125])
-        # TODO: Using imshow each time causes
+
+        # Note: Using imshow without clear causes memory leak
         self.ax.clear()
         self.ax.imshow(intensity, vmin=0, vmax=1000)
 
@@ -83,7 +84,7 @@ class SpecklesCamera(Camera):
 
 class RealCameraAdapter(SpecklesCamera):
     def __init__(self, ax: matplotlib.axes.Axes):
-        self.camera = VimbaCamera(1, exposure_time=150e3)
+        self.camera = VimbaCamera(1, exposure_time=50e3)
         self.ax = ax
 
     def show(self, f: FieldGrid):
@@ -111,7 +112,7 @@ class OptimizationSummary(object):
 class SpecklesOptimizer(object):
     PHASES_TO_CHECK = 10
 
-    def __init__(self, borders: Borders, roi: Borders, pixel_size, simulator: Simulator,
+    def __init__(self, borders: Borders, roi: Borders, pixel_size, simulator: OpticalSystem,
                  slm_device: SpeckleFixerSLMDevice,
                  camera: SpecklesCamera, fig):
         self.borders = borders
@@ -119,14 +120,14 @@ class SpecklesOptimizer(object):
         self.pixel_size = pixel_size
         self.x_pixels = int((self.borders.max_x - self.borders.min_x) / pixel_size) + 1
         self.y_pixels = int((self.borders.max_y - self.borders.min_y) / pixel_size) + 1
-        self.phase_map = np.zeros((self.y_pixels, self.x_pixels))
+        self.phase_map:np.ndarray = np.zeros((self.y_pixels, self.x_pixels))
         self.simulator = simulator
         self.slm_device = slm_device
         self.camera = camera
         self.last_intensity = 0
         self.fig = fig
 
-    def optimize(self, iterations=100) -> OptimizationSummary:
+    def partitioning_optimize(self, iterations=100) -> OptimizationSummary:
         intensity_per_iteration = np.zeros(iterations)
         for i in range(iterations):
             print(f'iteration {i}')
@@ -140,6 +141,23 @@ class SpecklesOptimizer(object):
             self.phase_map[partition_indexes] += best_phase
             self.phase_map = np.mod(self.phase_map, 2 * np.pi)
         return OptimizationSummary(np.arange(1, iterations + 1), intensity_per_iteration)
+
+    def single_pixel_optimize(self):
+        intensity_per_iteration = np.zeros(self.x_pixels*self.y_pixels)
+        for x_index in range(self.x_pixels):
+            for y_index in range(self.y_pixels):
+                print(f'optimizing {x_index}, {y_index}')
+                self.fig.canvas.draw()
+                self.fig.canvas.flush_events()
+
+                partition_indexes = np.zeros(self.phase_map.shape, 'bool')
+                partition_indexes[x_index, y_index] = True
+                best_phase = self._find_best_phase(partition_indexes)
+                print(f'new intensity {self.last_intensity}')
+                intensity_per_iteration[x_index*self.y_pixels + y_index] = self.last_intensity
+                self.phase_map[partition_indexes] += best_phase
+                self.phase_map = np.mod(self.phase_map, 2 * np.pi)
+        return OptimizationSummary(np.arange(1, len(intensity_per_iteration) + 1), intensity_per_iteration)
 
     def _find_best_phase(self, pixels_to_set):
         phases = np.linspace(0, np.pi * 2, self.PHASES_TO_CHECK + 1)
@@ -198,8 +216,8 @@ def simulate_focus_speckles():
     x_pixels = 500
     y_pixels = 500
 
-    diffuser_pixel_size = 0.005
-    slm_pixel_size = 0.01
+    diffuser_pixel_size = 0.01
+    slm_pixel_size = 0.2
 
     light_source = GaussianLightSource(sigma=0.03)
     # input_camera = BasicCamera('input', axes[0])
@@ -208,7 +226,7 @@ def simulate_focus_speckles():
     fourier_lens = FourierLens()
     output_camera = SpecklesCamera('output', None)
 
-    simulator = Simulator(borders, x_pixels, y_pixels, light_source)
+    simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
     simulator.add_device(diffuser)
     simulator.add_device(slm_fixer)
     simulator.add_device(fourier_lens)
@@ -222,7 +240,8 @@ def simulate_focus_speckles():
     plt.show(block=False)
     roi = Borders(300, 150, 303, 153)  # In pixels...
     optimizer = SpecklesOptimizer(borders, roi, slm_pixel_size, simulator, slm_fixer, output_camera, fig)
-    summary = optimizer.optimize(150)
+    # summary = optimizer.partitioning_optimize(150)
+    summary = optimizer.single_pixel_optimize()
 
     fig, ax = plt.subplots()
     summary.plot_intensity_vs_iteration(ax)
@@ -230,13 +249,13 @@ def simulate_focus_speckles():
     plt.show()
 
 
-class MockSimulator(Simulator):
+class MockOpticalSystem(OpticalSystem):
     def __init__(self):
         self.devices = []
 
     def simulate(self):
         for device in self.devices:
-            device.apply(None)
+            device.prop_through(None)
 
 
 def focus_speckles_in_lab():
@@ -246,7 +265,7 @@ def focus_speckles_in_lab():
     slm_fixer = RealSLMDeviceAdapter()
     output_camera = RealCameraAdapter(None)
 
-    simulator = MockSimulator()
+    simulator = MockOpticalSystem()
     simulator.add_device(slm_fixer)
     simulator.add_device(output_camera)
 
@@ -281,18 +300,18 @@ def tests():
     # import time
     # time.sleep(1)
 
-    output_camera.apply(None)
+    output_camera.prop_through(None)
     plt.show()
 
 
 def test_response_time():
-    fig, axes = plt.subplots(5, 7)
+    fig, axes = plt.subplots(5, 2)
 
     output_camera = RealCameraAdapter(None)
     slm_fixer = RealSLMDeviceAdapter()
     slm_fixer.put_phase_map(np.zeros((1, 1)))
 
-    simulator = MockSimulator()
+    simulator = MockOpticalSystem()
     simulator.add_device(slm_fixer)
     simulator.add_device(output_camera)
 

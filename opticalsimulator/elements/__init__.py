@@ -3,9 +3,8 @@ from opticalsimulator.elements.freespace import *
 from opticalsimulator.elements.general import * 
 from opticalsimulator.elements.lens import * 
 from opticalsimulator.elements.lightsource import * 
-from opticalsimulator.elements.simulator import * 
-from opticalsimulator.elements.slmdevice import * 
-from opticalsimulator.elements.realcamera import * 
+from opticalsimulator.elements.opticalsystem import *
+from opticalsimulator.elements.realcamera import *
 from opticalsimulator.elements.realslm import *
 from opticalsimulator.elements.mask import *
 from opticalsimulator.elements.slmmask import *

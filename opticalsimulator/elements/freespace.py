@@ -9,7 +9,7 @@ class AngularMomentumPropagator(OpticalDevice):
         super().__init__()
         self.distance = distance
 
-    def apply(self, field: FieldGrid):
+    def prop_through(self, field: FieldGrid):
         fa = np.fft.fft2(field.Es)
         dx = field.Xs[0, 1] - field.Xs[0, 0]
         dy = field.Ys[1, 0] - field.Ys[0, 0]
@@ -40,7 +40,7 @@ class FrenselPropagator(OpticalDevice):
         self.new_field = create_field_grid_by_light_source(borders, x_pixels, y_pixels, EmptyLightSource())
         self.distance = distance
 
-    def apply(self, field: FieldGrid):
+    def prop_through(self, field: FieldGrid):
         for y_index, Es_y in enumerate(self.new_field.Es):
             for x_index, Es in enumerate(Es_y):
                 x = self.new_field.Xs[y_index, x_index]

@@ -26,6 +26,6 @@ class FieldGrid(object):
 
 
 class OpticalDevice(object):
-    def apply(self, field: FieldGrid):
+    def prop_through(self, field: FieldGrid):
         raise NotImplementedError()
 

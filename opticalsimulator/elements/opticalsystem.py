@@ -2,7 +2,7 @@ from opticalsimulator.elements.general import Borders, OpticalDevice
 from opticalsimulator.elements.lightsource import create_field_grid_by_light_source, LightSource
 
 
-class Simulator(object):
+class OpticalSystem(object):
     def __init__(self, borders: Borders, x_pixels, y_pixels, light_source: LightSource):
         self.borders = borders
         self.x_pixels = x_pixels
@@ -17,5 +17,5 @@ class Simulator(object):
         field = create_field_grid_by_light_source(self.borders, self.x_pixels, self.y_pixels, self.light_source)
         for device in self.devices:
             device: OpticalDevice = device
-            device.apply(field)
+            device.prop_through(field)
         return field

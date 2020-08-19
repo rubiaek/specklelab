@@ -25,6 +25,20 @@ def lab():
     cam.close()
 
 
+def alternating_angles():
+    slm = RealSLMDevice()
+
+    angle = np.pi/4
+    sign = -1
+
+    while True:
+        sign *= -1
+        phase = get_mirror_phase(sign*50, sign*angle, slm.correction.shape[1], slm.correction.shape[0])
+        time.sleep(0.6)
+        plt.pause(0.0001)  # Note this correction
+        slm.update_phase(phase)
+
+
 def simulate():
     fig, axes = plt.subplots(1, 2)
 
@@ -33,7 +47,7 @@ def simulate():
 
     input_camera = BasicCamera('input', axes[0])
     field = create_field_grid_by_light_source(borders, 600, 600, light_source)
-    input_camera.apply(field)
+    input_camera.prop_through(field)
 
     mask_border = Borders(-1, -1, 1, 1)
     pixels_x = 1272
@@ -49,10 +63,10 @@ def simulate():
         field = slm.prop_through(field)
         # Fourier lense takes us through the lense, to z=f of lense
         fourier_lens = FourierLens()
-        field = fourier_lens.apply(field)
+        field = fourier_lens.prop_through(field)
 
         output_camera = BasicCamera('output', axes[1])
-        output_camera.apply(field)
+        output_camera.prop_through(field)
 
     plt.show()
 
@@ -66,4 +80,5 @@ def get_mirror_phase(m, angle, sizex, sizey):
 
 
 if __name__ == "__main__":
-    simulate()
+    # lab()
+    alternating_angles()
