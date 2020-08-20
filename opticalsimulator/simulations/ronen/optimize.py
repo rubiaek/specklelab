@@ -38,7 +38,7 @@ class Optimizer(object):
         self.input_camera = BasicCamera('input', self.orig_ax)
         self.slm = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
         self.diffuser = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
-        self.farfield = FourierLens(wavelength=self.WAVELENGTH, f=self.FOCAL_LENGTH)
+        self.farfield = FourierLens(f=self.FOCAL_LENGTH)
         self.output_camera = BasicCamera('output', self.current_ax)
 
         self._init_diffuser()
@@ -46,7 +46,7 @@ class Optimizer(object):
                                                              self.light_source)
         self.input_camera.show(self.start_field)
 
-        self.cur_best_slm_phase = np.zeros(self.MACRO_PIXELS_Y_DIFFUSER, self.MACRO_PIXELS_X_DIFFUSER)
+        self.cur_best_slm_phase = np.zeros([self.MACRO_PIXELS_Y_DIFFUSER, self.MACRO_PIXELS_X_DIFFUSER])
 
     def _init_diffuser(self):
         diffuser_mask = self.generate_diffuser_mask()
@@ -63,15 +63,23 @@ class Optimizer(object):
         # for iteration in range(iterations):
         #     self.lock_in()
 
-    def lock_in(self):
-        for n in range(self.POINTS_FOR_LOCK_IN):
-            # TODO: do this once in init and deep copy each time instead of recreate
-            phase_mask = 2 * np.pi * np.zeros(self.MACRO_PIXELS_Y_DIFFUSER, self.MACRO_PIXELS_X_DIFFUSER)
-            phase_mask = cv2.resize(phase_mask, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
+    def find_best_phase(self, mask_to_play):
+        powers = []
+        phis = np.linspace(0, 2*np.pi, self.POINTS_FOR_LOCK_IN)
+        for phi in phis:
+            cur_phase = self.cur_best_slm_phase.copy()
+            cur_phase[mask_to_play] = phi
+
+            phase_mask = cv2.resize(cur_phase, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
             self.slm.update_phase(phase_mask)
             self.slm.update()
+
             field = self.simulate_propagation()
-            self.output_camera.show(field)
+            power = self.power_at_target(field)
+            powers.append(power)
+
+            # self.output_camera.show(field)
+            # TODO: show cos here. do lock in trick to find best phase
 
     def simulate_propagation(self):
         # TODO: do this once in init and deep copy each time instead of recreate
@@ -97,7 +105,6 @@ class Optimizer(object):
         ax.imshow(phase_mask, cmap='gray', vmin=0, vmax=2 * np.pi)
         ax.set_title(title)
 
-    @staticmethod
     def power_at_target(self, field):
         power = np.sum(np.abs(field.Es[self.slice_of_interest]).flatten())
         return power
