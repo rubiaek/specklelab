@@ -59,6 +59,12 @@ class RealSLMDevice(object):
         # Calculating image to send to the SLM (see data sheet for an example)
         phase = np.mod(self.phase_grid * 255 / (2 * np.pi) + self.correction, 256)
         phase = phase * self.config['alpha'] / 255
+
+        if self.config['alpha'] > 255:
+            middle = (self.config['alpha'] + 255) / 2
+            phase[np.logical_and((255 < phase), (phase < middle))] = 255
+            phase[np.logical_and((middle < phase), (phase < self.config['alpha']))] = 0
+
         phase = np.uint8(phase)
         self.axes.clear()
         self.axes.imshow(phase, cmap='gray', vmin=0, vmax=255)
