@@ -53,7 +53,11 @@ class Optimizer(object):
         self.diffuser.update_phase(diffuser_mask)
         self.diffuser.update()
 
-    def optimize(self, iterations: int = 100):
+    def optimize(self, method='continous', iterations: int = 100):
+        if method == 'continious':
+            pass
+        elif method == 'partitioning':
+            pass
         field = self.simulate_propagation()
         self.output_camera.show(field)
         # for iteration in range(iterations):
