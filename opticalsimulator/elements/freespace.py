@@ -18,8 +18,7 @@ class AngularMomentumPropagator(OpticalDevice):
 
         freq_Xs, freq_Ys = np.meshgrid(freq_x, freq_y)
 
-        # Here, assuming lambda=light's freq=1
-        light_k = 2 * np.pi
+        light_k = 2 * np.pi / field.wavelength
         k_x = freq_Xs * 2 * np.pi
         k_y = freq_Ys * 2 * np.pi
 

@@ -29,6 +29,7 @@ class ZScanner(OpticalDevice):
         self.ax.set_ylabel('z (direction of propagation')
 
     def prop_through(self, field: FieldGrid):
+        # field.Es = np.abs(field.Es)
         y_pixels, x_pixels = field.Es.shape
         y_row = int(y_pixels / 2)  # Taking the middle row as representative
         picture = np.zeros((len(self.zs), x_pixels), 'complex128')
@@ -51,6 +52,23 @@ class AmplitudeFlattener(OpticalDevice):
         max_intensity = np.max(intensity)
         field.Es[intensity > max_intensity * self.threshold] = max_intensity * self.threshold
         # field.Es[intensity > max_intensity * self.threshold] = 0
+
+
+class FieldCropper(OpticalDevice):
+    def __init__(self, borders):
+        self.borders = borders
+
+    def prop_through(self, field: FieldGrid):
+        xs = field.Xs[0, :]
+        ys = field.Ys[:, 0]
+
+        min_x_index = np.where(xs > self.borders.min_x)[0][0]
+        max_x_index = np.where(xs < self.borders.max_x)[0][-1]
+        min_y_index = np.where(ys > self.borders.min_y)[0][0]
+        max_y_index = np.where(ys < self.borders.max_y)[0][-1]
+        field.Xs = field.Xs[min_y_index:max_y_index, min_x_index:max_x_index]
+        field.Ys = field.Ys[min_y_index:max_y_index, min_x_index:max_x_index]
+        field.Es = field.Es[min_y_index:max_y_index, min_x_index:max_x_index]
 
 
 def basic_propagation():
@@ -87,6 +105,8 @@ def using_slm():
     """
     # Sizes are based on the article, in mm units
 
+    # TODO: Use wavelength of LightSource
+
     fig, axes = plt.subplots(1, 4)
     input_axes, slm_axes, z_0_axes, propagation_axes = axes
     assert (isinstance(input_axes, matplotlib.axes.Axes))
@@ -98,11 +118,13 @@ def using_slm():
     x_pixels = 2000
     y_pixels = 2000
 
-    # light_source = GaussianLightSource(0, 0, 0.5)
-    light_source = BoxLightSource(1000, 1000)
+    light_source = GaussianLightSource(0, 0, 2, wavelength=633e-6)
+    # light_source = BoxLightSource(1000, 1000, wavelength=633e-6)
     input_camera = BasicCamera('input', input_axes)
 
-    slm_device = SLMMask(borders, x_pixels, y_pixels)
+    # slm_device = SLMMask(borders, x_pixels, y_pixels)
+    # TODO: Check with less pixels
+    slm_device = SLMMask(borders, 1200, 1200)
     print(slm_device.pixel_size_x, slm_device.pixel_size_y)
 
     """
@@ -116,8 +138,10 @@ def using_slm():
 
     alpha = 125  # As in the article
     # alpha = 30
+    sigma = 0.13  # As in the article
+    # sigma = 20  # As in the article
     polar_bessel_func = lambda xs, ys: scipy.special.jv(0, alpha * np.sqrt(xs ** 2 + ys ** 2))
-    x_bessel_func = lambda xs, ys: scipy.special.jv(0, alpha * xs)
+    x_bessel_func = lambda xs, ys: scipy.special.jv(0, alpha * xs) * np.exp(-xs ** 2 / (2 * sigma ** 2))
 
     d = 64e-3  # As in the article
     # d = 6
@@ -132,12 +156,17 @@ def using_slm():
     slm_axes.set_title('slm mask')
     slm_axes.pcolormesh(slm_device.phase_grid, vmin=0, vmax=2 * np.pi)
 
-    flattener = AmplitudeFlattener(0.000000005)
-    fourier_lens = FourierLens(633e-6, 300)
-    camera_roi = Borders(0.3, -0.1, 0.66, 0.1)
-    # camera_roi = Borders(0.01, borders.min_y, borders.max_x, borders.max_y)
+    # flattener = AmplitudeFlattener(0.000000005)
+    fourier_lens = FourierLens(300)
+    camera_roi = Borders(1.7, -0.1, 4.3, 0.1)
+    # camera_roi = Borders(0.01, borders.min_y, 100, borders.max_y)
+    cropper = FieldCropper(camera_roi)
     z0_camera = BasicCamera('z=0', z_0_axes, camera_roi)
-    z_scanner = ZScanner(600, 1000, propagation_axes)
+
+    # Note: Interestingly, the phases in z=0 plane aren't flat, yet the behavior is similar to the expected
+    # z_propagation = 25  # As in the article
+    z_propagation = 150
+    z_scanner = ZScanner(z_propagation, 100, propagation_axes)
 
     simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
     # simulator.add_device(input_camera)
@@ -145,7 +174,8 @@ def using_slm():
     simulator.add_device(fourier_lens)
     # simulator.add_device(flattener)
     simulator.add_device(z0_camera)
-    # simulator.add_device(z_scanner)
+    simulator.add_device(cropper)
+    simulator.add_device(z_scanner)
     simulator.simulate()
 
 
@@ -153,6 +183,7 @@ def encode_function_on_slm(slm_device: SLMMask, func, d=0, should_plot=False):
     physical_xs = slm_device.active_borders.min_x + slm_device.x_pixel_indexes * slm_device.pixel_size_x
     physical_ys = slm_device.active_borders.min_y + slm_device.y_pixel_indexes * slm_device.pixel_size_y
     values = func(physical_xs, physical_ys)
+    # TODO: Check if should be anti fourier, maybe gives 2pi
     fft_values = np.fft.fftshift(np.fft.fft2(np.fft.fftshift(values)))
 
     M = np.abs(fft_values)
