@@ -8,7 +8,9 @@ class FourierLens(OpticalDevice):
         self.f = f
 
     def prop_through(self, field: FieldGrid):
-        field.Es = np.fft.fftshift(np.fft.fft2(np.fft.fftshift(field.Es)))
+        # Using norm='ortho' because this is way, having 2 lens one after the other will result
+        # with the correct amplitudes
+        field.Es = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(field.Es), norm='ortho'))
 
         if self.f is not None:
             wavelength = field.wavelength

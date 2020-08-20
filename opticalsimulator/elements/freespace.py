@@ -1,7 +1,8 @@
+import matplotlib.axes
 import numpy as np
 
-from opticalsimulator.elements.lightsource import EmptyLightSource, create_field_grid_by_light_source
 from opticalsimulator.elements.general import OpticalDevice, FieldGrid, Borders
+from opticalsimulator.elements.lightsource import EmptyLightSource, create_field_grid_by_light_source
 
 
 class AngularMomentumPropagator(OpticalDevice):
@@ -73,3 +74,26 @@ class FrenselPropagator(OpticalDevice):
             (1j * k / (2 * self.distance)) * ((x - field.Xs) ** 2 + (y - field.Ys) ** 2)) * dx_tag * dy_tag)
         E *= np.exp(1j * k * self.distance) / (1j * wave_length * self.distance)
         return E
+
+
+class ZScanner(OpticalDevice):
+    def __init__(self, z_distance, z_pixels, ax: matplotlib.axes.Axes):
+        self.zs = np.linspace(0, z_distance, z_pixels)
+        self.ax = ax
+
+        self.ax.set_title('propagation of light in free space')
+        self.ax.set_xlabel('x')
+        self.ax.set_ylabel('z (direction of propagation')
+
+    def prop_through(self, field: FieldGrid):
+        y_pixels, x_pixels = field.Es.shape
+        y_row = int(y_pixels / 2)  # Taking the middle row as representative
+        picture = np.zeros((len(self.zs), x_pixels), 'complex128')
+        picture[0, :] = field.Es[y_row, :]
+        for i in range(1, len(self.zs)):
+            dz = self.zs[i] - self.zs[i - 1]
+            light_propagator = AngularMomentumPropagator(dz)
+            light_propagator.prop_through(field)
+            picture[i, :] = field.Es[y_row, :]
+        xs = field.Xs[0, :]
+        self.ax.pcolormesh(xs, self.zs, abs(picture) ** 2, shading='nearest')

@@ -1,12 +1,11 @@
-from matplotlib import pyplot as plt
-
 from opticalsimulator.elements import *
 
 
 def main():
     # light_propagation_test()
     # single_slit_test()
-    circular_slit_test()
+    # circular_slit_test()
+    imaging_test()
 
 
 def single_slit_test():
@@ -44,7 +43,7 @@ def circular_slit_test():
 
     # output_borders = Borders(-2e7, -2e7, 2e7, 2e7)
     z_distance = 5000
-    output_borders = Borders(-2*z_distance, -2*z_distance, 2*z_distance, 2*z_distance)
+    output_borders = Borders(-2 * z_distance, -2 * z_distance, 2 * z_distance, 2 * z_distance)
 
     # The light source is the whole field
     light_source = CircularLightSource(radius=1)
@@ -133,6 +132,33 @@ def basic_slm_test():
     simulator.add_device(slm_device)
     simulator.add_device(fourier_lens)
     simulator.add_device(output_camera)
+    simulator.simulate()
+
+    plt.show()
+
+
+def imaging_test():
+    fig, axes = plt.subplots(1, 3)
+    input_ax, fourier_ax, image_ax = axes
+
+    borders = Borders(-1, -1, 1, 1)
+    x_pixels = 500
+    y_pixels = 500
+
+    light_source = CircularLightSource(center_x=0.4, radius=0.2)
+    # light_source = GaussianLightSource(sigma=0.1)
+    input_camera = BasicCamera('input', input_ax)
+    lens1 = FourierLens(f=100)
+    fourier_camera = BasicCamera('fourier', fourier_ax)
+    lens2 = FourierLens(f=20)
+    image_camera = BasicCamera('image', image_ax)
+
+    simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
+    simulator.add_device(input_camera)
+    simulator.add_device(lens1)
+    simulator.add_device(fourier_camera)
+    simulator.add_device(lens2)
+    simulator.add_device(image_camera)
     simulator.simulate()
 
     plt.show()
