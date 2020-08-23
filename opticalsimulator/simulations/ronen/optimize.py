@@ -18,7 +18,7 @@ class Optimizer(object):
     FIELD_PIXELS_Y = 200
     SLICE_OF_INTEREST = np.index_exp[99:101, 99:101]
     OUTPUT_OF_INTEREST = np.index_exp[97:105, 97:105]
-    POINTS_FOR_LOCK_IN = 10
+    POINTS_FOR_LOCK_IN = 7
 
     BORDERS = Borders(-0.010, -0.010, 0.010, 0.010)
     WAVELENGTH = 808e-9
@@ -29,7 +29,7 @@ class Optimizer(object):
 
     def __init__(self, is_simulation=True, slice_of_interest=None, output_of_interest=None,
                  macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None,
-                 macro_pixels_x_slm=None, macro_pixels_y_slm=None):
+                 macro_pixels_x_slm=None, macro_pixels_y_slm=None, sleep_period=0.0, exposure_time=1000):
         """
         Some numbers:
         - sigma / macro_pixels: it is important to small enough macro_pixels, so enough of them encounter the beam waist
@@ -41,6 +41,9 @@ class Optimizer(object):
         self.macro_pixels_y_diffuser = macro_pixels_y_diffuser or self.MACRO_PIXELS_Y_DIFFUSER
         self.macro_pixels_x_slm = macro_pixels_x_slm or self.MACRO_PIXELS_X_SLM
         self.macro_pixels_y_slm = macro_pixels_y_slm or self.MACRO_PIXELS_Y_SLM
+        self.sleep_period = sleep_period
+        self.exposure_time = exposure_time
+        self.power_scaling_factor = 1
 
         self.fig, self.axes = plt.subplots(2, 2)
         self.orig_speckles_ax = self.axes[0, 0]
@@ -60,13 +63,13 @@ class Optimizer(object):
         else:
             self.slm = RealSLMDevice(1)
             self.diffuser = RealSLMDevice(2)
-            self.camera = VimbaCamera(1)
+            self.camera = VimbaCamera(1, exposure_time=self.exposure_time)  # micro-s
 
         self._get_theoretical()
         self._init_diffuser()
         self._init_init_speckles()
         # self.show_input_field()
-        self.cur_best_slm_phase = np.zeros([self.MACRO_PIXELS_Y_DIFFUSER, self.MACRO_PIXELS_X_DIFFUSER])
+        self.cur_best_slm_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
 
     def show_input_field(self):
         fig, ax = plt.subplots()
@@ -83,13 +86,20 @@ class Optimizer(object):
             im = self.camera.get_image()
             self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
 
-    @staticmethod
-    def show_power(ax, im, name='power'):
+    def show_power(self, ax, im, name='power'):
         ax.clear()
         ax.pcolormesh(im, shading='nearest', vmin=0)
         ax.set_title(name)
         ax.figure.show()
         ax.figure.canvas.flush_events()
+        mx = im.max()
+        print(f"Max Power in {name} is: {mx}")
+
+        if name == 'Best Current Zoomed' and mx > 150:
+            print('Halving Exposure time!')
+            exp_time = self.camera.get_exposure_time()
+            self.camera.set_exposure_time(exp_time*0.5)
+            self.power_scaling_factor *= 2
 
     def _get_theoretical(self):
         """
@@ -110,8 +120,8 @@ class Optimizer(object):
     def _init_diffuser(self):
         diffuser_mask = self.generate_diffuser_mask()
         self.diffuser.update_phase(diffuser_mask)
-        if not self.is_simulation:
-            time.sleep(0.5)
+        # This happens only once, so why not...
+        time.sleep(self.sleep_period*3)
 
     def optimize(self, method='partitioning', iterations: int = 300):
         powers = np.zeros(iterations)
@@ -121,8 +131,10 @@ class Optimizer(object):
                 iter_num = 0
                 for _ in range(MACRO_ITERS):
                     for i, j in spiral(self.macro_pixels_y_slm, self.macro_pixels_x_slm):
+                        # TODO: make this move of new_i more generic for center of beam on SLM
+                        new_i = (i+2) % self.macro_pixels_y_slm
                         mask_to_play = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
-                        mask_to_play[i, j] = 1
+                        mask_to_play[new_i, j] = 1
                         show_full_output = iter_num % 5 == 0
                         power = self.find_best_phase(mask_to_play, show_full=show_full_output)
                         iter_num += 1
@@ -165,7 +177,8 @@ class Optimizer(object):
             # print(f'=>now<=. best phi was {best_phi}')
 
         best_power = max(old_max_power, power)
-        print(f'best power: {best_power}')
+        # Scaling factor comes from changing of exposure time
+        print(f'best power: {best_power} * {self.power_scaling_factor}')
 
         self.cur_best_slm_phase += best_phi * mask_to_play
         self.cur_best_slm_phase = np.mod(self.cur_best_slm_phase, 2 * np.pi)
@@ -177,12 +190,12 @@ class Optimizer(object):
 
         phase_mask = cv2.resize(cur_phase, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
         self.slm.update_phase(phase_mask)
+        time.sleep(self.sleep_period)
 
         if self.is_simulation:
             field = self.simulate_propagation()
             powers = self._field_to_powers(field)
         else:
-            time.sleep(0.1)
             powers = self.camera.get_image()
         power = self.power_at_target(powers)
 
@@ -258,11 +271,20 @@ class Optimizer(object):
 
 
 if __name__ == '__main__':
-    if False:  # Lab
+    if True:  # Lab
         frame_around_interest_width = 3
         D = frame_around_interest_width
+        # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
+        # isn't over exposed
+        diffuser_macro_pixels = 150
+        exposure_time = 1000
+        slm_macro_pixels = 20
         o = Optimizer(is_simulation=False, slice_of_interest=np.index_exp[300:302, 300:302],
-                      output_of_interest=np.index_exp[300-D:302+D, 300-D:302+D])
+                      output_of_interest=np.index_exp[300-D:302+D, 300-D:302+D],
+                      macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
+                      macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
+                      sleep_period=0.35, exposure_time=exposure_time)
+        o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
     else:  # Simulation
         o = Optimizer()
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)

@@ -24,8 +24,10 @@ class VimbaCamera(OpticalDevice):
         if borders:
             self.set_borders(borders)
         else:
-            b = Borders(0, 0, 800, 600)
-            self.set_borders(b)
+            pass
+            # TODO: Check why this is doing problems...
+            # b = Borders(0, 0, 800, 600)
+            # self.set_borders(b)
 
     def __enter__(self):
         return self
