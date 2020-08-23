@@ -16,6 +16,9 @@ class Borders(object):
     def height(self):
         return self.max_y - self.min_y
 
+    def __repr__(self):
+        return f'Borders(x: [{self.min_x}-{self.max_x}], y: [{self.min_y}-{self.max_y}])'
+
 
 class FieldGrid(object):
     def __init__(self, Xs: np.ndarray, Ys: np.ndarray, Es: np.ndarray, wavelength=1):
