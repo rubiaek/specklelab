@@ -13,10 +13,11 @@ class Camera(OpticalDevice):
 
 
 class BasicCamera(Camera):
-    def __init__(self, name, ax: matplotlib.axes.Axes, borders: Borders = None):
+    def __init__(self, name, ax: matplotlib.axes.Axes, borders: Borders = None, slice_of_interest=None):
         self.name = name
         self.ax = ax
         self.borders = borders
+        self.slice_of_interest = slice_of_interest or np.index_exp[:, :]
 
     def show(self, f: FieldGrid):
         if self.borders is not None:
@@ -24,7 +25,8 @@ class BasicCamera(Camera):
         intensity = self.get_image(f)
 
         self.ax.clear()
-        self.ax.pcolormesh(f.Xs, f.Ys, intensity, shading='nearest', vmin=0)
+        self.ax.pcolormesh(f.Xs[self.slice_of_interest], f.Ys[self.slice_of_interest],
+                           intensity[self.slice_of_interest], shading='nearest', vmin=0)
         self.ax.set_title(self.name)
         self.ax.figure.show()
         self.ax.figure.canvas.flush_events()
