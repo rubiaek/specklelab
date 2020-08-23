@@ -23,6 +23,9 @@ class VimbaCamera(OpticalDevice):
         self.set_exposure_time(exposure_time)
         if borders:
             self.set_borders(borders)
+        else:
+            b = Borders(0, 0, 800, 600)
+            self.set_borders(b)
 
     def __enter__(self):
         return self
@@ -31,6 +34,7 @@ class VimbaCamera(OpticalDevice):
         self.close()
 
     def get_image(self):
+        # takes ~42ms
         frame = self._cam.get_frame()
         im = frame.as_numpy_ndarray()[:, :, 0]
         return im

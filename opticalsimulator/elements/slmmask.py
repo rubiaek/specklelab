@@ -25,6 +25,7 @@ class SLMMask(Mask):
         # pixels_x = amount of columns
         assert phase.shape == (self.pixels_y, self.pixels_x)
         self.phase_grid = phase
+        self.update()
 
     def update(self):
         pass
