@@ -26,19 +26,19 @@ class Optimizer(object):
     PARTITIONING = 'partitioning'
     CONTINUOUS = 'continuous'
 
-    def __init__(self, slice_of_interest=None):
+    def __init__(self, slice_of_interest=None, output_of_interest=None):
         """
         Some numbers:
         - sigma / macro_pixels: it is important to small enough macro_pixels, so enough of them encounter the beam waist
         """
         self.slice_of_interest = slice_of_interest or self.SLICE_OF_INTEREST
+        self.output_of_interest = output_of_interest or self.OUTPUT_OF_INTEREST
 
         self.fig, self.axes = plt.subplots(2, 2)
         self.orig_speckles_ax = self.axes[0, 0]
         self.best_current_full_ax = self.axes[0, 1]
         self.phase_map_ax = self.axes[1, 0]
         self.best_current_zoomed_ax = self.axes[1, 1]
-        # self.current_ax.ticklabel_format(axis='both', style='sci', scilimits=(0, 0))
 
         self.light_source = GaussianLightSource(sigma=0.0035, wavelength=self.WAVELENGTH)
         self.orig_speckle_camera = BasicCamera('Original Speckle Pattern', self.orig_speckles_ax)
