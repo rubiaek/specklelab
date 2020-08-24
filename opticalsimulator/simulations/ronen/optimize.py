@@ -7,16 +7,18 @@ import numpy as np
 
 
 class OptimizerResult(object):
-    def __init__(self, diffuser_phase_grid, original_speckle_pattern, best_result,
-                 slm_phase_grid, powers_iterations):
+    def __init__(self, diffuser_phase_grid=None, original_speckle_pattern=None, best_result=None,
+                 slm_phase_grid=None, powers=None):
         self.diffuser_phase_grid = diffuser_phase_grid
         self.original_speckle_pattern = original_speckle_pattern
         self.best_result = best_result
         self.slm_phase_grid = slm_phase_grid
-        self.powers_iterations = powers_iterations
+        self.powers = powers
 
     def show(self, show_diffuser=False):
         fig, axes = plt.subplots(2, 2)
+        fig.suptitle('Results Of Optimization')
+
         axes[0, 0].pcolormesh(self.original_speckle_pattern, shading='nearest', vmin=0)
         axes[0, 0].set_title('Original Speckle Pattern')
 
@@ -26,7 +28,7 @@ class OptimizerResult(object):
         axes[1, 0].imshow(self.slm_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
         axes[1, 0].set_title('final phase grid on SLM')
 
-        axes[1, 1].plot(self.powers_iterations)
+        axes[1, 1].plot(self.powers)
         axes[1, 1].set_title("Power over Iterations")
 
         fig.show()
@@ -34,10 +36,31 @@ class OptimizerResult(object):
 
         if show_diffuser:
             fig, ax = plt.subplots()
-            ax.imshow(self.slm_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
+            ax.imshow(self.diffuser_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
             ax.set_title('phase grid on diffuser')
             fig.show()
             fig.canvas.flush_events()
+
+    def saveto(self, path):
+        f = open(path, 'wb')
+        np.savez(f,
+                 diffuser_phase_grid=self.diffuser_phase_grid,
+                 original_speckle_pattern=self.original_speckle_pattern,
+                 best_result=self.best_result,
+                 slm_phase_grid=self.slm_phase_grid,
+                 powers=self.powers)
+        f.close()
+
+    def loadfrom(self, path):
+        f = open(path, 'rb')
+        data = np.load(f)
+
+        self.diffuser_phase_grid = data['diffuser_phase_grid']
+        self.original_speckle_pattern = data['original_speckle_pattern']
+        self.best_result = data['best_result']
+        self.slm_phase_grid = data['slm_phase_grid']
+        self.powers = data['powers']
+        f.close()
 
 
 class Optimizer(object):
@@ -79,11 +102,12 @@ class Optimizer(object):
         self.exposure_time = exposure_time
         self.power_scaling_factor = 1
 
+        self.result = OptimizerResult()
+
         self.fig, self.axes = plt.subplots(2, 2)
         self.orig_speckles_ax = self.axes[0, 0]
         self.best_current_full_ax = self.axes[0, 1]
         self.phase_map_ax = self.axes[1, 0]
-        self.phase_map_ax.set_title('Current phase mask')
 
         self.best_current_zoomed_ax = self.axes[1, 1]
 
@@ -106,6 +130,7 @@ class Optimizer(object):
         self._init_init_speckles()
         # self.show_input_field()
         self.cur_best_slm_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
+        self.is_last_iteration = False
 
     # Preparation functions
     def _generate_diffuser_mask(self):
@@ -120,10 +145,12 @@ class Optimizer(object):
     def _init_init_speckles(self):
         if self.is_simulation:
             field = self.simulate_propagation()
+            im = self._field_to_powers(field)
             self.orig_speckle_camera.show(field)
         else:
             im = self.camera.get_image()
             self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
+        self.result.original_speckle_pattern = im
 
     def _get_theoretical(self):
         """
@@ -146,9 +173,10 @@ class Optimizer(object):
         self.diffuser.update_phase(diffuser_mask)
         # This happens only once, so why not...
         time.sleep(self.sleep_period*3)
+        self.result.diffuser_phase_grid = diffuser_mask
 
     # Optimization functions
-    def optimize(self, method='continuous', iterations: int = 1000):
+    def optimize(self, method='continuous', iterations: int = 1000, saveto_path=None):
         powers = []
         try:
             if method == self.PARTITIONING:
@@ -159,6 +187,9 @@ class Optimizer(object):
                 raise NotImplemented()
 
             for i in range(iterations):
+                if i == (iterations - 1):
+                    self.is_last_iteration = True
+
                 mask_to_play = next(mask_generator)
                 show_full_output = i % 5 == 0
                 start_time = time.time()
@@ -170,6 +201,8 @@ class Optimizer(object):
         except Exception:
             pass
 
+        self.result.powers = powers
+        self._save_result(saveto_path)
         self.plot_powers(powers)
 
     def _continuous(self):
@@ -232,9 +265,14 @@ class Optimizer(object):
                 self.best_zoomed_camera.show(field)
             else:
                 self.show_power(self.best_current_zoomed_ax, powers[self.output_of_interest], 'Best Current Zoomed')
-            self.show_phase_mask(cur_phase, self.phase_map_ax)
+
+            self.show_phase_mask(cur_phase, self.phase_map_ax, 'Current phase mask')
             plt.pause(0.001)
             # print(f'phi: {phi}, power: {power}')
+
+            if self.is_last_iteration:
+                self.result.best_result = powers
+                self.result.slm_phase_grid = cur_phase
 
         if show_full:
             if self.is_simulation:
@@ -266,6 +304,12 @@ class Optimizer(object):
         power = np.sum(powers[self.slice_of_interest].flatten())
         return power
 
+    def _save_result(self, saveto_path):
+        if not saveto_path:
+            timestamp = round(time.time(), 2)
+            saveto_path = f"C:\\temp\\optimize_result_{timestamp}.npz"
+            self.result.saveto(saveto_path)
+
     # Simulation functions
     def simulate_propagation(self):
         assert self.is_simulation
@@ -285,8 +329,9 @@ class Optimizer(object):
 
     # Plotting functions
     @staticmethod
-    def show_phase_mask(phase_mask, ax):
+    def show_phase_mask(phase_mask, ax, title='Phase Mask'):
         ax.clear()
+        ax.set_title(title)
         ax.imshow(phase_mask, cmap='gray', vmin=0, vmax=2 * np.pi)
         ax.figure.show()
         ax.figure.canvas.flush_events()
