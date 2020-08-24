@@ -80,3 +80,8 @@ class RealSLMDevice(object):
         phase = np.zeros(self.correction.shape)
         phase[:, x:] = np.pi
         self.update_phase(phase)
+
+    def pi_step_y(self, y):
+        phase = np.zeros(self.correction.shape)
+        phase[y:, :] = np.pi
+        self.update_phase(phase)

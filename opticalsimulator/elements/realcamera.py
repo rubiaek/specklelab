@@ -46,6 +46,7 @@ class VimbaCamera(OpticalDevice):
         fig, axes = plt.subplots()
         axes.imshow(im)
         fig.show()
+        return fig, axes
 
     def get_exposure_time(self):
         return self._cam.ExposureTime.get()
