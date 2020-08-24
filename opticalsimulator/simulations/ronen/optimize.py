@@ -18,7 +18,7 @@ class Optimizer(object):
     FIELD_PIXELS_Y = 200
     SLICE_OF_INTEREST = np.index_exp[99:101, 99:101]
     OUTPUT_OF_INTEREST = np.index_exp[97:105, 97:105]
-    POINTS_FOR_LOCK_IN = 7
+    POINTS_FOR_LOCK_IN = 8
 
     BORDERS = Borders(-0.010, -0.010, 0.010, 0.010)
     WAVELENGTH = 808e-9
@@ -49,6 +49,8 @@ class Optimizer(object):
         self.orig_speckles_ax = self.axes[0, 0]
         self.best_current_full_ax = self.axes[0, 1]
         self.phase_map_ax = self.axes[1, 0]
+        self.phase_map_ax.set_title('Current phase mask')
+
         self.best_current_zoomed_ax = self.axes[1, 1]
 
         if self.is_simulation:
@@ -71,12 +73,15 @@ class Optimizer(object):
         # self.show_input_field()
         self.cur_best_slm_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
 
-    def show_input_field(self):
-        fig, ax = plt.subplots()
-        cam = BasicCamera('input beam', ax)
-        start_field = create_field_grid_by_light_source(self.BORDERS, self.FIELD_PIXELS_X, self.FIELD_PIXELS_Y,
-                                                        self.light_source)
-        cam.show(start_field)
+    # Preparation functions
+    def _generate_diffuser_mask(self):
+        phase_mask = 2 * np.pi * np.random.rand(self.macro_pixels_y_diffuser, self.macro_pixels_x_diffuser)
+        phase_mask = cv2.resize(phase_mask, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
+
+        # fig, ax = plt.subplots()
+        # show_phase_mask(phase_mask, ax, 'diffuser_mask')
+
+        return phase_mask
 
     def _init_init_speckles(self):
         if self.is_simulation:
@@ -85,21 +90,6 @@ class Optimizer(object):
         else:
             im = self.camera.get_image()
             self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
-
-    def show_power(self, ax, im, name='power'):
-        ax.clear()
-        ax.pcolormesh(im, shading='nearest', vmin=0)
-        ax.set_title(name)
-        ax.figure.show()
-        ax.figure.canvas.flush_events()
-        mx = im.max()
-        print(f"Max Power in {name} is: {mx}")
-
-        if name == 'Best Current Zoomed' and mx > 150:
-            print('Halving Exposure time!')
-            exp_time = self.camera.get_exposure_time()
-            self.camera.set_exposure_time(exp_time*0.5)
-            self.power_scaling_factor *= 2
 
     def _get_theoretical(self):
         """
@@ -118,50 +108,54 @@ class Optimizer(object):
         self.theoretical_power = power
 
     def _init_diffuser(self):
-        diffuser_mask = self.generate_diffuser_mask()
+        diffuser_mask = self._generate_diffuser_mask()
         self.diffuser.update_phase(diffuser_mask)
         # This happens only once, so why not...
         time.sleep(self.sleep_period*3)
 
-    def optimize(self, method='partitioning', iterations: int = 300):
-        powers = np.zeros(iterations)
+    # Optimization functions
+    def optimize(self, method='continuous', iterations: int = 1000):
+        powers = []
         try:
-            if method == 'continuous':
-                MACRO_ITERS = 2
-                iter_num = 0
-                for _ in range(MACRO_ITERS):
-                    for i, j in spiral(self.macro_pixels_y_slm, self.macro_pixels_x_slm):
-                        # TODO: make this move of new_i more generic for center of beam on SLM
-                        new_i = (i+2) % self.macro_pixels_y_slm
-                        mask_to_play = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
-                        mask_to_play[new_i, j] = 1
-                        show_full_output = iter_num % 5 == 0
-                        power = self.find_best_phase(mask_to_play, show_full=show_full_output)
-                        iter_num += 1
-                        powers[iter_num] = power
-            elif method == 'partitioning':
-                for i in range(iterations):
-                    mask_to_play = np.random.randint(2, size=(self.macro_pixels_y_slm, self.macro_pixels_x_slm))
-                    show_full_output = i % 5 == 0
-                    print(f'\niteration: {i}')
-                    power = self.find_best_phase(mask_to_play, show_full=show_full_output)
-                    powers[i] = power
-        except AttributeError:
+            if method == self.PARTITIONING:
+                mask_generator = self._partitioning()
+            elif method == self.CONTINUOUS:
+                mask_generator = self._continuous()
+            else:
+                raise NotImplemented()
+
+            for i in range(iterations):
+                mask_to_play = next(mask_generator)
+                show_full_output = i % 5 == 0
+                start_time = time.time()
+                print(f'\niteration: {i}')
+                power = self.find_best_phase(mask_to_play, show_full=show_full_output)
+                powers.append(power)
+                duration = round(time.time()-start_time, 2)
+                print(f'took {duration} seconds')
+        except Exception:
             pass
+
         self.plot_powers(powers)
 
-    def plot_powers(self, powers):
-        fig, ax = plt.subplots()
-        ax.set_title("Power over Iterations")
-        ax.plot(powers)
-        if self.is_simulation:
-            # When not simulation - it won't really work...
-            ax.axhline(y=self.theoretical_power, linestyle='--')
-        fig.show()
+    def _continuous(self):
+        while True:
+            for i, j in spiral(self.macro_pixels_y_slm, self.macro_pixels_x_slm):
+                # TODO: make this move of new_i more generic for center of beam on SLM
+                new_i = (i + 2) % self.macro_pixels_y_slm
+                mask_to_play = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
+                mask_to_play[new_i, j] = 1
+                yield mask_to_play
+
+    def _partitioning(self):
+        while True:
+            mask_to_play = np.random.randint(2, size=(self.macro_pixels_y_slm, self.macro_pixels_x_slm))
+            yield mask_to_play
 
     def find_best_phase(self, mask_to_play, show_full=False):
         powers = []
         phis = np.linspace(0, 2 * np.pi, self.POINTS_FOR_LOCK_IN)
+        phis = phis[:-1]  # Don't need both 0 and 2*pi
 
         for phi in phis:
             power = self._phi_to_power(phi, mask_to_play)
@@ -204,7 +198,7 @@ class Optimizer(object):
                 self.best_zoomed_camera.show(field)
             else:
                 self.show_power(self.best_current_zoomed_ax, powers[self.output_of_interest], 'Best Current Zoomed')
-            self.show_phase_mask(cur_phase, self.phase_map_ax, 'current phase mask')
+            self.show_phase_mask(cur_phase, self.phase_map_ax)
             plt.pause(0.001)
             # print(f'phi: {phi}, power: {power}')
 
@@ -234,6 +228,11 @@ class Optimizer(object):
 
         return best_phi
 
+    def power_at_target(self, powers):
+        power = np.sum(powers[self.slice_of_interest].flatten())
+        return power
+
+    # Simulation functions
     def simulate_propagation(self):
         assert self.is_simulation
         assert isinstance(self.slm, SLMMask)
@@ -247,27 +246,48 @@ class Optimizer(object):
         field = self.farfield.prop_through(field)
         return field
 
-    def generate_diffuser_mask(self):
-        phase_mask = 2 * np.pi * np.random.rand(self.macro_pixels_y_diffuser, self.macro_pixels_x_diffuser)
-        phase_mask = cv2.resize(phase_mask, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
-
-        # fig, ax = plt.subplots()
-        # show_phase_mask(phase_mask, ax, 'diffuser_mask')
-
-        return phase_mask
-
-    @staticmethod
-    def show_phase_mask(phase_mask, ax, title='phase mask'):
-        ax.clear()
-        ax.imshow(phase_mask, cmap='gray', vmin=0, vmax=2 * np.pi)
-        ax.set_title(title)
-
     def _field_to_powers(self, field):
         return np.abs(field.Es) ** 2
 
-    def power_at_target(self, powers):
-        power = np.sum(powers[self.slice_of_interest].flatten())
-        return power
+
+    # Plotting functions
+    @staticmethod
+    def show_phase_mask(phase_mask, ax):
+        ax.clear()
+        ax.imshow(phase_mask, cmap='gray', vmin=0, vmax=2 * np.pi)
+        ax.figure.show()
+        ax.figure.canvas.flush_events()
+
+    def plot_powers(self, powers):
+        fig, ax = plt.subplots()
+        ax.set_title("Power over Iterations")
+        ax.plot(powers)
+        if self.is_simulation:
+            # When not simulation - it won't really work...
+            ax.axhline(y=self.theoretical_power, linestyle='--')
+        fig.show()
+
+    def show_power(self, ax, im, name='power'):
+        ax.clear()
+        ax.pcolormesh(im, shading='nearest', vmin=0)
+        ax.set_title(name)
+        ax.figure.show()
+        ax.figure.canvas.flush_events()
+        mx = im.max()
+        print(f"Max Power in {name} is: {mx}")
+
+        if name == 'Best Current Zoomed' and mx > 150:
+            print('Halving Exposure time!')
+            exp_time = self.camera.get_exposure_time()
+            self.camera.set_exposure_time(exp_time*0.5)
+            self.power_scaling_factor *= 2
+
+    def show_input_field(self):
+        fig, ax = plt.subplots()
+        cam = BasicCamera('input beam', ax)
+        start_field = create_field_grid_by_light_source(self.BORDERS, self.FIELD_PIXELS_X, self.FIELD_PIXELS_Y,
+                                                        self.light_source)
+        cam.show(start_field)
 
 
 if __name__ == '__main__':
@@ -278,15 +298,17 @@ if __name__ == '__main__':
         # isn't over exposed
         diffuser_macro_pixels = 150
         exposure_time = 1000
-        slm_macro_pixels = 20
+        slm_macro_pixels = 60
         o = Optimizer(is_simulation=False, slice_of_interest=np.index_exp[300:302, 300:302],
                       output_of_interest=np.index_exp[300-D:302+D, 300-D:302+D],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
-                      sleep_period=0.35, exposure_time=exposure_time)
-        o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
+                      sleep_period=0.45, exposure_time=exposure_time)
+        o.optimize(method=Optimizer.PARTITIONING, iterations=3)
     else:  # Simulation
         o = Optimizer()
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
-        o.optimize(method=Optimizer.PARTITIONING)
+        o.optimize(method=Optimizer.PARTITIONING, iterations=10)
+    print('hi')
     plt.show()
+    print('bi')
