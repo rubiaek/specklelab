@@ -6,6 +6,40 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 
+class OptimizerResult(object):
+    def __init__(self, diffuser_phase_grid, original_speckle_pattern, best_result,
+                 slm_phase_grid, powers_iterations):
+        self.diffuser_phase_grid = diffuser_phase_grid
+        self.original_speckle_pattern = original_speckle_pattern
+        self.best_result = best_result
+        self.slm_phase_grid = slm_phase_grid
+        self.powers_iterations = powers_iterations
+
+    def show(self, show_diffuser=False):
+        fig, axes = plt.subplots(2, 2)
+        axes[0, 0].pcolormesh(self.original_speckle_pattern, shading='nearest', vmin=0)
+        axes[0, 0].set_title('Original Speckle Pattern')
+
+        axes[0, 1].pcolormesh(self.best_result, shading='nearest', vmin=0)
+        axes[0, 1].set_title('Best Result')
+
+        axes[1, 0].imshow(self.slm_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
+        axes[1, 0].set_title('final phase grid on SLM')
+
+        axes[1, 1].plot(self.powers_iterations)
+        axes[1, 1].set_title("Power over Iterations")
+
+        fig.show()
+        fig.canvas.flush_events()
+
+        if show_diffuser:
+            fig, ax = plt.subplots()
+            ax.imshow(self.slm_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
+            ax.set_title('phase grid on diffuser')
+            fig.show()
+            fig.canvas.flush_events()
+
+
 class Optimizer(object):
     MICRO_PIXELS_X = 1272
     MICRO_PIXELS_Y = 1024
@@ -249,7 +283,6 @@ class Optimizer(object):
     def _field_to_powers(self, field):
         return np.abs(field.Es) ** 2
 
-
     # Plotting functions
     @staticmethod
     def show_phase_mask(phase_mask, ax):
@@ -309,6 +342,4 @@ if __name__ == '__main__':
         o = Optimizer()
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
         o.optimize(method=Optimizer.PARTITIONING, iterations=10)
-    print('hi')
     plt.show()
-    print('bi')
