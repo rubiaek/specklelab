@@ -75,6 +75,13 @@ class OptimizerResult(object):
 
 
 class Optimizer(object):
+    """
+        This optimizer can work both in lab and in simulation!
+        It assumes this configuration: Beam->SLM1-4f-SLM2-2f->camera.
+        We use SLM2 as a diffuser, and try optimizing algorithms to use SLM1 to fix the difffusion.
+        At the beginning we see a speckle pattern, and we try to get to a small spot.
+        The results are saved using the OptimizerResult object.
+    """
     MICRO_PIXELS_X = 1272
     MICRO_PIXELS_Y = 1024
     MAG = 60
@@ -208,7 +215,7 @@ class Optimizer(object):
                 duration = round(time.time()-start_time, 2)
                 print(f'took {duration} seconds')
 
-                if i % 100 == 0:
+                if i % 300 == 0:
                     self.result.powers = powers
                     self._save_result()
 
@@ -394,7 +401,7 @@ if __name__ == '__main__':
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=0.45, exposure_time=exposure_time)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=200)
+        o.optimize(method=Optimizer.PARTITIONING, iterations=1000)
     else:  # Simulation
         o = Optimizer(run_name='ronen')
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
