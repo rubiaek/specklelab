@@ -1,5 +1,7 @@
-import time
 import cv2
+import time
+import glob
+import datetime
 from opticalsimulator.elements import *
 from opticalsimulator.simulations.ronen.misc_utils import spiral
 import matplotlib.pyplot as plt
@@ -51,9 +53,16 @@ class OptimizerResult(object):
                  powers=self.powers)
         f.close()
 
-    def loadfrom(self, path):
+    def loadfrom(self, path=None):
+        if path is None:
+            paths = glob.glob("C:\\temp\\*.npz")
+            for i, path in enumerate(paths):
+                print(f'{i}: {path}')
+            choice = int(input('which one?'))
+            path = paths[choice]
+
         f = open(path, 'rb')
-        data = np.load(f)
+        data = np.load(f, allow_pickle=True)
 
         self.diffuser_phase_grid = data['diffuser_phase_grid']
         self.original_speckle_pattern = data['original_speckle_pattern']
@@ -86,7 +95,8 @@ class Optimizer(object):
 
     def __init__(self, is_simulation=True, slice_of_interest=None, output_of_interest=None,
                  macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None,
-                 macro_pixels_x_slm=None, macro_pixels_y_slm=None, sleep_period=0.0, exposure_time=1000):
+                 macro_pixels_x_slm=None, macro_pixels_y_slm=None, sleep_period=0.0, exposure_time=1000,
+                 run_name='optimizer_result'):
         """
         Some numbers:
         - sigma / macro_pixels: it is important to small enough macro_pixels, so enough of them encounter the beam waist
@@ -101,6 +111,7 @@ class Optimizer(object):
         self.sleep_period = sleep_period
         self.exposure_time = exposure_time
         self.power_scaling_factor = 1
+        self.run_name = run_name
 
         self.result = OptimizerResult()
 
@@ -130,7 +141,6 @@ class Optimizer(object):
         self._init_init_speckles()
         # self.show_input_field()
         self.cur_best_slm_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
-        self.is_last_iteration = False
 
     # Preparation functions
     def _generate_diffuser_mask(self):
@@ -187,9 +197,6 @@ class Optimizer(object):
                 raise NotImplemented()
 
             for i in range(iterations):
-                if i == (iterations - 1):
-                    self.is_last_iteration = True
-
                 mask_to_play = next(mask_generator)
                 show_full_output = i % 5 == 0
                 start_time = time.time()
@@ -270,15 +277,14 @@ class Optimizer(object):
             plt.pause(0.001)
             # print(f'phi: {phi}, power: {power}')
 
-            if self.is_last_iteration:
-                self.result.best_result = powers
-                self.result.slm_phase_grid = cur_phase
-
         if show_full:
             if self.is_simulation:
                 self.best_full_camera.show(field)
             else:
                 self.show_power(self.best_current_full_ax, powers, 'Best Current Full')
+
+            self.result.best_result = powers
+            self.result.slm_phase_grid = cur_phase
 
         return power
 
@@ -306,8 +312,8 @@ class Optimizer(object):
 
     def _save_result(self, saveto_path):
         if not saveto_path:
-            timestamp = round(time.time(), 2)
-            saveto_path = f"C:\\temp\\optimize_result_{timestamp}.npz"
+            timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
+            saveto_path = f"C:\\temp\\{self.run_name}_{timestamp}.npz"
             self.result.saveto(saveto_path)
 
     # Simulation functions
@@ -369,7 +375,7 @@ class Optimizer(object):
 
 
 if __name__ == '__main__':
-    if True:  # Lab
+    if False:  # Lab
         frame_around_interest_width = 3
         D = frame_around_interest_width
         # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
@@ -382,9 +388,9 @@ if __name__ == '__main__':
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=0.45, exposure_time=exposure_time)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=3)
+        o.optimize(method=Optimizer.PARTITIONING, iterations=200)
     else:  # Simulation
-        o = Optimizer()
+        o = Optimizer(run_name='ronen')
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=10)
+        o.optimize(method=Optimizer.CONTINUOUS, iterations=200)
     plt.show()
