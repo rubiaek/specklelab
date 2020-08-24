@@ -2,9 +2,6 @@ import cv2
 import time
 import glob
 import datetime
-
-from pymba.frame import PIXELFORMAT_TO_DTYPE_CHANNELS
-
 from opticalsimulator.elements import *
 from opticalsimulator.simulations.ronen.misc_utils import spiral
 import matplotlib.pyplot as plt
@@ -187,7 +184,7 @@ class PixelCharacterizer(object):
             power = self._phi_to_power(phi, i, j)
             powers.append(power)
 
-        amplitude = self.fit_to_cos(phis, powers)
+        amplitude = 2*self.fit_to_cos(phis, powers)  # factor of 2 because a*cos is only half of max_distance
         amplitude2 = self.approx_amplitude2(powers)
 
         return max(amplitude, amplitude2)
@@ -271,7 +268,7 @@ class PixelCharacterizer(object):
 
 
 if __name__ == '__main__':
-    if True:  # Lab
+    if False:  # Lab
         # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
         # isn't over exposed
         diffuser_macro_pixels = 150
