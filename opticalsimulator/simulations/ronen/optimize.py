@@ -7,6 +7,8 @@ from opticalsimulator.simulations.ronen.misc_utils import spiral
 import matplotlib.pyplot as plt
 import numpy as np
 
+LOGS_DIR = 'C:\\temp'
+
 
 class OptimizerResult(object):
     def __init__(self, diffuser_phase_grid=None, original_speckle_pattern=None, best_result=None,
@@ -55,7 +57,7 @@ class OptimizerResult(object):
 
     def loadfrom(self, path=None):
         if path is None:
-            paths = glob.glob("C:\\temp\\*.npz")
+            paths = glob.glob(f"{LOGS_DIR}\\*.npz")
             for i, path in enumerate(paths):
                 print(f'{i}: {path}')
             choice = int(input('which one?'))
@@ -186,7 +188,7 @@ class Optimizer(object):
         self.result.diffuser_phase_grid = diffuser_mask
 
     # Optimization functions
-    def optimize(self, method='continuous', iterations: int = 1000, saveto_path=None):
+    def optimize(self, method='continuous', iterations: int = 1000):
         powers = []
         try:
             if method == self.PARTITIONING:
@@ -205,11 +207,16 @@ class Optimizer(object):
                 powers.append(power)
                 duration = round(time.time()-start_time, 2)
                 print(f'took {duration} seconds')
+
+                if i % 100 == 0:
+                    self.result.powers = powers
+                    self._save_result()
+
         except Exception:
             pass
 
         self.result.powers = powers
-        self._save_result(saveto_path)
+        self._save_result()
         self.plot_powers(powers)
 
     def _continuous(self):
@@ -246,12 +253,12 @@ class Optimizer(object):
 
         best_power = max(old_max_power, power)
         # Scaling factor comes from changing of exposure time
-        print(f'best power: {best_power} * {self.power_scaling_factor}')
+        print(f'best power: {best_power * self.power_scaling_factor}')
 
         self.cur_best_slm_phase += best_phi * mask_to_play
         self.cur_best_slm_phase = np.mod(self.cur_best_slm_phase, 2 * np.pi)
 
-        return best_power
+        return best_power * self.power_scaling_factor
 
     def _phi_to_power(self, phi, mask_to_play, show_zoomed=False, show_full=False):
         cur_phase = self.cur_best_slm_phase.copy() + phi * mask_to_play
@@ -310,11 +317,10 @@ class Optimizer(object):
         power = np.sum(powers[self.slice_of_interest].flatten())
         return power
 
-    def _save_result(self, saveto_path):
-        if not saveto_path:
-            timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
-            saveto_path = f"C:\\temp\\{self.run_name}_{timestamp}.npz"
-            self.result.saveto(saveto_path)
+    def _save_result(self):
+        timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
+        saveto_path = f"{LOGS_DIR}\\{timestamp}_{self.run_name}.npz"
+        self.result.saveto(saveto_path)
 
     # Simulation functions
     def simulate_propagation(self):
@@ -375,7 +381,7 @@ class Optimizer(object):
 
 
 if __name__ == '__main__':
-    if False:  # Lab
+    if True:  # Lab
         frame_around_interest_width = 3
         D = frame_around_interest_width
         # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
