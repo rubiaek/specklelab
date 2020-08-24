@@ -21,8 +21,11 @@ class CharacterazationResult(object):
         self.original_speckle_pattern = original_speckle_pattern
 
     def show(self):
-        fig, axes = plt.subplots()
+        fig, ax = plt.subplots()
         fig.suptitle('Results Of Characterization')
+        ax.imshow(self.pixel_heat_map)
+        fig.show()
+        fig.canvas.flush_events()
 
     def saveto(self, path):
         f = open(path, 'wb')
@@ -72,7 +75,7 @@ class PixelCharacterizer(object):
     def __init__(self, is_simulation=True, slice_of_interest=None,
                  macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None,
                  macro_pixels_x_slm=None, macro_pixels_y_slm=None,
-                 sleep_period=0.0, exposure_time=1000, run_name='optimizer_result'):
+                 sleep_period=0.0, exposure_time=1000, run_name='characterizer_result'):
         """
         Some numbers:
         - sigma / macro_pixels: it is important to small enough macro_pixels, so enough of them encounter the beam waist
@@ -91,6 +94,8 @@ class PixelCharacterizer(object):
         self.result = CharacterazationResult()
 
         self.fig, self.pixel_heat_map_ax = plt.subplots()
+        self.cos_fig, self.cos_ax = plt.subplots()
+        self.cos_ax.set_title('changing cos fit')
 
         if self.is_simulation:
             self.light_source = GaussianLightSource(sigma=0.0035, wavelength=self.WAVELENGTH)
@@ -145,17 +150,20 @@ class PixelCharacterizer(object):
                     print(f'pixel_number: {pixel_number}/{self.macro_pixels_y_slm * self.macro_pixels_x_slm}')
                     start_time = time.time()
 
-                    cos_amplitude = self.get_cos_amplitude(i, j)
+                    amplitude = self.get_amplitude(i, j)
+                    print(f'amplitude: {amplitude}')
 
-                    self.pixel_heat_map[i, j] = cos_amplitude
+                    self.pixel_heat_map[i, j] = amplitude
 
                     self.update_heat_mask()  # Show on screen. and update result to be saved
                     pixel_number += 1
 
                     duration = round(time.time() - start_time, 2)
+                    time.sleep(self.sleep_period*3)  # Have a bigger sleep between pixels
                     print(f'took {duration} seconds')
 
-                    if pixel_number % 100 == 0:
+                    if pixel_number % 300 == 0:
+                        # TODO: Make this save to .BAK file every some time, so we'll have an ongoing backup, but only 1.
                         self._save_result()
 
         except Exception:
@@ -164,10 +172,13 @@ class PixelCharacterizer(object):
         self.update_heat_mask()
 
     def update_heat_mask(self):
-        self.show_power(self.pixel_heat_map_ax, self.pixel_heat_map, 'pixel heat map')
-        self.result.pixel_heat_map = self.pixel_heat_map
+        try:
+            self.show_power(self.pixel_heat_map_ax, self.pixel_heat_map, 'pixel heat map')
+            self.result.pixel_heat_map = self.pixel_heat_map
+        except Exception:
+            pass
 
-    def get_cos_amplitude(self, i, j):
+    def get_amplitude(self, i, j):
         powers = []
         phis = np.linspace(0, 2 * np.pi, self.POINTS_FOR_LOCK_IN)
         phis = phis[:-1]  # Don't need both 0 and 2*pi
@@ -177,8 +188,14 @@ class PixelCharacterizer(object):
             powers.append(power)
 
         amplitude = self.fit_to_cos(phis, powers)
+        amplitude2 = self.approx_amplitude2(powers)
 
-        return amplitude
+        return max(amplitude, amplitude2)
+
+    def approx_amplitude2(self, powers):
+        sorted_powers = sorted(powers)
+        # TODO: Is this the logical thing to do?
+        return sorted_powers[-2] - sorted_powers[1]  # cut off wierd edges
 
     def _phi_to_power(self, phi, i, j):
         cur_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
@@ -198,15 +215,20 @@ class PixelCharacterizer(object):
 
         return power
 
-    def fit_to_cos(self, phis, powers):
-        popt, pcov = curve_fit(self._cos, phis, powers)
+    def fit_to_cos(self, phis, powers, should_plot=True):
+        # a, w, phi, c
+        min_bounds = [0, 0.8, 0, 0]
+        max_bounds = [np.inf, 1.2, 2*np.pi, np.inf]
+        popt, pcov = curve_fit(self._cos, phis, powers, bounds=(min_bounds, max_bounds))
         a, w, phi, c = popt
 
-        # TODO: remove me
-        fig, ax = plt.subplots()
-        ax.plot(phis, powers)
-        ax.plot(phis, self._cos(phis, *popt))
-        fig.show()
+        if should_plot:
+            self.cos_ax.clear()
+            self.cos_ax.plot(phis, powers, '*')
+            P = np.linspace(0, 2*np.pi, 30)
+            self.cos_ax.plot(P, self._cos(P, *popt), '--')
+            self.cos_fig.show()
+            self.cos_fig.canvas.flush_events()
 
         return a
 
@@ -242,33 +264,34 @@ class PixelCharacterizer(object):
     # Plotting functions
     def show_power(self, ax, im, name='power'):
         ax.clear()
-        ax.pcolormesh(im, shading='nearest', vmin=0)
+        ax.pcolormesh(im, shading='nearest')
         ax.set_title(name)
         ax.figure.show()
         ax.figure.canvas.flush_events()
 
 
 if __name__ == '__main__':
-    if False:  # Lab
+    if True:  # Lab
         # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
         # isn't over exposed
         diffuser_macro_pixels = 150
         exposure_time = 1000
-        slm_macro_pixels = 10
+        slm_macro_pixels = 30
         c = PixelCharacterizer(is_simulation=False, slice_of_interest=np.index_exp[300:302, 300:302],
                                macro_pixels_x_diffuser=diffuser_macro_pixels,
                                macro_pixels_y_diffuser=diffuser_macro_pixels,
                                macro_pixels_x_slm=slm_macro_pixels,
                                macro_pixels_y_slm=slm_macro_pixels,
-                               sleep_period=0.45, exposure_time=exposure_time)
+                               sleep_period=0.5, exposure_time=exposure_time,
+                               run_name='characterize_slm1_30x30')
         c.characterize()
 
     else:  # Simulation
         diffuser_macro_pixels = 150
         exposure_time = 1000
-        slm_macro_pixels = 20
+        slm_macro_pixels = 10
 
-        c = PixelCharacterizer(is_simulation=True, slice_of_interest=np.index_exp[300:302, 300:302],
+        c = PixelCharacterizer(is_simulation=True,
                                macro_pixels_x_diffuser=diffuser_macro_pixels,
                                macro_pixels_y_diffuser=diffuser_macro_pixels,
                                macro_pixels_x_slm=slm_macro_pixels,
