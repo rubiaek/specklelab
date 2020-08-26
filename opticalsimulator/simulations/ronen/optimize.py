@@ -402,7 +402,7 @@ if __name__ == '__main__':
         diffuser_macro_pixels = 150
         exposure_time = 1000
         slm_macro_pixels = 60
-        sleep_period = 0.2 if LAB_FAST else 0.45
+        sleep_period = 0.3 if LAB_FAST else 0.45
 
         o = Optimizer(is_simulation=False, slice_of_interest=np.index_exp[300:302, 300:302],
                       output_of_interest=np.index_exp[300-D:302+D, 300-D:302+D],
@@ -413,5 +413,5 @@ if __name__ == '__main__':
     else:  # Simulation
         o = Optimizer(run_name='ronen')
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
-        o.optimize(method=Optimizer.CONTINUOUS, iterations=200)
+        o.optimize(method=Optimizer.PARTITIONING, iterations=200)
     plt.show()

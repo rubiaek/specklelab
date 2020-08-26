@@ -4,6 +4,10 @@ try:
     from vimba import Vimba
 except ImportError:
     print("can't use vimbacamera")
+try:
+    import pco
+except ImportError:
+    print("can't use vimbacamera")
 import matplotlib.pyplot as plt
 
 
@@ -75,3 +79,61 @@ class VimbaCamera(OpticalDevice):
     def close(self):
         self._cam.__exit__(0, 0, 0)
         self._vimb.__exit__(0, 0, 0)
+
+
+class PCOCamera(OpticalDevice):
+    def __init__(self, exposure_time=0.1, borders: Borders = None):
+        """
+        :param borders: (1-2054, 1-2054)
+        :param exposure_time: in seconds
+        """
+        self.borders = borders
+
+        self._cam = pco.Camera()
+
+        self.set_exposure_time(exposure_time)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        self.close()
+
+    def get_image(self, roi=None):
+        self._cam.record()
+        roi = roi or (self.borders.min_x, self.borders.min_y, self.borders.max_x, self.borders.max_y)
+        im, meta = self._cam.image(roi=roi)
+        return im
+
+    def show_image(self):
+        im = self.get_image()
+        fig, axes = plt.subplots()
+        axes.imshow(im)
+        fig.show()
+        return fig, axes
+
+    def set_exposure_time(self, exposure_time):
+        """ Set exposure_time in seconds"""
+        return self._cam.set_exposure_time(exposure_time)
+
+    def get_exposure_time(self):
+        """ Get exposure_time in seconds"""
+        d = self._cam.sdk.get_delay_exposure_time()
+        exposure = d['exposure']
+        timebase = d['exposure timebase']
+        if timebase == 'ms':
+            exposure *= 1e-3
+        elif timebase == 'us':
+            exposure *= 1e-6
+        elif timebase == 'ns':
+            exposure *= 1e-9
+        return exposure
+
+    def set_borders(self, borders: Borders):
+        self.borders = borders
+
+    def get_borders(self) -> Borders:
+        return self.borders
+
+    def close(self):
+        self._cam.close()
