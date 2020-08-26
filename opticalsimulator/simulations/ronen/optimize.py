@@ -2,12 +2,15 @@ import cv2
 import time
 import glob
 import datetime
+import traceback
 from opticalsimulator.elements import *
 from opticalsimulator.simulations.ronen.misc_utils import spiral
 import matplotlib.pyplot as plt
 import numpy as np
 
 LOGS_DIR = 'C:\\temp'
+
+LAB_FAST = True
 
 
 class OptimizerResult(object):
@@ -123,6 +126,7 @@ class Optimizer(object):
         self.run_name = run_name
 
         self.result = OptimizerResult()
+        self.timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
 
         self.fig, self.axes = plt.subplots(2, 2)
         self.orig_speckles_ax = self.axes[0, 0]
@@ -207,7 +211,8 @@ class Optimizer(object):
 
             for i in range(iterations):
                 mask_to_play = next(mask_generator)
-                show_full_output = i % 5 == 0
+                n = 2 if LAB_FAST else 5
+                show_full_output = i % n == 0
                 start_time = time.time()
                 print(f'\niteration: {i}')
                 power = self.find_best_phase(mask_to_play, show_full=show_full_output)
@@ -215,15 +220,16 @@ class Optimizer(object):
                 duration = round(time.time()-start_time, 2)
                 print(f'took {duration} seconds')
 
-                if i % 300 == 0:
+                if show_full_output:
                     self.result.powers = powers
                     self._save_result()
 
         except Exception:
-            pass
+            print('==>ERROR!<==')
+            traceback.print_exc()
 
         self.result.powers = powers
-        self._save_result()
+        self._save_result(final=True)
         self.plot_powers(powers)
 
     def _continuous(self):
@@ -324,9 +330,9 @@ class Optimizer(object):
         power = np.sum(powers[self.slice_of_interest].flatten())
         return power
 
-    def _save_result(self):
-        timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
-        saveto_path = f"{LOGS_DIR}\\{timestamp}_{self.run_name}.npz"
+    def _save_result(self, final=False):
+        BAK = '' if final else '.BAK'
+        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_{self.run_name}.npz{BAK}"
         self.result.saveto(saveto_path)
 
     # Simulation functions
@@ -396,12 +402,14 @@ if __name__ == '__main__':
         diffuser_macro_pixels = 150
         exposure_time = 1000
         slm_macro_pixels = 60
+        sleep_period = 0.2 if LAB_FAST else 0.45
+
         o = Optimizer(is_simulation=False, slice_of_interest=np.index_exp[300:302, 300:302],
                       output_of_interest=np.index_exp[300-D:302+D, 300-D:302+D],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
-                      sleep_period=0.45, exposure_time=exposure_time)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=1000)
+                      sleep_period=sleep_period, exposure_time=exposure_time)
+        o.optimize(method=Optimizer.PARTITIONING, iterations=200)
     else:  # Simulation
         o = Optimizer(run_name='ronen')
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)

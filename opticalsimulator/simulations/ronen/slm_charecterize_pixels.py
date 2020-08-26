@@ -2,6 +2,7 @@ import cv2
 import time
 import glob
 import datetime
+import traceback
 from opticalsimulator.elements import *
 from opticalsimulator.simulations.ronen.misc_utils import spiral
 import matplotlib.pyplot as plt
@@ -109,6 +110,7 @@ class PixelCharacterizer(object):
         self._show_initial_speckles()
 
         self.pixel_heat_map = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
+        self.timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
 
     # Preparation functions
     def _init_diffuser(self):
@@ -160,20 +162,22 @@ class PixelCharacterizer(object):
                     print(f'took {duration} seconds')
 
                     if pixel_number % 300 == 0:
-                        # TODO: Make this save to .BAK file every some time, so we'll have an ongoing backup, but only 1.
                         self._save_result()
 
         except Exception:
-            pass
+            print('==>ERROR!<==')
+            traceback.print_exc()
 
         self.update_heat_mask()
+        self._save_result(final=True)
 
     def update_heat_mask(self):
         try:
             self.show_power(self.pixel_heat_map_ax, self.pixel_heat_map, 'pixel heat map')
             self.result.pixel_heat_map = self.pixel_heat_map
         except Exception:
-            pass
+            print('==>ERROR!<==')
+            traceback.print_exc()
 
     def get_amplitude(self, i, j):
         powers = []
@@ -236,9 +240,9 @@ class PixelCharacterizer(object):
         power = np.sum(powers[self.slice_of_interest].flatten())
         return power
 
-    def _save_result(self):
-        timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
-        saveto_path = f"{LOGS_DIR}\\{timestamp}_{self.run_name}.npz"
+    def _save_result(self, final=False):
+        BAK = '' if final else '.BAK'
+        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_{self.run_name}.npz{BAK}"
         self.result.saveto(saveto_path)
 
     # Simulation functions
@@ -268,7 +272,7 @@ class PixelCharacterizer(object):
 
 
 if __name__ == '__main__':
-    if False:  # Lab
+    if True:  # Lab
         # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
         # isn't over exposed
         diffuser_macro_pixels = 150
