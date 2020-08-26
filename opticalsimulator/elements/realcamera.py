@@ -101,7 +101,10 @@ class PCOCamera(OpticalDevice):
 
     def get_image(self, roi=None):
         self._cam.record()
-        roi = roi or (self.borders.min_x, self.borders.min_y, self.borders.max_x, self.borders.max_y)
+        if roi is None:
+            if self.borders:
+                roi = (self.borders.min_x, self.borders.min_y, self.borders.max_x, self.borders.max_y)
+
         im, meta = self._cam.image(roi=roi)
         return im
 
