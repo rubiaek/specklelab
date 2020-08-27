@@ -150,6 +150,8 @@ class Optimizer(object):
             self.camera = VimbaCamera(1, exposure_time=self.exposure_time)  # micro-s
 
         self._get_theoretical()
+        self.init_power = None
+        self._init_init_power()
         self._init_diffuser()
         self._init_init_speckles()
         # self.show_input_field()
@@ -175,17 +177,26 @@ class Optimizer(object):
             self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
         self.result.original_speckle_pattern = im
 
+    def _init_init_power(self):
+        mean_power = 0
+        N = 8
+        powers = []
+        for i in range(N):
+            self._init_diffuser()
+            im = self.get_image()
+            power = self.power_at_target(im)
+            powers.append(power)
+
+        self.init_power = np.mean(powers)
+        print(f'initial mean power: {self.init_power}')
+
     def _get_theoretical(self):
         """
         This function assumes the slice_of_interest is in the center of the initial gaussian beam,
         and is called before the diffuser and SLM were initiated.
         Will mostly give false results with real camera, since it usually isn't quite centered...
         """
-        if self.is_simulation:
-            field = self.simulate_propagation()
-            powers = self._field_to_powers(field)
-        else:
-            powers = self.camera.get_image()
+        powers = self.get_image()
         power = self.power_at_target(powers)
 
         print(f'Theoretical power: {power}')
@@ -200,7 +211,7 @@ class Optimizer(object):
 
     # Optimization functions
     def optimize(self, method='continuous', iterations: int = 1000):
-        powers = []
+        powers = [self.init_power]
         try:
             if method == self.PARTITIONING:
                 mask_generator = self._partitioning()
@@ -325,6 +336,14 @@ class Optimizer(object):
             ax.axvline(x=best_phi, linestyle='--')
 
         return best_phi
+
+    def get_image(self):
+        if self.is_simulation:
+            field = self.simulate_propagation()
+            im = self._field_to_powers(field)
+        else:
+            im = self.camera.get_image()
+        return im
 
     def power_at_target(self, powers):
         power = np.sum(powers[self.slice_of_interest].flatten())
