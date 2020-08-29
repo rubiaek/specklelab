@@ -9,6 +9,7 @@ For further reading, see
 import scipy.special
 
 from opticalsimulator import *
+from opticalsimulator.simulations.alon import fitter
 
 
 class BesselInitialLight(LightSource):
@@ -69,7 +70,7 @@ def basic_propagation():
 
     light_source = BesselInitialLight(alpha=1.0)
     # light_source = BoxLightSource(1, 1000)
-    input_camera = BasicCamera('input', axes[0])
+    input_camera = BasicCamera('z=0 plane', axes[0])
     z_scanner = ZScanner(600, 1000, axes[1])
 
     simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
@@ -95,13 +96,13 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
     input_camera = None
     if should_plot_input:
         fig, axes = plt.subplots(1, 4)
-        input_axes, slm_axes, z_0_axes, propagation_axes = axes
+        input_axes, slm_axes, z0_ax, propagation_axes = axes
         input_camera = BasicCamera('input', input_axes)
     else:
         fig, axes = plt.subplots(1, 3)
-        slm_axes, z_0_axes, propagation_axes = axes
+        slm_axes, z0_ax, propagation_axes = axes
     assert isinstance(slm_axes, matplotlib.axes.Axes)
-    assert isinstance(z_0_axes, matplotlib.axes.Axes)
+    assert isinstance(z0_ax, matplotlib.axes.Axes)
     assert isinstance(propagation_axes, matplotlib.axes.Axes)
 
     light_source = GaussianLightSource(0, 0, 2, wavelength=633e-6)
@@ -122,7 +123,7 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
     """
 
     polar_bessel_func = lambda xs, ys: scipy.special.jv(0, alpha * np.sqrt(xs ** 2 + ys ** 2))
-    x_bessel_func = lambda xs, ys: scipy.special.jv(0, alpha * xs) * np.exp(-xs ** 2 / (2 * sigma ** 2))
+    x_bessel_func = lambda xs, ys: scipy.special.jv(0, alpha * xs) * np.exp(-(xs ** 2 + ys ** 2) / (2 * sigma ** 2))
 
     # sin_func = lambda xs, ys: np.sin(alpha/5 * xs)
     # func_to_encode = sin_func
@@ -136,11 +137,16 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
     fourier_lens = FourierLens(f)
     # camera_roi = Borders(0.01, borders.min_y, 100, borders.max_y)
     cropper = FieldCropper(camera_roi)
-    z0_camera = BasicCamera('z=0', z_0_axes, camera_roi)
+    z0_field_recorder = FieldCamera()
+    z0_camera = BasicCamera('z=0 plane', z0_ax, camera_roi)
+    z0_ax.set_xlabel('x mm')
+    z0_ax.set_ylabel('y mm')
 
     z_scanner = ZScanner(z_propagation, 100, propagation_axes)
+    propagation_axes.set_xlabel('x mm')
+    propagation_axes.set_ylabel('z mm - direction of propagation')
 
-    field_recorder = FieldCamera()
+    cropped_field_recorder = FieldCamera()
 
     simulator = OpticalSystem(world_borders, world_x_pixels, world_y_pixels, light_source)
 
@@ -150,13 +156,15 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
     simulator.add_device(fourier_lens)
     # simulator.add_device(flattener)
     simulator.add_device(z0_camera)
+    simulator.add_device(z0_field_recorder)
     simulator.add_device(cropper)
-    simulator.add_device(field_recorder)
+    simulator.add_device(cropped_field_recorder)
     simulator.add_device(z_scanner)
     simulator.simulate()
 
-    z0_field = field_recorder.field
-    analyse_z0_field(z0_field)
+    cropped_z0_field = cropped_field_recorder.field
+    z0_field = z0_field_recorder.field
+    analyse_z0_field(cropped_z0_field, z0_field)
 
 
 def encode_function_on_slm(slm_device: SLMMask, func, d=0.0, should_plot=False):
@@ -210,11 +218,26 @@ def encode_function_on_slm(slm_device: SLMMask, func, d=0.0, should_plot=False):
     slm_device.update_phase(phases)
 
 
-def analyse_z0_field(field: FieldGrid):
+def analyse_z0_field(cropped_field: FieldGrid, all_field: FieldGrid):
+    full_intensity = np.sum(np.abs(all_field.Es) ** 2)
+    cropped_intensity = np.sum(np.abs(cropped_field.Es) ** 2)
+    print(f'intensity ratio={cropped_intensity / full_intensity}')
+
+    field = cropped_field
     fig, ax = plt.subplots()
-    phases = np.angle(field.Es)
+
+    # phases = np.angle(field.Es)
+    # Taking only y=0 field
+    y_index = int(field.Es.shape[0] / 2)
+    phases = np.angle(field.Es[y_index, :])
     phases = np.mod(phases, 2 * np.pi)
     ax.hist(phases.flatten(), bins=np.linspace(0, 2 * np.pi, 30))
+
+    fig, ax = plt.subplots()
+    assert isinstance(ax, matplotlib.axes.Axes)
+    ax.plot(field.Xs[y_index, :], phases, '.')
+    ax.set_xlabel('x [mm]')
+    ax.set_ylabel('phase [rad]')
 
     fig, ax = plt.subplots()
     y_pixels, x_pixels = field.Es.shape
@@ -225,6 +248,22 @@ def analyse_z0_field(field: FieldGrid):
     intensity /= intensity[center_index]
     center_x = xs[center_index]
 
+    relevant_xs = np.logical_and(xs > 2.5, xs < 3.5)
+    xs = xs[relevant_xs]
+    intensity = intensity[relevant_xs]
+
+    fit_func = lambda x, alpha: scipy.special.jv(0, alpha * (x - center_x)) ** 2
+    fit_params = fitter.FitParams(fit_func, xs, intensity)
+    fit = fitter.FuncFit(fit_params)
+
+    data_line = fit.plot_data(ax, 'intensity')
+    data_line.set_marker('*')
+    fit.plot_fit(ax, 'fit to bessel')
+    ax.legend()
+    ax.set_xlabel('x mm')
+    ax.set_ylabel('normalized intensity')
+
+    """
     ax.plot(xs, intensity)
 
     expected_xs = np.linspace(xs.min(), xs.max(), 500)
@@ -235,6 +274,7 @@ def analyse_z0_field(field: FieldGrid):
     expected_alpha = alpha / (f * wavelength) / (2 * np.pi)
     expected_ys = scipy.special.jv(0, expected_alpha * (expected_xs - center_x)) ** 2
     ax.plot(expected_xs, expected_ys)
+    """
 
 
 def simulate_using_slm_config1():
@@ -288,8 +328,37 @@ def simulate_using_slm_config2():
                        sigma, d, f, camera_roi, z_propagation, True, True)
 
 
+def simulate_using_slm_config3():
+    """Simulate with something similar to reality"""
+    # world_borders = Borders(-5, -5, 5, 5)
+    world_borders = Borders(-20, -5, 20, 5)
+    world_x_pixels = 6000
+    world_y_pixels = 2000
+    slm_borders = Borders(-5, -5, 5, 5)
+    slm_x_pixels = 1200
+    slm_y_pixels = 1200
+    alpha = 125  # As in the article
+    # alpha = 30
+    sigma = 0.13  # As in the article
+    # sigma = 20  # As in the article
+    d = 64e-3  # As in the article
+    # d = 6
+    # d = 0.08
+    # d = 0
+    f = 300
+    # camera_roi = Borders(1.7, -0.1, 4.3, 0.1)
+    camera_roi = Borders(1.7, -0.1, 4.3, 0.1)
+    # Note: Interestingly, the phases in z=0 plane aren't flat, yet the behavior is similar to the expected
+    # z_propagation = 25  # As in the article
+    z_propagation = 150
+    simulate_using_slm(world_borders, world_x_pixels, world_y_pixels, slm_borders, slm_x_pixels, slm_y_pixels, alpha,
+                       sigma, d, f, camera_roi, z_propagation)
+
+
+
 def main():
-    simulate_using_slm_config1()
+    # basic_propagation()
+    simulate_using_slm_config3()
     plt.show()
 
 
