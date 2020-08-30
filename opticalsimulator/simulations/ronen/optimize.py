@@ -138,7 +138,6 @@ class Optimizer(object):
 
         if self.is_simulation:
             self.light_source = GaussianLightSource(sigma=0.0035, wavelength=self.WAVELENGTH)
-            self.orig_speckle_camera = BasicCamera('Original Speckle Pattern', self.orig_speckles_ax)
             self.slm = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
             self.diffuser = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
             self.farfield = FourierLens(f=self.FOCAL_LENGTH)
@@ -154,7 +153,6 @@ class Optimizer(object):
         self.init_power = None
         self._init_init_power()
         self._init_diffuser()
-        self._init_init_speckles()
         # self.show_input_field()
         self.cur_best_slm_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
         self.iter_num = 0
@@ -169,28 +167,21 @@ class Optimizer(object):
 
         return phase_mask
 
-    def _init_init_speckles(self):
-        if self.is_simulation:
-            field = self.simulate_propagation()
-            im = self._field_to_powers(field)
-            self.orig_speckle_camera.show(field)
-        else:
-            im = self.camera.get_image()
-            self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
-        self.result.original_speckle_pattern = im
-
     def _init_init_power(self):
-        mean_power = 0
+        print('Checking Mean initial power')
         N = 8
         powers = []
         for i in range(N):
             self._init_diffuser()
             im = self.get_image()
+            self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
             power = self.power_at_target(im)
+            print(f'Power before optimization: {power}')
             powers.append(power)
 
-        self.init_power = np.mean(powers)
-        print(f'initial mean power: {self.init_power}')
+        self.init_power = np.mean(powers[1:])  # Weird thing happens with first...
+        self.result.original_speckle_pattern = im
+        print(f'Mean power before optimization: {self.init_power}')
 
     def _get_theoretical(self):
         """
@@ -208,7 +199,7 @@ class Optimizer(object):
         diffuser_mask = self._generate_diffuser_mask()
         self.diffuser.update_phase(diffuser_mask)
         # This happens only once, so why not...
-        time.sleep(self.sleep_period*3)
+        time.sleep(0.2)
         self.result.diffuser_phase_grid = diffuser_mask
 
     # Optimization functions
@@ -416,7 +407,7 @@ class Optimizer(object):
 
 
 if __name__ == '__main__':
-    if False:  # Lab
+    if True:  # Lab
         frame_around_interest_width = 3
         D = frame_around_interest_width
         # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
@@ -426,16 +417,16 @@ if __name__ == '__main__':
         slm_macro_pixels = 60
         sleep_period = 0.1  # TODO: play and get to a minimum
 
-        o = Optimizer(is_simulation=False, slice_of_interest=np.index_exp[300:302, 300:302],
+        o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[300:302, 300:302],
                       output_of_interest=np.index_exp[300-D:302+D, 300-D:302+D],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=200)
+        o.optimize(method=Optimizer.PARTITIONING, iterations=500)
     else:  # Simulation
         o = Optimizer(is_simulation=True, run_name='temp',
                       macro_pixels_x_slm=20, macro_pixels_y_slm=20,
                       sleep_period=0.001)
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=150)
-    # plt.show()
+        o.optimize(method=Optimizer.PARTITIONING, iterations=50)
+    plt.show()
