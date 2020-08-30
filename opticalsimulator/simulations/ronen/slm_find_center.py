@@ -10,12 +10,12 @@ import time
 # SLM2 Center: (546, 418) +-5
 
 # SLM1 beam:
-# rows 570 <--> 780
-# cols 470 <--> 770
+# rows 470 <--> 770
+# cols 570 <--> 770
 
 # SLM2 beam:
-# rows 250 <--> 590
-# cols 500 <--> 750
+# rows 270 <--> 570
+# cols 520 <--> 720
 
 
 def get_center_of_mass(image):
@@ -104,10 +104,10 @@ def show_real_area_slm1():
     while True:
         time.sleep(1)
         phase = get_mirror_phase(m, angle, slm1.correction.shape[1], slm1.correction.shape[0])
-        phase[:, 0:570] = 0
-        phase[:, 780:] = 0
         phase[0:470, :] = 0
         phase[770:, :] = 0
+        phase[:, 0:570] = 0
+        phase[:, 770:] = 0
         slm1.update_phase(phase)
 
         time.sleep(1)
@@ -128,10 +128,10 @@ def show_real_area_slm2():
     while True:
         time.sleep(1)
         phase = get_mirror_phase(m, angle, slm1.correction.shape[1], slm1.correction.shape[0])
-        phase[0:250, :] = 0
-        phase[590:, :] = 0
-        phase[:, 0:500] = 0
-        phase[:, 750:] = 0
+        phase[0:270, :] = 0
+        phase[570:, :] = 0
+        phase[:, 0:520] = 0
+        phase[:, 720:] = 0
         slm2.update_phase(phase)
 
         time.sleep(1)
