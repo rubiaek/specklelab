@@ -94,7 +94,7 @@ class Optimizer(object):
     MACRO_PIXELS_Y_DIFFUSER = int(np.round(MICRO_PIXELS_Y / MAG))
     FIELD_PIXELS_X = 200
     FIELD_PIXELS_Y = 200
-    SLICE_OF_INTEREST = np.index_exp[99:101, 99:101]
+    SLICES_OF_INTEREST = [np.index_exp[99:101, 99:101]]
     OUTPUT_OF_INTEREST = np.index_exp[97:105, 97:105]
     POINTS_FOR_LOCK_IN = 8
 
@@ -105,7 +105,7 @@ class Optimizer(object):
     PARTITIONING = 'partitioning'
     CONTINUOUS = 'continuous'
 
-    def __init__(self, is_simulation=True, slice_of_interest=None, output_of_interest=None,
+    def __init__(self, is_simulation=True, slices_of_interest=None, output_of_interest=None,
                  macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None,
                  macro_pixels_x_slm=None, macro_pixels_y_slm=None, sleep_period=0.0, exposure_time=1000,
                  run_name='optimizer_result'):
@@ -114,7 +114,10 @@ class Optimizer(object):
         - sigma / macro_pixels: it is important to small enough macro_pixels, so enough of them encounter the beam waist
         """
         self.is_simulation = is_simulation
-        self.slice_of_interest = slice_of_interest or self.SLICE_OF_INTEREST
+        self.slices_of_interest = slices_of_interest or self.SLICES_OF_INTEREST
+        if not isinstance(self.slices_of_interest, list):
+            self.slices_of_interest = [self.slices_of_interest]
+
         self.output_of_interest = output_of_interest or self.OUTPUT_OF_INTEREST
         self.macro_pixels_x_diffuser = macro_pixels_x_diffuser or self.MACRO_PIXELS_X_DIFFUSER
         self.macro_pixels_y_diffuser = macro_pixels_y_diffuser or self.MACRO_PIXELS_Y_DIFFUSER
@@ -327,7 +330,9 @@ class Optimizer(object):
         return best_phi
 
     def power_at_target(self, powers):
-        power = np.sum(powers[self.slice_of_interest].flatten())
+        power = 0
+        for sl in self.slices_of_interest:
+            power += np.sum(powers[sl].flatten())
         return power
 
     def _save_result(self, final=False):
@@ -402,9 +407,12 @@ if __name__ == '__main__':
         diffuser_macro_pixels = 150
         exposure_time = 1000
         slm_macro_pixels = 60
-        sleep_period = 0.3 if LAB_FAST else 0.45
+        # sleep_period = 0.3 if LAB_FAST else 0.45
+        sleep_period = 0.01
+        slice1 = np.index_exp[300:302, 300:302]
+        slice2 = np.index_exp[300:302, 380:382]
 
-        o = Optimizer(is_simulation=False, slice_of_interest=np.index_exp[300:302, 300:302],
+        o = Optimizer(is_simulation=False, slices_of_interest=[slice1],
                       output_of_interest=np.index_exp[300-D:302+D, 300-D:302+D],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
