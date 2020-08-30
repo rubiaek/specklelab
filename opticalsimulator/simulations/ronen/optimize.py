@@ -106,7 +106,7 @@ class Optimizer(object):
     def __init__(self, is_simulation=True, slices_of_interest=None, output_of_interest=None,
                  macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None,
                  macro_pixels_x_slm=None, macro_pixels_y_slm=None, sleep_period=0.0, exposure_time=1000,
-                 run_name='optimizer_result'):
+                 active_mask_slice=None, run_name='optimizer_result'):
         """
         Some numbers:
         - sigma / macro_pixels: it is important to small enough macro_pixels, so enough of them encounter the beam waist
@@ -124,6 +124,14 @@ class Optimizer(object):
         self.sleep_period = sleep_period
         self.exposure_time = exposure_time
         self.power_scaling_factor = 1
+        self.active_mask_slice = active_mask_slice
+
+        self.active_x_pixels = None
+        self.active_y_pixels = None
+        if self.active_mask_slice:
+            self.active_x_pixels = self.active_mask_slice[1].stop - self.active_mask_slice[1].start
+            self.active_y_pixels = self.active_mask_slice[0].stop - self.active_mask_slice[0].start
+
         self.run_name = run_name
 
         self.result = OptimizerResult()
@@ -279,7 +287,8 @@ class Optimizer(object):
     def _phi_to_power(self, phi, mask_to_play, is_best=False):
         cur_phase = self.cur_best_slm_phase.copy() + phi * mask_to_play
 
-        phase_mask = cv2.resize(cur_phase, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
+        # phase_mask = cv2.resize(cur_phase, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
+        phase_mask = self._resize_to_actuall_phase_mask(cur_phase)
         self.slm.update_phase(phase_mask)
         time.sleep(self.sleep_period)
 
@@ -310,6 +319,16 @@ class Optimizer(object):
             self.result.slm_phase_grid = cur_phase
 
         return power
+
+    def _resize_to_actuall_phase_mask(self, orig_mask):
+        if not self.active_mask_slice:
+            phase_mask = cv2.resize(orig_mask, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
+            return phase_mask
+        else:
+            phase_mask = cv2.resize(orig_mask, (self.active_x_pixels, self.active_y_pixels), interpolation=cv2.INTER_AREA)
+            final_mask = np.zeros((self.MICRO_PIXELS_Y, self.MICRO_PIXELS_X))
+            final_mask[self.active_mask_slice] = phase_mask
+            return final_mask
 
     def _get_best_phi(self, phis, powers, plot_cos=False):
         # "Lock in"
@@ -392,11 +411,12 @@ class Optimizer(object):
         mx = im.max()
         print(f"Max Power in {name} is: {mx}")
 
-        if name == 'Best Current Zoomed' and mx > 150:
+        if name == 'Best Current Zoomed' and mx > 220:
             print('Halving Exposure time!')
             exp_time = self.camera.get_exposure_time()
-            self.camera.set_exposure_time(exp_time*0.5)
-            self.power_scaling_factor *= 2
+            if exp_time * 0.5 > 45:
+                self.camera.set_exposure_time(exp_time*0.5)
+                self.power_scaling_factor *= 2
 
     def show_input_field(self):
         fig, ax = plt.subplots()
@@ -414,15 +434,17 @@ if __name__ == '__main__':
         # isn't over exposed
         diffuser_macro_pixels = 150
         exposure_time = 1000
-        slm_macro_pixels = 60
-        sleep_period = 0.1  # TODO: play and get to a minimum
+        slm_macro_pixels = 30
+        sleep_period = 0.1
+        active_mask_slice = np.index_exp[470:770, 570:770]
 
-        o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[300:302, 300:302],
-                      output_of_interest=np.index_exp[300-D:302+D, 300-D:302+D],
+        o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[299:303, 299:303],
+                      output_of_interest=np.index_exp[299-D:303+D, 299-D:303+D],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
-                      sleep_period=sleep_period, exposure_time=exposure_time)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=500)
+                      sleep_period=sleep_period, exposure_time=exposure_time,
+                      active_mask_slice=active_mask_slice)
+        o.optimize(method=Optimizer.CONTINUOUS, iterations=1500)
     else:  # Simulation
         o = Optimizer(is_simulation=True, run_name='temp',
                       macro_pixels_x_slm=20, macro_pixels_y_slm=20,
