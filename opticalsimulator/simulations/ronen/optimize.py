@@ -92,7 +92,7 @@ class Optimizer(object):
     MACRO_PIXELS_Y_DIFFUSER = int(np.round(MICRO_PIXELS_Y / MAG))
     FIELD_PIXELS_X = 200
     FIELD_PIXELS_Y = 200
-    SLICE_OF_INTEREST = np.index_exp[99:101, 99:101]
+    SLICES_OF_INTEREST = [np.index_exp[99:101, 99:101]]
     OUTPUT_OF_INTEREST = np.index_exp[97:105, 97:105]
     POINTS_FOR_LOCK_IN = 8
 
@@ -103,16 +103,19 @@ class Optimizer(object):
     PARTITIONING = 'partitioning'
     CONTINUOUS = 'continuous'
 
-    def __init__(self, is_simulation=True, slice_of_interest=None, output_of_interest=None,
+    def __init__(self, is_simulation=True, slices_of_interest=None, output_of_interest=None,
                  macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None,
                  macro_pixels_x_slm=None, macro_pixels_y_slm=None, sleep_period=0.0, exposure_time=1000,
-                 run_name='optimizer_result'):
+                 active_mask_slice=None, run_name='optimizer_result'):
         """
         Some numbers:
         - sigma / macro_pixels: it is important to small enough macro_pixels, so enough of them encounter the beam waist
         """
         self.is_simulation = is_simulation
-        self.slice_of_interest = slice_of_interest or self.SLICE_OF_INTEREST
+        self.slices_of_interest = slices_of_interest or self.SLICES_OF_INTEREST
+        if not isinstance(self.slices_of_interest, list):
+            self.slices_of_interest = [self.slices_of_interest]
+
         self.output_of_interest = output_of_interest or self.OUTPUT_OF_INTEREST
         self.macro_pixels_x_diffuser = macro_pixels_x_diffuser or self.MACRO_PIXELS_X_DIFFUSER
         self.macro_pixels_y_diffuser = macro_pixels_y_diffuser or self.MACRO_PIXELS_Y_DIFFUSER
@@ -121,6 +124,14 @@ class Optimizer(object):
         self.sleep_period = sleep_period
         self.exposure_time = exposure_time
         self.power_scaling_factor = 1
+        self.active_mask_slice = active_mask_slice
+
+        self.active_x_pixels = None
+        self.active_y_pixels = None
+        if self.active_mask_slice:
+            self.active_x_pixels = self.active_mask_slice[1].stop - self.active_mask_slice[1].start
+            self.active_y_pixels = self.active_mask_slice[0].stop - self.active_mask_slice[0].start
+
         self.run_name = run_name
 
         self.result = OptimizerResult()
@@ -135,7 +146,6 @@ class Optimizer(object):
 
         if self.is_simulation:
             self.light_source = GaussianLightSource(sigma=0.0035, wavelength=self.WAVELENGTH)
-            self.orig_speckle_camera = BasicCamera('Original Speckle Pattern', self.orig_speckles_ax)
             self.slm = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
             self.diffuser = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
             self.farfield = FourierLens(f=self.FOCAL_LENGTH)
@@ -151,7 +161,6 @@ class Optimizer(object):
         self.init_power = None
         self._init_init_power()
         self._init_diffuser()
-        self._init_init_speckles()
         # self.show_input_field()
         self.cur_best_slm_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
         self.iter_num = 0
@@ -166,28 +175,21 @@ class Optimizer(object):
 
         return phase_mask
 
-    def _init_init_speckles(self):
-        if self.is_simulation:
-            field = self.simulate_propagation()
-            im = self._field_to_powers(field)
-            self.orig_speckle_camera.show(field)
-        else:
-            im = self.camera.get_image()
-            self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
-        self.result.original_speckle_pattern = im
-
     def _init_init_power(self):
-        mean_power = 0
+        print('Checking Mean initial power')
         N = 8
         powers = []
         for i in range(N):
             self._init_diffuser()
             im = self.get_image()
+            self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
             power = self.power_at_target(im)
+            print(f'Power before optimization: {power}')
             powers.append(power)
 
-        self.init_power = np.mean(powers)
-        print(f'initial mean power: {self.init_power}')
+        self.init_power = np.mean(powers[1:])  # Weird thing happens with first...
+        self.result.original_speckle_pattern = im
+        print(f'Mean power before optimization: {self.init_power}')
 
     def _get_theoretical(self):
         """
@@ -205,7 +207,7 @@ class Optimizer(object):
         diffuser_mask = self._generate_diffuser_mask()
         self.diffuser.update_phase(diffuser_mask)
         # This happens only once, so why not...
-        time.sleep(self.sleep_period*3)
+        time.sleep(0.2)
         self.result.diffuser_phase_grid = diffuser_mask
 
     # Optimization functions
@@ -285,7 +287,8 @@ class Optimizer(object):
     def _phi_to_power(self, phi, mask_to_play, is_best=False):
         cur_phase = self.cur_best_slm_phase.copy() + phi * mask_to_play
 
-        phase_mask = cv2.resize(cur_phase, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
+        # phase_mask = cv2.resize(cur_phase, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
+        phase_mask = self._resize_to_actuall_phase_mask(cur_phase)
         self.slm.update_phase(phase_mask)
         time.sleep(self.sleep_period)
 
@@ -317,6 +320,16 @@ class Optimizer(object):
 
         return power
 
+    def _resize_to_actuall_phase_mask(self, orig_mask):
+        if not self.active_mask_slice:
+            phase_mask = cv2.resize(orig_mask, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
+            return phase_mask
+        else:
+            phase_mask = cv2.resize(orig_mask, (self.active_x_pixels, self.active_y_pixels), interpolation=cv2.INTER_AREA)
+            final_mask = np.zeros((self.MICRO_PIXELS_Y, self.MICRO_PIXELS_X))
+            final_mask[self.active_mask_slice] = phase_mask
+            return final_mask
+
     def _get_best_phi(self, phis, powers, plot_cos=False):
         # "Lock in"
         C1 = powers * np.cos(phis)
@@ -344,7 +357,9 @@ class Optimizer(object):
         return im
 
     def power_at_target(self, powers):
-        power = np.sum(powers[self.slice_of_interest].flatten())
+        power = 0
+        for sl in self.slices_of_interest:
+            power += np.sum(powers[sl].flatten())
         return power
 
     def _save_result(self, final=False):
@@ -396,11 +411,12 @@ class Optimizer(object):
         mx = im.max()
         print(f"Max Power in {name} is: {mx}")
 
-        if name == 'Best Current Zoomed' and mx > 150:
+        if name == 'Best Current Zoomed' and mx > 220:
             print('Halving Exposure time!')
             exp_time = self.camera.get_exposure_time()
-            self.camera.set_exposure_time(exp_time*0.5)
-            self.power_scaling_factor *= 2
+            if exp_time * 0.5 > 45:
+                self.camera.set_exposure_time(exp_time*0.5)
+                self.power_scaling_factor *= 2
 
     def show_input_field(self):
         fig, ax = plt.subplots()
@@ -411,26 +427,28 @@ class Optimizer(object):
 
 
 if __name__ == '__main__':
-    if False:  # Lab
+    if True:  # Lab
         frame_around_interest_width = 3
         D = frame_around_interest_width
         # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
         # isn't over exposed
         diffuser_macro_pixels = 150
         exposure_time = 1000
-        slm_macro_pixels = 60
-        sleep_period = 0.1  # TODO: play and get to a minimum
+        slm_macro_pixels = 30
+        sleep_period = 0.1
+        active_mask_slice = np.index_exp[470:770, 570:770]
 
-        o = Optimizer(is_simulation=False, slice_of_interest=np.index_exp[300:302, 300:302],
-                      output_of_interest=np.index_exp[300-D:302+D, 300-D:302+D],
+        o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[299:303, 299:303],
+                      output_of_interest=np.index_exp[299-D:303+D, 299-D:303+D],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
-                      sleep_period=sleep_period, exposure_time=exposure_time)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=200)
+                      sleep_period=sleep_period, exposure_time=exposure_time,
+                      active_mask_slice=active_mask_slice)
+        o.optimize(method=Optimizer.CONTINUOUS, iterations=1500)
     else:  # Simulation
         o = Optimizer(is_simulation=True, run_name='temp',
                       macro_pixels_x_slm=20, macro_pixels_y_slm=20,
                       sleep_period=0.001)
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=150)
-    # plt.show()
+        o.optimize(method=Optimizer.PARTITIONING, iterations=50)
+    plt.show()

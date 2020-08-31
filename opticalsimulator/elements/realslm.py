@@ -48,7 +48,12 @@ class RealSLMDevice(object):
         self.fig.canvas.toolbar.pack_forget()
         self.fig.canvas.manager.window.geometry(self.config['geometry'])
         self.axes.set_axis_off()
-        self.update_phase(0)
+        self.image = self.axes.imshow(self.phase_grid, cmap='gray', vmin=0, vmax=255)
+        self.fig.canvas.draw()
+        self.fig.show()
+
+        self.background = self.fig.canvas.copy_from_bbox(self.axes.bbox)
+        self.normal()
 
     def update_phase(self, phase):
         """" phase between 0-2*pi"""
@@ -66,11 +71,16 @@ class RealSLMDevice(object):
             phase[np.logical_and((middle < phase), (phase < self.config['alpha']))] = 0
 
         phase = np.uint8(phase)
-        self.axes.clear()
-        self.axes.imshow(phase, cmap='gray', vmin=0, vmax=255)
-        self.fig.show()
-        self.fig.canvas.draw()
-        self.fig.canvas.flush_events()
+
+        # restore background
+        self.fig.canvas.restore_region(self.background)
+
+        self.image.set_data(phase)
+        # redraw just the points
+        self.axes.draw_artist(self.image)
+
+        # fill in the axes rectangle
+        self.fig.canvas.blit(self.axes.bbox)
 
     def normal(self):
         phase = np.zeros(self.correction.shape)
@@ -84,4 +94,22 @@ class RealSLMDevice(object):
     def pi_step_y(self, y):
         phase = np.zeros(self.correction.shape)
         phase[y:, :] = np.pi
+        self.update_phase(phase)
+
+    def rand_range(self, min_x=None, max_x=None, min_y=None, max_y=None):
+        phase = np.zeros(self.correction.shape)
+        min_x = min_x or 0
+        min_y = min_y or 0
+        max_x = max_x or self.correction.shape[1]
+        max_y = max_y or self.correction.shape[0]
+        phase[min_y:max_y, min_x:max_x] = 2 * np.pi * np.random.rand(max_y-min_y, max_x-min_x)
+        self.update_phase(phase)
+
+    def not_rand_range(self, min_x=None, max_x=None, min_y=None, max_y=None):
+        phase = 2 * np.pi * np.random.rand(self.correction.shape[0], self.correction.shape[1])
+        min_x = min_x or 0
+        min_y = min_y or 0
+        max_x = max_x or self.correction.shape[1]
+        max_y = max_y or self.correction.shape[0]
+        phase[min_y:max_y, min_x:max_x] = 0
         self.update_phase(phase)
