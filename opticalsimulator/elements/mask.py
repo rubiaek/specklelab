@@ -23,4 +23,4 @@ class Mask(OpticalDevice):
             to_zero_mask = np.logical_or(to_zero_mask, field_grid.Ys > self.active_borders.max_y)
 
             field_grid.Es[to_zero_mask] = 0 + 0j
-            return field_grid
+        return field_grid
