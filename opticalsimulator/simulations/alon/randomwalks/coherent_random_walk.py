@@ -6,12 +6,16 @@ For further reading, see
  Toni Eichelkraut, Christian Vetter, Armando Perez-Leija, Hector Moya-Cessa, Demetrios N. Christodoulides,
  and Alexander Szameit, "Coherent random walks in free space," Optica 1, 268-271 (2014)
 """
+import matplotlib.axes
+import numpy as np
 import scipy.special
+from matplotlib import pyplot as plt
 
-from opticalsimulator import *
-from opticalsimulator.simulations.alon import fitter
-from simulations.alon import general_function_encoder
-from simulations.alon.general_function_encoder import encode_function_on_slm
+from opticalsimulator import LightSource, OpticalDevice, FieldGrid, Borders, BasicCamera, ZScanner, OpticalSystem, \
+    GaussianLightSource, SLMMask, FourierLens, AngularMomentumPropagator
+from opticalsimulator.simulations.alon.randomwalks import fitter
+from opticalsimulator.simulations.alon.randomwalks import general_function_encoder
+from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import encode_function_on_slm
 
 
 class BesselInitialLight(LightSource):
@@ -135,7 +139,7 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
     if beam_center_y is None:
         beam_center_y = slm_borders.center_y
 
-    encode_function_on_slm(slm_device, func_to_encode, d, beam_center_x, beam_center_y, True)
+    encode_function_on_slm(slm_device, func_to_encode, d, np.pi/2, beam_center_x, beam_center_y, True)
 
     slm_axes.set_title('slm mask')
     slm_axes.pcolormesh(slm_device.phase_grid, vmin=0, vmax=2 * np.pi)
@@ -345,8 +349,8 @@ def simulate_using_slm_config4():
     slm_height = 12.8
 
     # Making large boundaries (in x axis) let us have more resolution in the far field (after Fourier is applied)
-    world_borders = Borders(-25, -slm_height * 2, 25, slm_height * 2)
-    world_x_pixels = 20000
+    world_borders = Borders(-30, -slm_height * 2, 30, slm_height * 2)
+    world_x_pixels = 25000
     world_y_pixels = 300
 
     slm_borders = Borders(-slm_width / 2, -slm_height / 2, slm_width / 2, slm_height / 2)
@@ -376,6 +380,43 @@ def simulate_using_slm_config4():
                        sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma)
 
 
+def simulate_using_slm_config5():
+    slm_width = 15.9
+    slm_height = 12.8
+
+    # Making large boundaries (in x axis) let us have more resolution in the far field (after Fourier is applied)
+    world_borders = Borders(-30, -slm_height * 2, 30, slm_height * 2)
+    world_x_pixels = 25000
+    world_y_pixels = 300
+
+    slm_borders = Borders(-slm_width / 2, -slm_height / 2, slm_width / 2, slm_height / 2)
+    # slm_x_pixels = 1200
+    slm_x_pixels = 1272
+    slm_y_pixels = 1024
+    alpha = 50
+    sigma = 0.13  # As in the article
+    d = 64e-3  # As in the article
+    f = 300  # As in the article
+    # camera_roi = Borders(0.1, -0.1, 15, 0.1)
+    beam_center = 2.95
+    max_expand = 0.2
+    # camera_roi = Borders(1.7, -2, 4.3, 2)
+    camera_roi = Borders(beam_center - max_expand, -2, beam_center + max_expand, 2)
+
+    # Note: Interestingly, the phases in z=0 plane aren't flat, yet the behavior is similar to the expected
+    # z0_shift = 7
+    z0_shift = 1.3
+
+    z_propagation = 25  # As in the article
+    # z_propagation = 40
+
+    # gaussian_sigma = 2  # Reasonable
+    gaussian_sigma = 100
+    simulate_using_slm(world_borders, world_x_pixels, world_y_pixels, slm_borders, slm_x_pixels, slm_y_pixels, alpha,
+                       sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma,
+                       should_plot_encoding=True)
+
+
 def simulate_using_slm_config6():
     """Simulate with something similar to reality"""
     world_borders = Borders(-25, -5, 25, 5)
@@ -390,7 +431,7 @@ def simulate_using_slm_config6():
     f = 300  # As in the article
     # camera_roi = Borders(1.7, -0.1, 4.3, 0.1)
     # camera_roi = Borders(1.7, -2, 4.3, 2)
-    camera_roi = Borders(-0.4, -5, 0.4, 5)
+    camera_roi = Borders(-0.4, -0.4, 0.4, 0.4)
     z0_shift = 7
     z_propagation = 150
     # gaussian_sigma = 2  # Reasonable
@@ -400,8 +441,8 @@ def simulate_using_slm_config6():
     pixel_size_y = slm_borders.height / slm_y_pixels
 
     simulate_using_slm(world_borders, world_x_pixels, world_y_pixels, slm_borders, slm_x_pixels, slm_y_pixels, alpha,
-                       sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma, beam_center_x=0,
-                       beam_center_y=0)
+                       sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma,
+                       beam_center_x=0, beam_center_y=0)
 
 
 def main():

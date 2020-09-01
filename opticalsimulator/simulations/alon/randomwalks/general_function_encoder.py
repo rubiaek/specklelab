@@ -16,7 +16,7 @@ from opticalsimulator import SLMMask
 should_plot = False
 
 
-def get_phases_for_slm(slm_device: SLMMask, func, d=0.0, beam_center_x=0, beam_center_y=0,
+def get_phases_for_slm(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, beam_center_x=0, beam_center_y=0,
                        center_on_1st_diffraction=False):
     slm_center_x = (slm_device.active_borders.min_x + slm_device.active_borders.max_x) / 2
     slm_center_y = (slm_device.active_borders.min_y + slm_device.active_borders.max_y) / 2
@@ -37,7 +37,7 @@ def get_phases_for_slm(slm_device: SLMMask, func, d=0.0, beam_center_x=0, beam_c
 
     # Adding linear phase to select diffraction order
     if d:
-        phi += 2 * np.pi / d * physical_xs
+        phi += 2 * np.pi / d * (physical_xs * np.cos(grating_angle) + physical_ys * np.sin(grating_angle))
 
     phi = np.mod(phi, 2 * np.pi)
 
@@ -60,8 +60,7 @@ def get_phases_for_slm(slm_device: SLMMask, func, d=0.0, beam_center_x=0, beam_c
     phases = np.mod(phases, 2 * np.pi * M + eps)
 
     if center_on_1st_diffraction:
-        # TODO: Fix in lab
-        phases -= 2 * np.pi / d * physical_xs
+        phases -= 2 * np.pi / d * (physical_xs * np.cos(grating_angle) + physical_ys * np.sin(grating_angle))
         phases = np.mod(phases, 2 * np.pi)
 
     if should_plot:
@@ -82,7 +81,8 @@ def get_phases_for_slm(slm_device: SLMMask, func, d=0.0, beam_center_x=0, beam_c
     return phases
 
 
-def encode_function_on_slm(slm_device: SLMMask, func, d=0.0, beam_center_x=0, beam_center_y=0,
+def encode_function_on_slm(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, beam_center_x=0, beam_center_y=0,
                            center_on_1st_diffraction=False):
-    phases = get_phases_for_slm(slm_device, func, d, beam_center_x, beam_center_y, center_on_1st_diffraction)
+    phases = get_phases_for_slm(slm_device, func, d, grating_angle, beam_center_x, beam_center_y,
+                                center_on_1st_diffraction)
     slm_device.update_phase(phases)
