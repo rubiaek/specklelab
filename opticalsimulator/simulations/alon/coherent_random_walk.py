@@ -10,6 +10,7 @@ import scipy.special
 
 from opticalsimulator import *
 from opticalsimulator.simulations.alon import fitter
+from simulations.alon import general_function_encoder
 from simulations.alon.general_function_encoder import encode_function_on_slm
 
 
@@ -83,8 +84,9 @@ def basic_propagation():
 
 
 def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
-                       slm_borders, slm_x_pixels, slm_y_pixels, alpha, sigma, d, f, camera_roi, z0_shift, z_propagation,
-                       gaussian_sigma=2, should_plot_input=False, should_plot_encoding=False):
+                       slm_borders: Borders, slm_x_pixels, slm_y_pixels, alpha, sigma, d, f, camera_roi, z0_shift,
+                       z_propagation,
+                       gaussian_sigma=2, beam_center_x=None, beam_center_y=None, should_plot_input=False):
     """
     Here we use SLM device, and the desired pattern is given in the far field (using fourier lens)
     In order to create the desired pattern, the method used is described here:
@@ -127,7 +129,13 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
     # sin_func = lambda xs, ys: np.sin(alpha/5 * xs)
     # func_to_encode = sin_func
     func_to_encode = x_bessel_func
-    encode_function_on_slm(slm_device, func_to_encode, d, should_plot=should_plot_encoding)
+
+    if beam_center_x is None:
+        beam_center_x = slm_borders.center_x
+    if beam_center_y is None:
+        beam_center_y = slm_borders.center_y
+
+    encode_function_on_slm(slm_device, func_to_encode, d, beam_center_x, beam_center_y, True)
 
     slm_axes.set_title('slm mask')
     slm_axes.pcolormesh(slm_device.phase_grid, vmin=0, vmax=2 * np.pi)
@@ -193,21 +201,23 @@ def analyse_z0_field(cropped_field: FieldGrid, all_field: FieldGrid):
     xs = xs[relevant_xs]
     intensity = row_intensity[relevant_xs]
 
-    def fit_func1(x, alpha): return scipy.special.jv(0, alpha * (x - center_x)) ** 2
+    should_fit = False
+    if should_fit:
+        def fit_func1(x, alpha): return scipy.special.jv(0, alpha * (x - center_x)) ** 2
 
-    def fit_func2(x, alpha, center): return scipy.special.jv(0, alpha * (x - center)) ** 2
+        def fit_func2(x, alpha, center): return scipy.special.jv(0, alpha * (x - center)) ** 2
 
-    fit_params = fitter.FitParams(fit_func2, xs, intensity)
-    fit_params.bounds = ((0, 2), (np.inf, 4))
-    fit = fitter.FuncFit(fit_params)
-    fit.print_results()
+        fit_params = fitter.FitParams(fit_func2, xs, intensity)
+        fit_params.bounds = ((0, 2), (np.inf, 4))
+        fit = fitter.FuncFit(fit_params)
+        fit.print_results()
 
-    data_line = fit.plot_data(ax, 'intensity')
-    data_line.set_marker('*')
-    fit.plot_fit(ax, 'fit to bessel')
-    ax.legend()
-    ax.set_xlabel('x mm')
-    ax.set_ylabel('normalized intensity')
+        data_line = fit.plot_data(ax, 'intensity')
+        data_line.set_marker('*')
+        fit.plot_fit(ax, 'fit to bessel')
+        ax.legend()
+        ax.set_xlabel('x mm')
+        ax.set_ylabel('normalized intensity')
 
     """
     ax.plot(xs, intensity)
@@ -298,8 +308,9 @@ def simulate_using_slm_config2():
     # Note: Interestingly, the phases in z=0 plane aren't flat, yet the behavior is similar to the expected
     # z_propagation = 25  # As in the article
     z_propagation = 150
+    general_function_encoder.should_plot = True
     simulate_using_slm(world_borders, world_x_pixels, world_y_pixels, slm_borders, slm_x_pixels, slm_y_pixels, alpha,
-                       sigma, d, f, camera_roi, 0, z_propagation, should_plot_input=True, should_plot_encoding=True)
+                       sigma, d, f, camera_roi, 0, z_propagation, should_plot_input=True)
 
 
 def simulate_using_slm_config3():
@@ -334,7 +345,7 @@ def simulate_using_slm_config4():
     slm_height = 12.8
 
     # Making large boundaries (in x axis) let us have more resolution in the far field (after Fourier is applied)
-    world_borders = Borders(-25, -slm_height*2, 25, slm_height*2)
+    world_borders = Borders(-25, -slm_height * 2, 25, slm_height * 2)
     world_x_pixels = 20000
     world_y_pixels = 300
 
@@ -350,7 +361,7 @@ def simulate_using_slm_config4():
     beam_center = 2.95
     max_expand = 0.2
     # camera_roi = Borders(1.7, -2, 4.3, 2)
-    camera_roi = Borders(beam_center-max_expand, -2, beam_center+max_expand, 2)
+    camera_roi = Borders(beam_center - max_expand, -2, beam_center + max_expand, 2)
 
     # Note: Interestingly, the phases in z=0 plane aren't flat, yet the behavior is similar to the expected
     # z0_shift = 7
@@ -365,10 +376,39 @@ def simulate_using_slm_config4():
                        sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma)
 
 
+def simulate_using_slm_config6():
+    """Simulate with something similar to reality"""
+    world_borders = Borders(-25, -5, 25, 5)
+    world_x_pixels = 10000
+    world_y_pixels = 1200
+    slm_borders = Borders(-5, -5, 5, 5)
+    slm_x_pixels = 1200
+    slm_y_pixels = 1200
+    alpha = 125  # As in the article
+    sigma = 0.13  # As in the article
+    d = 300e-3
+    f = 300  # As in the article
+    # camera_roi = Borders(1.7, -0.1, 4.3, 0.1)
+    # camera_roi = Borders(1.7, -2, 4.3, 2)
+    camera_roi = Borders(-0.4, -5, 0.4, 5)
+    z0_shift = 7
+    z_propagation = 150
+    # gaussian_sigma = 2  # Reasonable
+    gaussian_sigma = 2
+
+    pixel_size_x = slm_borders.width / slm_x_pixels
+    pixel_size_y = slm_borders.height / slm_y_pixels
+
+    simulate_using_slm(world_borders, world_x_pixels, world_y_pixels, slm_borders, slm_x_pixels, slm_y_pixels, alpha,
+                       sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma, beam_center_x=0,
+                       beam_center_y=0)
+
+
 def main():
     # basic_propagation()
     # simulate_using_slm_config3()
-    simulate_using_slm_config4()
+    # simulate_using_slm_config4()
+    simulate_using_slm_config6()
     plt.show()
 
 

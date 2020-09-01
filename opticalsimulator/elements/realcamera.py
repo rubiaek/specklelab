@@ -3,11 +3,11 @@ from opticalsimulator.elements.general import Borders, OpticalDevice
 try:
     from vimba import Vimba
 except ImportError:
-    print("can't use vimbacamera")
+    print("can't use vimba camera")
 try:
     import pco
 except ImportError:
-    print("can't use vimbacamera")
+    print("can't use pco camera")
 import matplotlib.pyplot as plt
 
 

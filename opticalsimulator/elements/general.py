@@ -16,6 +16,14 @@ class Borders(object):
     def height(self):
         return self.max_y - self.min_y
 
+    @property
+    def center_x(self):
+        return (self.min_x + self.max_x) / 2
+
+    @property
+    def center_y(self):
+        return (self.min_y + self.max_y) / 2
+
     def __repr__(self):
         return f'Borders(x: [{self.min_x}-{self.max_x}], y: [{self.min_y}-{self.max_y}])'
 
@@ -31,4 +39,3 @@ class FieldGrid(object):
 class OpticalDevice(object):
     def prop_through(self, field: FieldGrid):
         raise NotImplementedError()
-
