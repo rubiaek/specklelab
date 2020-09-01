@@ -14,7 +14,7 @@ from matplotlib import pyplot as plt
 from opticalsimulator import SLMMask
 
 
-def encode_function_on_slm(slm_device: SLMMask, func, d=0.0, should_plot=False):
+def encode_function_on_slm(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, should_plot=False):
     physical_xs = slm_device.active_borders.min_x + slm_device.x_pixel_indexes * slm_device.pixel_size_x
     physical_ys = slm_device.active_borders.min_y + slm_device.y_pixel_indexes * slm_device.pixel_size_y
     values = func(physical_xs, physical_ys)
@@ -25,7 +25,7 @@ def encode_function_on_slm(slm_device: SLMMask, func, d=0.0, should_plot=False):
 
     # Adding linear phase to select diffraction order
     if d:
-        phi += 2 * np.pi / d * physical_xs
+        phi += 2 * np.pi / d * (physical_xs * np.cos(grating_angle) + physical_ys * np.sin(grating_angle))
 
     phi = np.mod(phi, 2 * np.pi)
 
