@@ -15,7 +15,8 @@ from opticalsimulator import LightSource, OpticalDevice, FieldGrid, Borders, Bas
     GaussianLightSource, SLMMask, FourierLens, AngularMomentumPropagator
 from opticalsimulator.simulations.alon.randomwalks import fitter
 from opticalsimulator.simulations.alon.randomwalks import general_function_encoder
-from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import encode_function_on_slm
+from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import encode_function_on_slm, \
+    get_phases_for_slm
 
 
 class BesselInitialLight(LightSource):
@@ -139,7 +140,7 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
     if beam_center_y is None:
         beam_center_y = slm_borders.center_y
 
-    encode_function_on_slm(slm_device, func_to_encode, d, np.pi/2, beam_center_x, beam_center_y, True)
+    encode_function_on_slm(slm_device, func_to_encode, d, np.pi / 2, beam_center_x, beam_center_y, True)
 
     slm_axes.set_title('slm mask')
     slm_axes.pcolormesh(slm_device.phase_grid, vmin=0, vmax=2 * np.pi)
@@ -412,16 +413,16 @@ def simulate_using_slm_config5():
 
     # gaussian_sigma = 2  # Reasonable
     gaussian_sigma = 100
+    general_function_encoder.should_plot = True
     simulate_using_slm(world_borders, world_x_pixels, world_y_pixels, slm_borders, slm_x_pixels, slm_y_pixels, alpha,
-                       sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma,
-                       should_plot_encoding=True)
+                       sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma)
 
 
-def simulate_using_slm_config6():
+def simulate_using_slm_test_shift():
     """Simulate with something similar to reality"""
     world_borders = Borders(-25, -5, 25, 5)
     world_x_pixels = 10000
-    world_y_pixels = 1200
+    world_y_pixels = 300
     slm_borders = Borders(-5, -5, 5, 5)
     slm_x_pixels = 1200
     slm_y_pixels = 1200
@@ -442,14 +443,61 @@ def simulate_using_slm_config6():
 
     simulate_using_slm(world_borders, world_x_pixels, world_y_pixels, slm_borders, slm_x_pixels, slm_y_pixels, alpha,
                        sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma,
-                       beam_center_x=0, beam_center_y=0)
+                       beam_center_x=300 * pixel_size_x, beam_center_y=100 * pixel_size_y)
+
+
+def test_encoder_shift():
+    general_function_encoder.should_plot = True
+
+    slm_device = SLMMask(Borders(0, 0, 1, 1))
+
+    slm_device.pixel_size_x = 12.5e-3  # Based on the spec
+    slm_device.pixel_size_y = 12.5e-3  # Based on the spec
+    slm_width = slm_device.pixels_x * slm_device.pixel_size_x
+    slm_height = slm_device.pixels_y * slm_device.pixel_size_y
+    slm_device.active_borders = Borders(-slm_width / 2, -slm_height / 2, slm_width / 2, slm_height / 2)
+    print(slm_device.active_borders)
+
+    # alpha = 125  # As in the article
+    alpha = 50
+
+    # sigma = 0.13  # As in the article
+    sigma = 0.6
+    # d = 64e-3  # As in the article
+    d = 100e-3
+    # d = 0
+
+    beam_center_x = slm_device.pixels_x / 2 - 20
+    beam_center_y = slm_device.pixels_y / 2 + 200
+
+    # For testing
+    # beam_center_x = 1100
+    # beam_center_y = 0
+
+    print(f'beam center: ({beam_center_x}, {beam_center_y}) in pixels')
+
+    # Make in mm units
+    beam_center_x *= slm_device.pixel_size_x
+    beam_center_y *= slm_device.pixel_size_y
+
+    beam_center_x += slm_device.active_borders.min_x
+    beam_center_y += slm_device.active_borders.min_y
+    print(f'beam center: ({beam_center_x}, {beam_center_y}) in mm')
+
+    x_bessel_func = lambda xs, ys: scipy.special.jv(0, alpha * xs) * np.exp(
+        -(xs ** 2 + ys ** 2) / (2 * sigma ** 2))
+
+    phases = get_phases_for_slm(slm_device, x_bessel_func, d, np.pi / 4, beam_center_x, beam_center_y, False)
+    slm_device.update_phase(phases)
 
 
 def main():
     # basic_propagation()
     # simulate_using_slm_config3()
     # simulate_using_slm_config4()
-    simulate_using_slm_config6()
+    # simulate_using_slm_config5()
+    # simulate_using_slm_test_shift()
+    test_encoder_shift()
     plt.show()
 
 
