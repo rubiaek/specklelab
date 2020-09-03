@@ -434,17 +434,21 @@ if __name__ == '__main__':
         # isn't over exposed
         diffuser_macro_pixels = 150
         exposure_time = 1000
-        slm_macro_pixels = 30
+        slm_macro_pixels = 45  # When only in slice
+        # slm_macro_pixels = 150
         sleep_period = 0.1
-        active_mask_slice = np.index_exp[470:770, 570:770]
-
-        o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[299:303, 299:303],
-                      output_of_interest=np.index_exp[299-D:303+D, 299-D:303+D],
+        # active_mask_slice = np.index_exp[470:770, 570:770]
+        active_mask_slice = np.index_exp[440:800, 540:800]
+        # active_mask_slice = None
+        a = 330
+        b = 330
+        o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
+                      output_of_interest=np.index_exp[a-D:a+2+D, b-D:b+2+D],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
                       active_mask_slice=active_mask_slice)
-        o.optimize(method=Optimizer.CONTINUOUS, iterations=1500)
+        o.optimize(method=Optimizer.PARTITIONING, iterations=1500)
     else:  # Simulation
         o = Optimizer(is_simulation=True, run_name='temp',
                       macro_pixels_x_slm=20, macro_pixels_y_slm=20,
