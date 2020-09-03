@@ -1,10 +1,6 @@
+import time
 import numpy as np
-from zaber_motion import Library, Units
-from zaber_motion.ascii import Connection
-
 from opticalsimulator.simulations.ronen.misc_utils import spiral_motor
-
-Library.enable_device_db_store()
 
 SERIAL_PORT = "COM13"
 
@@ -14,6 +10,14 @@ class ZaberMotors(object):
     MM_TO_ABS = 20997  # Moving 20997 in absolute moves 1 mm
 
     def __init__(self, serial_port=SERIAL_PORT, xy=True):
+
+        try:
+            from zaber_motion import Library, Units
+            from zaber_motion.ascii import Connection
+            Library.enable_device_db_store()
+        except ImportError:
+            print('can\t use zaber motor')
+            raise
 
         self.con = Connection.open_serial_port(serial_port)
         self.device_list = self.con.detect_devices()
@@ -62,3 +66,78 @@ class ZaberMotors(object):
 
     def close(self):
         self.con.close()
+
+
+try:
+    import thorlabs_apt as apt
+except ImportError:
+    print('cant use thorlabs apt')
+
+
+class ThorLabsMotors(object):
+    """All units here are in mm"""
+
+    def __init__(self, xy=True):
+        self.serials = apt.list_available_devices()
+
+        self.xy = xy
+        if xy:
+            self.x_motor = apt.Motor(27501989)
+            self.y_motor = apt.Motor(27500306)
+        else:
+            self.motors = [apt.Motor(ser[1]) for ser in self.serials]
+
+    @staticmethod
+    def move_relative(motor, mms):
+        """move in mm units"""
+        motor.move_by(mms, blocking=True)
+
+    @staticmethod
+    def move_absolute(motor, location):
+        """Location in mms"""
+        motor.move_to(location, blocking=True)
+
+    def move_x_relative(self, mms):
+        if not self.xy:
+            raise Exception('this will work only if self.xy ! ')
+        self.move_relative(self.x_motor, mms)
+
+    def move_y_relative(self, mms):
+        if not self.xy:
+            raise Exception('this will work only if self.xy ! ')
+        self.move_relative(self.y_motor, mms)
+
+    def move_x_absolute(self, location):
+        if not self.xy:
+            raise Exception('this will work only if self.xy ! ')
+        self.move_absolute(self.x_motor, location)
+
+    def move_y_absolute(self, location):
+        if not self.xy:
+            raise Exception('this will work only if self.xy ! ')
+        self.move_absolute(self.y_motor, location)
+
+    def spiral_scan(self, x_pixels, y_pixels, abs_beginning_x, abs_beginning_y, pixel_size=0.5, sleep_period=0.2):
+        # Pixel Size in mm
+
+        self.move_x_absolute(abs_beginning_x)
+        self.move_y_absolute(abs_beginning_y)
+
+        cur_x = 0
+        cur_y = 0
+        for (dx, dy) in spiral_motor(x_pixels, y_pixels):
+            print(abs_beginning_x + dx*pixel_size, abs_beginning_y+dy*pixel_size)
+            rel_x = dx - cur_x
+            rel_y = dy - cur_y
+            if rel_x != 0:
+                self.move_x_relative(rel_x * pixel_size)
+            if rel_y != 0:
+                self.move_y_relative(rel_y * pixel_size)
+            time.sleep(sleep_period)
+            cur_x = dx
+            cur_y = dy
+            # yield
+
+    @staticmethod
+    def close():
+        apt.core._cleanup()
