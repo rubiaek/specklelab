@@ -118,6 +118,9 @@ class PhotonCounter(object):
 
         return D, s
 
+    def close(self):
+        self.ser.close()
+
 
 # This for debugging
 # data = open('c:\\temp\\ronen_raw_stream_photon_counter.bin', 'rb').read()
