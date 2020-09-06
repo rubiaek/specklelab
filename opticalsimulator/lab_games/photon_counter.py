@@ -15,12 +15,12 @@ class PhotonCounter(object):
 
     def __init__(self, serial_port='COM1', integration_time=1):
         self.serial_port = serial_port
-        self.ser = self.open_serial(serial_port)
         assert integration_time >= 0.2, 'PhotonCounter doesn\'t support integration_time<0.2'
         self.integration_time = integration_time
 
         # buffer size should place for enough packets in single integration time
-        self.buffer_size = (self.PKT_PER_SEC * self.integration_time + 1) * self.PKT_LEN
+        self.buffer_size = int((self.PKT_PER_SEC * self.integration_time + 1) * self.PKT_LEN)
+        self.ser = self.open_serial(serial_port)
 
     def open_serial(self, serial_port):
         ser = serial.Serial(baudrate=19200, timeout=2)
@@ -30,6 +30,13 @@ class PhotonCounter(object):
         ser.open()
 
         return ser
+
+    def read_interesting(self):
+        datas, stds, actual_exp_time = self.read()
+        datas = datas/actual_exp_time
+        single1, single2, coincidence = datas[0], datas[1], datas[4]
+
+        return single1, single2, coincidence
 
     def read(self):
         """returns:
@@ -56,7 +63,7 @@ class PhotonCounter(object):
         return self._parse(raw)
 
     @classmethod
-    def _parse(cls, raw, option=3):
+    def _parse(cls, raw, option=2):
         # if less than 1 packet was captured - return zeros
         if len(raw) < 41:
             data = np.zeros(8, 1)
@@ -69,13 +76,10 @@ class PhotonCounter(object):
         pkts = pkts[1:]  # Remove first packet - apparently it tends to be bad (TODO: check this)
         actual_exp_time = len(pkts) * 0.1  # each pkt is 0.1 seconds
 
-        if option == 1 or option == 2:
+        if option == 1:
             all_datas = np.zeros((len(pkts), 8))
             for i, pkt in enumerate(pkts):
-                if option == 1:
-                    data = cls._pkt_to_data_naive(pkt)  # Return 8-tuple
-                else:  # option == 2
-                    data = cls._pkt_to_data(pkt)  # Return 8-tuple
+                data = cls._pkt_to_data(pkt)  # Return 8-tuple
                 all_datas[i, :] = data
                 """
                 if np.max([pkt[4], pkt[9], pkt[14], pkt[19], pkt[24], pkt[29], pkt[34], pkt[39]]) > 0:
@@ -86,18 +90,14 @@ class PhotonCounter(object):
             stds = np.std(all_datas, 0)
             return final_data, stds, actual_exp_time
 
-        elif option == 3:
+        elif option == 2:
             final_data, stds = cls._all_pkts_to_datas(pkts)
             return final_data, stds, actual_exp_time
 
     @classmethod
-    def _pkt_to_data_naive(cls, pkt):
-        # Assuming 4bytes as signed int and 1 byte of padding
-        return struct.unpack('<' + 'ix' * 8, pkt)
-
-    @classmethod
     def _pkt_to_data(cls, pkt):
         # Assuming 4 bytes are relevant, and it's byte1*1 + byte2*16384 + byte3*16384 etc.
+        # This is more readable, but probably less efficient than matrix_way below
         arr = np.frombuffer(pkt, dtype=np.byte)
         channels = arr.reshape(8, 5)
         A, _ = np.meshgrid([1, 128, 16384, 2097152, 0], np.arange(8))
@@ -107,8 +107,7 @@ class PhotonCounter(object):
 
     @classmethod
     def _all_pkts_to_datas(cls, pkts):
-        # Copied from matlab - don't understand. Seems to do the same logic as _pkt_to_data,
-        # and actually also the same as struct.unpack... Let's leave it for now...
+        # Copied from matlab - don't understand exactly, but works.
         buff = b'\xff' + b'\xff'.join(pkts)
         arr = np.frombuffer(buff, dtype=np.uint8)
         d_array = np.reshape(arr, (41, len(pkts)), order='F')
@@ -123,6 +122,6 @@ class PhotonCounter(object):
 # This for debugging
 # data = open('c:\\temp\\ronen_raw_stream_photon_counter.bin', 'rb').read()
 # data = open('c:\\temp\\ronen_raw_stream2.bin', 'rb').read()
-# print(PhotonCounter._parse(data, 3))
+# data = open('c:\\temp\\ronen_raw_stream3.bin', 'rb').read()
 # print(PhotonCounter._parse(data, 2))
 # print(PhotonCounter._parse(data, 1))

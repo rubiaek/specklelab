@@ -70,12 +70,14 @@ class ZaberMotors(object):
 
 try:
     import thorlabs_apt as apt
+    # If python crashes - open the kinesis program and close it.
 except ImportError:
     print('cant use thorlabs apt')
 
 
 class ThorLabsMotors(object):
     """All units here are in mm"""
+    # Max coincidence at x: 9.1, y:8.77
 
     def __init__(self, xy=True):
         self.serials = apt.list_available_devices()
