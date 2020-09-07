@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 import numpy as np
+import cv2
 
 configs = {
     1: {  # SLM no. 1 with 404nm
@@ -81,6 +82,7 @@ class RealSLMDevice(object):
 
         # fill in the axes rectangle
         self.fig.canvas.blit(self.axes.bbox)
+        plt.pause(0.001)
 
     def normal(self):
         phase = np.zeros(self.correction.shape)
@@ -113,3 +115,17 @@ class RealSLMDevice(object):
         max_y = max_y or self.correction.shape[0]
         phase[min_y:max_y, min_x:max_x] = 0
         self.update_phase(phase)
+
+    def set_diffuser(self, macro_pixels, active_mask_slice):
+        # active_mask_slice = np.index_exp[440:800, 540:800]  # SLM1
+        # active_mask_slice = np.index_exp[270:570, 520:720]  # SLM2
+        orig_mask = 2 * np.pi * np.random.rand(macro_pixels, macro_pixels)
+
+        active_x_pixels = active_mask_slice[1].stop - active_mask_slice[1].start
+        active_y_pixels = active_mask_slice[0].stop - active_mask_slice[0].start
+
+        phase_mask = cv2.resize(orig_mask, (active_x_pixels, active_y_pixels), interpolation=cv2.INTER_AREA)
+        final_mask = np.zeros(self.correction.shape)
+        final_mask[active_mask_slice] = phase_mask
+        self.update_phase(final_mask)
+

@@ -1,5 +1,4 @@
 import time
-import struct
 import serial
 
 import numpy as np
