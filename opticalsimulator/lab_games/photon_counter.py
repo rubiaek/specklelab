@@ -1,5 +1,4 @@
 import time
-import struct
 import serial
 
 import numpy as np
@@ -9,14 +8,18 @@ class PhotonCounter(object):
     PKT_LEN = 41
     PKT_PER_SEC = 10
 
+    W = np.zeros((8, 41))
+    for j in range(0, 8):
+        W[j, j * 5 + 1: (j + 1) * 5] = [1, 128, 16384, 2097152]
+
     def __init__(self, serial_port='COM1', integration_time=1):
         self.serial_port = serial_port
-        self.ser = self.open_serial(serial_port)
         assert integration_time >= 0.2, 'PhotonCounter doesn\'t support integration_time<0.2'
         self.integration_time = integration_time
 
         # buffer size should place for enough packets in single integration time
-        self.buffer_size = (self.PKT_PER_SEC * self.integration_time + 1) * self.PKT_LEN
+        self.buffer_size = int((self.PKT_PER_SEC * self.integration_time + 1) * self.PKT_LEN)
+        self.ser = self.open_serial(serial_port)
 
     def open_serial(self, serial_port):
         ser = serial.Serial(baudrate=19200, timeout=2)
@@ -26,6 +29,13 @@ class PhotonCounter(object):
         ser.open()
 
         return ser
+
+    def read_interesting(self):
+        datas, stds, actual_exp_time = self.read()
+        datas = datas/actual_exp_time
+        single1, single2, coincidence = datas[0], datas[1], datas[4]
+
+        return single1, single2, coincidence
 
     def read(self):
         """returns:
@@ -62,7 +72,7 @@ class PhotonCounter(object):
 
         pkts = raw.split(b'\xff')
         pkts = [pkt for pkt in pkts if len(pkt) == 40]  # Remove bad packets
-        pkts = pkts[1:]  # Remove first packet - apparently it is usuually bad (TODO: check this)
+        pkts = pkts[1:]  # Remove first packet - apparently it tends to be bad (TODO: check this)
         actual_exp_time = len(pkts) * 0.1  # each pkt is 0.1 seconds
 
         if option == 1:
@@ -85,32 +95,35 @@ class PhotonCounter(object):
 
     @classmethod
     def _pkt_to_data(cls, pkt):
-
-        if False:
-            # Assuming 4bytes as signed int and 1 byte of padding
-            return struct.unpack('<' + 'ix' * 8, pkt)
-        elif True:
-            # Assuming 4 bytes are relevant, and it's byte1*1 + byte2*16384 + byte3*16384 etc.
-            arr = np.frombuffer(pkt, dtype=np.byte)
-            channels = arr.reshape(8, 5)
-            A, _ = np.meshgrid([1, 128, 16384, 2097152, 0], np.arange(8))
-            channels = channels * A
-            data = np.sum(channels, 1)
-            return data
+        # Assuming 4 bytes are relevant, and it's byte1*1 + byte2*16384 + byte3*16384 etc.
+        # This is more readable, but probably less efficient than matrix_way below
+        arr = np.frombuffer(pkt, dtype=np.byte)
+        channels = arr.reshape(8, 5)
+        A, _ = np.meshgrid([1, 128, 16384, 2097152, 0], np.arange(8))
+        channels = channels * A
+        data = np.sum(channels, 1)
+        return data
 
     @classmethod
     def _all_pkts_to_datas(cls, pkts):
-        # Copied from matlab - don't understand. Meanwhile doesn't work either...
+        # Copied from matlab - don't understand exactly, but works.
         buff = b'\xff' + b'\xff'.join(pkts)
-        arr = np.frombuffer(buff, dtype=np.byte)
-        d_array = np.reshape(arr, (41, len(pkts)))
+        arr = np.frombuffer(buff, dtype=np.uint8)
+        d_array = np.reshape(arr, (41, len(pkts)), order='F')
 
-        W = np.zeros((8, 41))
-        for j in range(0, 8):
-            W[j, j * 5 + 1: (j+1) * 5] = [1, 128, 16384, 2097152]
-
-        D_0 = W @ d_array  # Matrix multipication
+        D_0 = cls.W @ d_array  # Matrix multiplication
         D = np.sum(D_0, 1)
         s = np.std(D_0, 1, ddof=1)  # This is the way it was in matlab, and the default behavior of matlab
 
         return D, s
+
+    def close(self):
+        self.ser.close()
+
+
+# This for debugging
+# data = open('c:\\temp\\ronen_raw_stream_photon_counter.bin', 'rb').read()
+# data = open('c:\\temp\\ronen_raw_stream2.bin', 'rb').read()
+# data = open('c:\\temp\\ronen_raw_stream3.bin', 'rb').read()
+# print(PhotonCounter._parse(data, 2))
+# print(PhotonCounter._parse(data, 1))
