@@ -16,7 +16,10 @@ from opticalsimulator import LightSource, OpticalDevice, FieldGrid, Borders, Bas
 from opticalsimulator.simulations.alon.randomwalks import fitter
 from opticalsimulator.simulations.alon.randomwalks import general_function_encoder
 from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import encode_function_on_slm, \
-    get_phases_for_slm
+    get_phases_for_slm4
+
+
+should_analyse_z0_field = True
 
 
 class BesselInitialLight(LightSource):
@@ -140,7 +143,9 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
     if beam_center_y is None:
         beam_center_y = slm_borders.center_y
 
-    encode_function_on_slm(slm_device, func_to_encode, d, np.pi / 2, beam_center_x, beam_center_y, True)
+    center_on_diffraction = False
+    encode_function_on_slm(slm_device, func_to_encode, d, 0, beam_center_x, beam_center_y,
+                           center_on_1st_diffraction=center_on_diffraction)
 
     slm_axes.set_title('slm mask')
     slm_axes.pcolormesh(slm_device.phase_grid, vmin=0, vmax=2 * np.pi)
@@ -182,7 +187,9 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
 
     cropped_z0_field = cropped_field_recorder.field
     z0_field = z0_field_recorder.field
-    analyse_z0_field(cropped_z0_field, z0_field)
+
+    if should_analyse_z0_field:
+        analyse_z0_field(cropped_z0_field, z0_field)
 
 
 def analyse_z0_field(cropped_field: FieldGrid, all_field: FieldGrid):
@@ -377,6 +384,7 @@ def simulate_using_slm_config4():
 
     # gaussian_sigma = 2  # Reasonable
     gaussian_sigma = 100
+    general_function_encoder.should_plot = True
     simulate_using_slm(world_borders, world_x_pixels, world_y_pixels, slm_borders, slm_x_pixels, slm_y_pixels, alpha,
                        sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma)
 
@@ -487,8 +495,49 @@ def test_encoder_shift():
     x_bessel_func = lambda xs, ys: scipy.special.jv(0, alpha * xs) * np.exp(
         -(xs ** 2 + ys ** 2) / (2 * sigma ** 2))
 
-    phases = get_phases_for_slm(slm_device, x_bessel_func, d, np.pi / 4, beam_center_x, beam_center_y, False)
+    phases = get_phases_for_slm4(slm_device, x_bessel_func, d, np.pi / 4, beam_center_x, beam_center_y, False)
     slm_device.update_phase(phases)
+
+
+def test_encoding_method1():
+    global should_analyse_z0_field
+    should_analyse_z0_field = False
+
+    slm_width = 15.9
+    slm_height = 12.8
+
+    # Making large boundaries (in x axis) let us have more resolution in the far field (after Fourier is applied)
+    world_borders = Borders(-30, -slm_height * 2, 30, slm_height * 2)
+    world_x_pixels = 25000
+    world_y_pixels = 300
+
+    slm_borders = Borders(-slm_width / 2, -slm_height / 2, slm_width / 2, slm_height / 2)
+    # slm_x_pixels = 1200
+    slm_x_pixels = 1272
+    slm_y_pixels = 1024
+    alpha = 50
+    sigma = 0.13  # As in the article
+    d = 64e-3  # As in the article
+    f = 300  # As in the article
+    camera_roi = Borders(0.02, -0.1, 15, 0.1)
+    # beam_center = 2.95
+    # max_expand = 0.2
+    # camera_roi = Borders(1.7, -2, 4.3, 2)
+    # camera_roi = Borders(beam_center - max_expand, -2, beam_center + max_expand, 2)
+
+    # Note: Interestingly, the phases in z=0 plane aren't flat, yet the behavior is similar to the expected
+    # z0_shift = 7
+    # z0_shift = 1.3
+    z0_shift = 0
+
+    z_propagation = 25  # As in the article
+    # z_propagation = 40
+
+    gaussian_sigma = 5  # Reasonable
+    general_function_encoder.should_plot = True
+    simulate_using_slm(world_borders, world_x_pixels, world_y_pixels, slm_borders, slm_x_pixels, slm_y_pixels,
+                       alpha,
+                       sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma)
 
 
 def main():
@@ -497,7 +546,8 @@ def main():
     # simulate_using_slm_config4()
     # simulate_using_slm_config5()
     # simulate_using_slm_test_shift()
-    test_encoder_shift()
+    # test_encoder_shift()
+    test_encoding_method1()
     plt.show()
 
 
