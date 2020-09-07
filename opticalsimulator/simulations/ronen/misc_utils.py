@@ -1,4 +1,5 @@
 import numpy as np
+import matplotlib.pyplot as plt
 
 
 # From https://stackoverflow.com/questions/398299/looping-in-a-spiral/1555236
@@ -41,6 +42,17 @@ def test_spiral():
         A[a, b] = q
         q += 1
         print(A, '\n')
+
+
+def my_mesh(X, Y, C, ax=None):
+    if ax is None:
+        fig, ax = plt.subplots()
+    dx = (X[1] - X[0]) / 2
+    dy = (Y[1] - Y[0]) / 2
+    extent = (X[0]-dx, X[-1]+dx, Y[0]-dy, Y[-1]+dy)
+    im = ax.imshow(C, extent=extent)
+    ax.figure.colorbar(im, ax=ax)
+    return im
 
 
 if __name__ == '__main__':
