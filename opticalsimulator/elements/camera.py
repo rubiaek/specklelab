@@ -18,11 +18,13 @@ class BasicCamera(Camera):
         self.ax = ax
         self.borders = borders
         self.slice_of_interest = slice_of_interest or np.index_exp[:, :]
+        self.image = None
 
     def show(self, f: FieldGrid):
         if self.borders is not None:
             f = self.crop_to_borders(f)
-        intensity = self.get_image(f)
+        intensity = self._calc_intensity(f)
+        self.image = intensity
 
         self.ax.clear()
         self.ax.pcolormesh(f.Xs[self.slice_of_interest], f.Ys[self.slice_of_interest],
@@ -31,9 +33,12 @@ class BasicCamera(Camera):
         self.ax.figure.show()
         self.ax.figure.canvas.flush_events()
 
-    def get_image(self, f: FieldGrid):
+    def _calc_intensity(self, f: FieldGrid):
         intensity = np.abs(f.Es) ** 2
         return intensity
+
+    def get_image(self) -> np.ndarray:
+        return self.image
 
     def crop_to_borders(self, field: FieldGrid):
         xs = field.Xs[0, :]

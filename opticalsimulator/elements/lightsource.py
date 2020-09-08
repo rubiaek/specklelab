@@ -72,7 +72,7 @@ class GaussianLightSource(LightSource):
 
     def get_intensity(self, xs, ys):
         rs = np.sqrt((xs - self.center_x) ** 2 + (ys - self.center_y) ** 2)
-        return np.exp(-rs ** 2 / (2 * self.sigma ** 2))
+        return np.exp(-rs ** 2 / (self.sigma ** 2))
 
 
 class BoxLightSource(LightSource):
