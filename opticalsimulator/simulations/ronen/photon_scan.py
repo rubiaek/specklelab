@@ -18,21 +18,20 @@ def main():
     ms = ThorLabsMotors()
 
     print('getting photon counter...')
-    ph = PhotonCounter(integration_time=1)
+    ph = PhotonCounter(integration_time=15)
 
     best_x = 9.1
-    best_y = 8.85
+    best_y = 8.9
 
-    x_pixels = 20
-    y_pixels = 5
-    pixel_size_x = 0.03
-    pixel_size_y = 0.07
+    x_pixels = 8
+    y_pixels = 3
+    pixel_size_x = 0.05
+    pixel_size_y = 0.05
 
-    # start_x = 8.6
-    # start_y = 8.27
-    start_x = best_x - (x_pixels*pixel_size_x) / 2
-    start_y = best_y - (y_pixels*pixel_size_y) / 2
-
+    start_x = 8.9
+    start_y = 8.85
+    # start_x = best_x - ((x_pixels-1)*pixel_size_x) / 2
+    # start_y = best_y - ((y_pixels-1)*pixel_size_y) / 2
 
     single1s = np.zeros((y_pixels, x_pixels))
     single2s = np.zeros((y_pixels, x_pixels))
@@ -58,23 +57,24 @@ def main():
     ms.close()
     ph.close()
 
-    fig, axes = plt.subplots(1, 2)
-    X = np.linspace(start_x, start_x+x_pixels*pixel_size_x, x_pixels)
-    Y = np.linspace(start_y, start_y+y_pixels*pixel_size_y, y_pixels)
-    xx, yy = np.meshgrid(X, Y)
-    im0 = axes[0].pcolormesh(xx, yy, single1s, shading='nearest', vmin=0)
-    im1 = axes[1].pcolormesh(xx, yy, single2s, shading='nearest', vmin=0)
-    fig.suptitle('single counts')
+    X = np.linspace(start_x, start_x+(x_pixels-1)*pixel_size_x, x_pixels)
+    Y = np.linspace(start_y, start_y+(y_pixels-1)*pixel_size_y, y_pixels)
 
-    fig.colorbar(im0, ax=axes[0])
-    fig.colorbar(im1, ax=axes[1])
-    fig.show()
+    should = False
+    if should:
+        fig, axes = plt.subplots(1, 2)
+        xx, yy = np.meshgrid(X, Y)
+        im0 = axes[0].pcolormesh(xx, yy, single1s, shading='nearest', vmin=0)
+        im1 = axes[1].pcolormesh(xx, yy, single2s, shading='nearest', vmin=0)
+        fig.suptitle('single counts')
+
+        fig.colorbar(im0, ax=axes[0])
+        fig.colorbar(im1, ax=axes[1])
+        fig.show()
 
     fig, ax = plt.subplots()
     my_mesh(X, Y, coincidences, ax)
 
-    # im2 = ax.pcolormesh(xx, yy, coincidences, shading='nearest', vmin=0)
-    # fig.colorbar(im2, ax=ax)
     fig.show()
     return coincidences
 
