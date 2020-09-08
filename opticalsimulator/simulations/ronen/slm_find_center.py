@@ -5,9 +5,9 @@ from skimage.measure import regionprops
 import time
 
 
-# Results:
+# Results:     ( x ,  y )
 # SLM1 Center: (675, 612) +-10
-# SLM2 Center: (546, 418) +-5
+# SLM2 Center: (598, 418) +-5
 
 # SLM1 beam:
 # rows 470 <--> 770
@@ -32,8 +32,8 @@ def find_center_x(slm, cam, x_range=None):
     fig, ax = plt.subplots()
     ax.set_title('Find Center X')
     if not x_range:
-        x_range = np.linspace(670, 680, 11)  # SLM1
-        # x_range = np.linspace(542, 552, 11)   # SLM2
+        # x_range = np.linspace(670, 680, 11)  # SLM1
+        x_range = np.linspace(590, 600, 11)   # SLM2
 
     for x in x_range:
         print(f'x:{x}')
@@ -91,7 +91,7 @@ def centers():
     cam = VimbaCamera(1, exposure_time=150)  # micro-s
 
     # find_center_x(slm1, cam)
-    find_center_y(slm1, cam)
+    find_center_x(slm2, cam)
 
 
 def show_real_area_slm1():
@@ -143,6 +143,6 @@ def show_real_area_slm2():
 
 
 if __name__ == '__main__':
-    # centers()
-    show_real_area_slm2()
+    centers()
+    # show_real_area_slm2()
     plt.show()
