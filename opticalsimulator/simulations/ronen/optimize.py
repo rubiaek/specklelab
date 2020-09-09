@@ -160,7 +160,7 @@ class Optimizer(object):
         self._get_theoretical()
         self.init_power = None
         self._init_init_power()
-        self._init_diffuser()
+        self._init_diffuser(should_save=True)
         # self.show_input_field()
         self.cur_best_slm_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
         self.iter_num = 0
@@ -180,7 +180,7 @@ class Optimizer(object):
         N = 8
         powers = []
         for i in range(N):
-            self._init_diffuser()
+            self._init_diffuser(should_save=False)
             im = self.get_image()
             self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
             power = self.power_at_target(im)
@@ -188,7 +188,6 @@ class Optimizer(object):
             powers.append(power)
 
         self.init_power = np.mean(powers[1:])  # Weird thing happens with first...
-        self.result.original_speckle_pattern = im
         print(f'Mean power before optimization: {self.init_power}')
 
     def _get_theoretical(self):
@@ -203,12 +202,15 @@ class Optimizer(object):
         print(f'Theoretical power: {power}')
         self.theoretical_power = power
 
-    def _init_diffuser(self):
+    def _init_diffuser(self, should_save=False):
         diffuser_mask = self._generate_diffuser_mask()
         self.diffuser.update_phase(diffuser_mask)
-        # This happens only once, so why not...
-        time.sleep(0.2)
         self.result.diffuser_phase_grid = diffuser_mask
+
+        if should_save:
+            im = self.get_image()
+            self.result.original_speckle_pattern = im
+            self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
 
     # Optimization functions
     def optimize(self, method='continuous', iterations: int = 1000):
@@ -234,6 +236,8 @@ class Optimizer(object):
                 if self.iter_num % 20 == 0:
                     self.result.powers = powers
                     self._save_result()
+
+                yield powers
 
         except Exception:
             print('==>ERROR!<==')
@@ -317,6 +321,17 @@ class Optimizer(object):
             self.show_phase_mask(cur_phase, self.phase_map_ax, 'Current phase mask')
             self.result.best_result = powers
             self.result.slm_phase_grid = cur_phase
+
+        if is_best:
+            mx = powers[self.output_of_interest].max()
+            if mx > 210:
+                print('Halving Exposure time!')
+                exp_time = self.camera.get_exposure_time()
+                if exp_time * 0.5 > 45:
+                    self.camera.set_exposure_time(exp_time * 0.5)
+                    self.power_scaling_factor *= 2
+                else:
+                    print('**At shortest exposure and still saturated... You might want to add an ND to the camera..**')
 
         return power
 
@@ -408,15 +423,6 @@ class Optimizer(object):
         ax.set_title(name)
         ax.figure.show()
         ax.figure.canvas.flush_events()
-        mx = im.max()
-        print(f"Max Power in {name} is: {mx}")
-
-        if name == 'Best Current Zoomed' and mx > 220:
-            print('Halving Exposure time!')
-            exp_time = self.camera.get_exposure_time()
-            if exp_time * 0.5 > 45:
-                self.camera.set_exposure_time(exp_time*0.5)
-                self.power_scaling_factor *= 2
 
     def show_input_field(self):
         fig, ax = plt.subplots()
@@ -449,7 +455,9 @@ if __name__ == '__main__':
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
                       active_mask_slice=active_mask_slice)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=1500)
+        g = o.optimize(method=Optimizer.PARTITIONING, iterations=1500)
+        for i in g:
+            pass
     else:  # Simulation
         o = Optimizer(is_simulation=True, run_name='temp',
                       macro_pixels_x_slm=20, macro_pixels_y_slm=20,
