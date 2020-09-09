@@ -8,87 +8,112 @@ import matplotlib.pyplot as plt
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 
 
-def main():
-    # Do this in another parallel script / ipython
-    # slm1 = RealSLMDevice(1)
-    # slm2 = RealSLMDevice(3)
-    # plt.pause(0.05)
-
-    print('getting motors...')
-    ms = ThorLabsMotors()
-
-    print('getting photon counter...')
-    ph = PhotonCounter(integration_time=0.5)
-
+class PhotonScanner(object):
     best_x = 9.1
     best_y = 8.9
 
-    x_pixels = 8
-    y_pixels = 3
-    pixel_size_x = 0.05
-    pixel_size_y = 0.05
+    def __init__(self, integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y):
+        self.start_x = start_x or self.best_x - ((x_pixels-1)*pixel_size_x) / 2
+        self.start_y = start_y or self.best_y - ((y_pixels-1)*pixel_size_y) / 2
 
-    start_x = 8.9
-    start_y = 8.85
-    # start_x = best_x - ((x_pixels-1)*pixel_size_x) / 2
-    # start_y = best_y - ((y_pixels-1)*pixel_size_y) / 2
+        self.x_pixels = x_pixels
+        self.y_pixels = y_pixels
+        self.pixel_size_x = pixel_size_x
+        self.pixel_size_y = pixel_size_y
 
-    X = np.linspace(start_x, start_x+(x_pixels-1)*pixel_size_x, x_pixels)
-    Y = np.linspace(start_y, start_y+(y_pixels-1)*pixel_size_y, y_pixels)
+        self.integration_time = integration_time
 
-    single1s = np.zeros((y_pixels, x_pixels))
-    single2s = np.zeros((y_pixels, x_pixels))
-    coincidences = np.zeros((y_pixels, x_pixels))
+        self.X = np.linspace(self.start_x, self.start_x+(self.x_pixels-1)*self.pixel_size_x, self.x_pixels)
+        self.Y = np.linspace(self.start_y, self.start_y+(self.y_pixels-1)*self.pixel_size_y, self.y_pixels)
+        self.Y = self.Y[::-1]
 
-    print('Moving to starting position...')
-    ms.move_x_absolute(start_x)
-    ms.move_y_absolute(start_y)
+        self.single1s = np.zeros((self.y_pixels, self.x_pixels))
+        self.single2s = np.zeros((self.y_pixels, self.x_pixels))
+        self.coincidences = np.zeros((self.y_pixels, self.x_pixels))
 
-    try:
-        print('starting scan')
-        count = 0
-        for i in range(y_pixels):
-            for j in range(x_pixels):
-                ms.move_x_relative(pixel_size_x)
-                single1s[i, j], single2s[i, j], coincidences[i, j] = ph.read_interesting()
-                print(f'{i}, {j}: {single1s[i, j]}, {single2s[i, j]}, {coincidences[i, j]}')
+    def scan(self):
+        # Do this in another parallel script / ipython
+        # slm1 = RealSLMDevice(1)
+        # slm2 = RealSLMDevice(3)
+        # plt.pause(0.05)
 
-                count += 1
-                if count % 5 == 0:
-                    plt.close(1338)
-                    fig, ax = plt.subplots(num=1338)
-                    my_mesh(X, Y, coincidences, ax)
-                    fig.show()
-                    plt.pause(0.03)
+        print('getting motors...')
+        ms = ThorLabsMotors()
 
-            ms.move_y_relative(pixel_size_y)
-            ms.move_x_absolute(start_x)
-    except Exception as e:
-        print('Exception occured')
-        print(e)
-    ms.close()
-    ph.close()
+        print('getting photon counter...')
+        ph = PhotonCounter(integration_time=self.integration_time)
 
-    should = False
-    if should:
+        print('Moving to starting position...')
+        ms.move_x_absolute(self.start_x)
+        ms.move_y_absolute(self.start_y)
+
+        try:
+            print('starting scan')
+            count = 0
+            for i in range(self.y_pixels):
+                for j in range(self.x_pixels):
+                    ms.move_x_relative(self.pixel_size_x)
+                    self.single1s[i, j], self.single2s[i, j], self.coincidences[i, j] = ph.read_interesting()
+                    print(f'{i}, {j}: {self.single1s[i, j]}, {self.single2s[i, j]}, {self.coincidences[i, j]}')
+
+                    count += 1
+                    if count % 5 == 0:
+                        plt.close(1338)
+                        fig, ax = plt.subplots(num=1338)
+                        my_mesh(self.X, self.Y, self.coincidences, ax)
+                        ax.invert_yaxis()
+                        fig.show()
+                        plt.pause(0.03)
+
+                ms.move_y_relative(self.pixel_size_y)
+                ms.move_x_absolute(self.start_x)
+        except Exception as e:
+            print('Exception occured')
+            print(e)
+        ms.close()
+        ph.close()
+
+        return self.single1s, self.single2s, self.coincidences
+
+    def plot(self, mat):
+        fig, ax = plt.subplots()
+        my_mesh(self.X, self.Y, mat, ax)
+        ax.set_title('Coincidence')
+
+    def plot_coincidence(self):
+        plt.close(1338)
+        fig, ax = plt.subplots()
+        my_mesh(self.X, self.Y, self.coincidences, ax)
+        ax.invert_yaxis()
+        fig.show()
+
+    def plot_singles(self):
         fig, axes = plt.subplots(1, 2)
-        xx, yy = np.meshgrid(X, Y)
+        xx, yy = np.meshgrid(self.X, self.Y)
         im0 = axes[0].pcolormesh(xx, yy, single1s, shading='nearest', vmin=0)
         im1 = axes[1].pcolormesh(xx, yy, single2s, shading='nearest', vmin=0)
         fig.suptitle('single counts')
 
         fig.colorbar(im0, ax=axes[0])
         fig.colorbar(im1, ax=axes[1])
+        axes[0].invert_yaxis()
+        axes[1].invert_yaxis()
         fig.show()
-
-    plt.close(1338)
-    fig, ax = plt.subplots()
-    my_mesh(X, Y, coincidences, ax)
-
-    fig.show()
-    return coincidences
 
 
 if __name__ == '__main__':
-    coincidences = main()
+    best_x = 9.15
+    best_y = 8.75
+
+    integration_time = 15
+    start_x = 9.05
+    start_y = 8.65
+    x_pixels = 8
+    y_pixels = 14
+    pixel_size_x = 0.025
+    pixel_size_y = 0.025
+
+    scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y)
+    single1s, single2s, coincidences = scanner.scan()
+    scanner.plot_coincidence()
     plt.show()

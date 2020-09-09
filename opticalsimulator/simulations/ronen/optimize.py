@@ -432,16 +432,17 @@ if __name__ == '__main__':
         D = frame_around_interest_width
         # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
         # isn't over exposed
-        diffuser_macro_pixels = 150
-        exposure_time = 1000
-        slm_macro_pixels = 45  # When only in slice
-        # slm_macro_pixels = 150
+        diffuser_macro_pixels = 40
+        exposure_time = 4500
+        # slm_macro_pixels = 45  # When only in slice
+        slm_macro_pixels = 60
         sleep_period = 0.1
         # active_mask_slice = np.index_exp[470:770, 570:770]
-        active_mask_slice = np.index_exp[440:800, 540:800]
-        # active_mask_slice = None
-        a = 330
-        b = 330
+        # active_mask_slice = np.index_exp[440:800, 540:800]
+        active_mask_slice = None
+        a = 270
+        b = 290
+
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
                       output_of_interest=np.index_exp[a-D:a+2+D, b-D:b+2+D],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
