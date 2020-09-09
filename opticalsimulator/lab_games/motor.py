@@ -143,3 +143,4 @@ class ThorLabsMotors(object):
     @staticmethod
     def close():
         apt.core._cleanup()
+        apt.core._lib = apt.core._load_library()
