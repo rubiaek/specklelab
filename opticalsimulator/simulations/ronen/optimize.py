@@ -203,7 +203,7 @@ class Optimizer(object):
         self.theoretical_power = power
 
     def _init_diffuser(self, should_save=False, force_mask=None):
-        if force_mask:
+        if force_mask is not None:
             diffuser_mask = force_mask
         else:
             diffuser_mask = self._generate_diffuser_mask()
@@ -443,7 +443,7 @@ if __name__ == '__main__':
         # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
         # isn't over exposed
         diffuser_macro_pixels = 40
-        exposure_time = 4500
+        exposure_time = 1120
         # slm_macro_pixels = 45  # When only in slice
         slm_macro_pixels = 60
         sleep_period = 0.1
@@ -460,6 +460,10 @@ if __name__ == '__main__':
                       sleep_period=sleep_period, exposure_time=exposure_time,
                       active_mask_slice=active_mask_slice)
         g = o.optimize(method=Optimizer.PARTITIONING, iterations=1500)
+
+        # data = np.load(r'C:\Users\Owner\Desktop\ronen\results\2020-09-09\speckles\speckle_phase_grid.npz')
+        # phase_grid = data['speckle_phase_grid']
+        # o._init_diffuser(True, phase_grid)
         for i in g:
             pass
     else:  # Simulation
