@@ -102,7 +102,7 @@ class PhotonScanner(object):
         fig.show()
 
     def save_results(self, path):
-        f = open(path)
+        f = open(path, 'wb')
         np.savez(f, coincidences=self.coincidences, single1s=self.single1s, single2s=self.single2s, X=self.X, Y=self.Y)
         f.close()
 
@@ -112,10 +112,10 @@ if __name__ == '__main__':
     best_y = 8.75
 
     integration_time = 15
-    start_x = 8.65
-    start_y = 8.25
-    x_pixels = 40
-    y_pixels = 40
+    start_x = 8.9
+    start_y = 8.4
+    x_pixels = 24
+    y_pixels = 20
     pixel_size_x = 0.025
     pixel_size_y = 0.025
 
