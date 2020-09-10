@@ -1,4 +1,4 @@
-import os; import sys; sys.path.append(os.path.abspath('..'))
+import os; import sys; sys.path.append(os.path.abspath('../..'))
 from opticalsimulator.elements import * 
 
 import numpy as np 

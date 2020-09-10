@@ -1,7 +1,7 @@
 import os;
 import sys;
 
-sys.path.append(os.path.abspath('..'))
+sys.path.append(os.path.abspath('../..'))
 from opticalsimulator.elements import *
 import matplotlib.pyplot as plt
 

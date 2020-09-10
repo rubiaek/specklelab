@@ -79,7 +79,7 @@ class Optimizer(object):
     """
         This optimizer can work both in lab and in simulation!
         It assumes this configuration: Beam->SLM1-4f-SLM2-2f->camera.
-        We use SLM2 as a diffuser, and try optimizing algorithms to use SLM1 to fix the difffusion.
+        We use SLM2 as a diffuser, and try optimizing algorithms to use SLM1 to fix the diffusion.
         At the beginning we see a speckle pattern, and we try to get to a small spot.
         The results are saved using the OptimizerResult object.
     """
@@ -202,8 +202,12 @@ class Optimizer(object):
         print(f'Theoretical power: {power}')
         self.theoretical_power = power
 
-    def _init_diffuser(self, should_save=False):
-        diffuser_mask = self._generate_diffuser_mask()
+    def _init_diffuser(self, should_save=False, force_mask=None):
+        if force_mask:
+            diffuser_mask = force_mask
+        else:
+            diffuser_mask = self._generate_diffuser_mask()
+
         self.diffuser.update_phase(diffuser_mask)
         self.result.diffuser_phase_grid = diffuser_mask
 
@@ -292,7 +296,7 @@ class Optimizer(object):
         cur_phase = self.cur_best_slm_phase.copy() + phi * mask_to_play
 
         # phase_mask = cv2.resize(cur_phase, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
-        phase_mask = self._resize_to_actuall_phase_mask(cur_phase)
+        phase_mask = self._resize_to_actual_phase_mask(cur_phase)
         self.slm.update_phase(phase_mask)
         time.sleep(self.sleep_period)
 
@@ -335,7 +339,7 @@ class Optimizer(object):
 
         return power
 
-    def _resize_to_actuall_phase_mask(self, orig_mask):
+    def _resize_to_actual_phase_mask(self, orig_mask):
         if not self.active_mask_slice:
             phase_mask = cv2.resize(orig_mask, (self.MICRO_PIXELS_X, self.MICRO_PIXELS_Y), interpolation=cv2.INTER_AREA)
             return phase_mask
