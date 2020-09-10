@@ -1,4 +1,4 @@
-from opticalsimulator import RealSLMDevice
+import time
 from opticalsimulator.lab_games import ThorLabsMotors
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
 
@@ -86,12 +86,13 @@ class PhotonScanner(object):
         my_mesh(self.X, self.Y, self.coincidences, ax)
         ax.invert_yaxis()
         fig.show()
+        fig.savefig(f"C:\\temp\\{time.time()}coincidence.png")
 
     def plot_singles(self):
         fig, axes = plt.subplots(1, 2)
         xx, yy = np.meshgrid(self.X, self.Y)
-        im0 = axes[0].pcolormesh(xx, yy, single1s, shading='nearest', vmin=0)
-        im1 = axes[1].pcolormesh(xx, yy, single2s, shading='nearest', vmin=0)
+        im0 = axes[0].pcolormesh(xx, yy, self.single1s, shading='nearest', vmin=0)
+        im1 = axes[1].pcolormesh(xx, yy, self.single2s, shading='nearest', vmin=0)
         fig.suptitle('single counts')
 
         fig.colorbar(im0, ax=axes[0])
@@ -100,20 +101,27 @@ class PhotonScanner(object):
         axes[1].invert_yaxis()
         fig.show()
 
+    def save_results(self, path):
+        f = open(path)
+        np.savez(f, coincidences=self.coincidences, single1s=self.single1s, single2s=self.single2s, X=self.X, Y=self.Y)
+        f.close()
+
 
 if __name__ == '__main__':
     best_x = 9.15
     best_y = 8.75
 
     integration_time = 15
-    start_x = 9.05
-    start_y = 8.65
-    x_pixels = 8
-    y_pixels = 14
+    start_x = 8.65
+    start_y = 8.25
+    x_pixels = 40
+    y_pixels = 40
     pixel_size_x = 0.025
     pixel_size_y = 0.025
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y)
     single1s, single2s, coincidences = scanner.scan()
     scanner.plot_coincidence()
+    scanner.save_results(f"C:\\temp\\{time.time()}_scan")
     plt.show()
+    input('are you done?')

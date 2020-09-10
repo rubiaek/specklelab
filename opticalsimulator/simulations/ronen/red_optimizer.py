@@ -11,12 +11,12 @@ def get_optimizer():
     # isn't over exposed
     diffuser_macro_pixels = 40
     exposure_time = 4500
-    # slm_macro_pixels = 45  # When only in slice
-    slm_macro_pixels = 60
+    slm_macro_pixels = 20  # When only in slice
+    # slm_macro_pixels = 60
     sleep_period = 0.1
     # active_mask_slice = np.index_exp[470:770, 570:770]
-    # active_mask_slice = np.index_exp[440:800, 540:800]
-    active_mask_slice = None
+    active_mask_slice = np.index_exp[440:800, 540:800]
+    # active_mask_slice = None
     a = 270
     b = 290
 
@@ -35,10 +35,10 @@ def get_scanner():
     best_y = 8.75
 
     integration_time = 10
-    start_x = 9.125
-    start_y = 8.775
-    x_pixels = 2
-    y_pixels = 2
+    start_x = 9.100
+    start_y = 8.750
+    x_pixels = 3
+    y_pixels = 3
     pixel_size_x = 0.025
     pixel_size_y = 0.025
 
@@ -65,7 +65,7 @@ def main():
         i += 1
         blue_powers = next(optimize_g)
 
-        if i % 10 == 1:
+        if i % 15 == 1:
             print('\n*Scanning reds*')
             single1s, single2s, coincidences = scanner.scan()
             red_power = coincidences.sum()
@@ -81,8 +81,10 @@ def main():
     fig, ax = plt.subplots()
     ax.plot(blue_powers, '*')
     fig.show()
+    input('finish 1?')
 
 
 if __name__ == '__main__':
     main()
     plt.show()
+    input('finish 2?')
