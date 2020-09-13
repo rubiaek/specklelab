@@ -53,6 +53,7 @@ class PhotonCounter(object):
         """
 
         self.ser.flush()
+        self.ser.read_all()
         raw = b''
         while len(raw) < self.buffer_size:
             raw += self.ser.read_all()
