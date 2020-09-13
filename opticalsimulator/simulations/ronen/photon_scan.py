@@ -1,4 +1,7 @@
 import time
+import glob
+import datetime
+
 from opticalsimulator.lab_games import ThorLabsMotors
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
 
@@ -6,6 +9,58 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
+LOGS_DIR = "C:\\temp"
+
+
+class ScanResult(object):
+    def __init__(self, coincidences=None, single1s=None, single2s=None, X=None, Y=None):
+        self.coincidences = coincidences
+        self.single1s = single1s
+        self.single2s = single2s
+        self.X = X
+        self.Y = Y
+
+    def show(self, show_singles=False):
+        fig, ax = plt.subplots()
+        my_mesh(self.X, self.Y, self.coincidences, ax)
+        ax.invert_yaxis()
+        fig.show()
+
+        if show_singles:
+            fig, axes = plt.subplots(1, 2)
+            my_mesh(self.X, self.Y, self.single1s, axes[0])
+            my_mesh(self.X, self.Y, self.single1s, axes[1])
+            axes[0].invert_yaxis()
+            axes[1].invert_yaxis()
+            fig.show()
+
+    def saveto(self, path):
+        f = open(path, 'wb')
+        np.savez(f,
+                 coincidences=self.coincidences,
+                 single1s=self.single1s,
+                 single2s=self.single2s,
+                 X=self.X,
+                 Y=self.Y)
+        f.close()
+
+    def loadfrom(self, path=None):
+        if path is None:
+            paths = glob.glob(f"{LOGS_DIR}\\*.npz")
+            for i, path in enumerate(paths):
+                print(f'{i}: {path}')
+            choice = int(input('which one?'))
+            path = paths[choice]
+
+        f = open(path, 'rb')
+        data = np.load(f, allow_pickle=True)
+        self.coincidences = data['coincidences']
+        self.single1s = data['single1s']
+        self.single2s = data['single2s']
+        self.X = data['X']
+        self.Y = data['Y']
+
+        f.close()
 
 
 class PhotonScanner(object):
@@ -30,6 +85,9 @@ class PhotonScanner(object):
         self.single1s = np.zeros((self.y_pixels, self.x_pixels))
         self.single2s = np.zeros((self.y_pixels, self.x_pixels))
         self.coincidences = np.zeros((self.y_pixels, self.x_pixels))
+
+        self.result = ScanResult(X=self.X, Y=self.Y)
+        self.timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
 
     def scan(self):
         # Do this in another parallel script / ipython
@@ -58,6 +116,10 @@ class PhotonScanner(object):
 
                     count += 1
                     if count % 5 == 0:
+                        self.result.coincidences = self.coincidences
+                        self.result.single1s = self.single1s
+                        self.result.single2s = self.single2s
+                        self._save_result()
                         plt.close(1338)
                         fig, ax = plt.subplots(num=1338)
                         my_mesh(self.X, self.Y, self.coincidences, ax)
@@ -67,6 +129,12 @@ class PhotonScanner(object):
 
                 ms.move_y_relative(self.pixel_size_y)
                 ms.move_x_absolute(self.start_x)
+
+            self.result.coincidences = self.coincidences
+            self.result.single1s = self.single1s
+            self.result.single2s = self.single2s
+            self._save_result(final=True)
+
         except Exception as e:
             print('Exception occured')
             print(e)
@@ -74,6 +142,11 @@ class PhotonScanner(object):
         ph.close()
 
         return self.single1s, self.single2s, self.coincidences
+
+    def _save_result(self, final=False):
+        BAK = '' if final else '.BAK'
+        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_scan_.npz{BAK}"
+        self.result.saveto(saveto_path)
 
     def plot(self, mat):
         fig, ax = plt.subplots()
@@ -111,11 +184,11 @@ if __name__ == '__main__':
     best_x = 9.15
     best_y = 8.75
 
-    integration_time = 15
-    start_x = 8.9
+    integration_time = 10
+    start_x = 8.8
     start_y = 8.4
-    x_pixels = 24
-    y_pixels = 20
+    x_pixels = 28
+    y_pixels = 28
     pixel_size_x = 0.025
     pixel_size_y = 0.025
 
