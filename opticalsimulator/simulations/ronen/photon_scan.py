@@ -122,6 +122,10 @@ if __name__ == '__main__':
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y)
     single1s, single2s, coincidences = scanner.scan()
     scanner.plot_coincidence()
-    scanner.save_results(f"C:\\temp\\{time.time()}_scan")
+    try:
+        scanner.save_results(f"C:\\temp\\{time.time()}_scan")
+    except Exception as e:
+        print("Exception!")
+        print(e)
     plt.show()
     input('are you done?')
