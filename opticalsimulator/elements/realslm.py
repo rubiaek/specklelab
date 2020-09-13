@@ -6,15 +6,18 @@ configs = {
     1: {  # SLM no. 1 with 404nm
         'correction_path': r'F:\SLM-x13138-05\deformation_correction_pattern\CAL_LSH0801946_400nm.bmp',
         'alpha': 215,  # for 404nm, taken from the data sheet
-        'geometry': '1272x1024+1913+-30'},
+        'geometry': '1272x1024+1913+-30',
+        'monitor': 0},
     2: {  # SLM no. 2 with 404nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_400nm.bmp',
         'alpha': 95,  # for 404nm, taken from the data sheet
-        'geometry': '1272x1024+3193+-30'},
+        'geometry': '1272x1024+3193+-30',
+        'monitor': 2},
     3: {  # SLM no. 2 with 808nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_700nm.bmp',
         'alpha': 270,  # for 808nm, extrapulated from the data sheet.
-        'geometry': '1272x1024+3193+-30'
+        'geometry': '1272x1024+3193+-30',
+        'monitor': 2
     }
 }
 
@@ -30,9 +33,13 @@ plt.plot(X, Y, '*')
 plt.show(block=False) 
 """
 
+import opticalsimulator.external.slmpy as slmpy
+
 
 class RealSLMDevice(object):
-    def __init__(self, config_num=1):
+    def __init__(self, config_num=1, use_slmpy=False):
+        # I thought using slmpy would be faster than matplotlib method - but i guess not...
+        # You also shouldn't create 2 slms with slmpy - it doesn't work so well...
         self.config_num = config_num
         self.config = configs[config_num]
         self.correction: np.ndarray = plt.imread(self.config['correction_path'])
@@ -42,19 +49,22 @@ class RealSLMDevice(object):
         x = np.arange(0, self.pixels_x)
         y = np.arange(0, self.pixels_y)
         self.x_pixel_indexes, self.y_pixel_indexes = np.meshgrid(x, y)
+        self.use_slmpy = use_slmpy
 
-        # TODO: Add sizes of pixel
+        if not self.use_slmpy:
+            self.fig = plt.figure(f'SLM{self.config_num}-Figure', frameon=False)
+            self.axes = self.fig.add_axes([0., 0., 1., 1., ])
+            self.fig.canvas.toolbar.pack_forget()
+            self.fig.canvas.manager.window.geometry(self.config['geometry'])
+            self.axes.set_axis_off()
+            self.image = self.axes.imshow(self.phase_grid, cmap='gray', vmin=0, vmax=255)
+            self.fig.canvas.draw()
+            self.fig.show()
 
-        self.fig = plt.figure(f'SLM{self.config_num}-Figure', frameon=False)
-        self.axes = self.fig.add_axes([0., 0., 1., 1., ])
-        self.fig.canvas.toolbar.pack_forget()
-        self.fig.canvas.manager.window.geometry(self.config['geometry'])
-        self.axes.set_axis_off()
-        self.image = self.axes.imshow(self.phase_grid, cmap='gray', vmin=0, vmax=255)
-        self.fig.canvas.draw()
-        self.fig.show()
+            self.background = self.fig.canvas.copy_from_bbox(self.axes.bbox)
+        else:
+            self.slm = slmpy.SLMdisplay(monitor=self.config['monitor'])
 
-        self.background = self.fig.canvas.copy_from_bbox(self.axes.bbox)
         self.normal()
 
     def update_phase(self, phase):
@@ -74,15 +84,19 @@ class RealSLMDevice(object):
 
         phase = np.uint8(phase)
 
-        # restore background
-        self.fig.canvas.restore_region(self.background)
+        if self.use_slmpy:
+            self.slm.updateArray(phase)
+        else:
+            # restore background
+            self.fig.canvas.restore_region(self.background)
+            self.image.set_data(phase)
 
-        self.image.set_data(phase)
-        # redraw just the points
-        self.axes.draw_artist(self.image)
+            # redraw just the points
+            self.axes.draw_artist(self.image)
 
-        # fill in the axes rectangle
-        self.fig.canvas.blit(self.axes.bbox)
+            # fill in the axes rectangle
+            self.fig.canvas.blit(self.axes.bbox)
+
         plt.pause(0.001)
 
     def normal(self):
