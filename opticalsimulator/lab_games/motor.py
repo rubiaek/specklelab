@@ -80,6 +80,8 @@ class ThorLabsMotors(object):
     # Max coincidence at x: 9.1, y:8.77
 
     def __init__(self, xy=True):
+        apt.core._cleanup()
+        apt.core._lib = apt.core._load_library()
         self.serials = apt.list_available_devices()
 
         self.xy = xy

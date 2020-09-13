@@ -22,6 +22,7 @@ class ScanResult(object):
 
     def show(self, show_singles=False):
         fig, ax = plt.subplots()
+        ax.set_title('Coincidences')
         my_mesh(self.X, self.Y, self.coincidences, ax)
         ax.invert_yaxis()
         fig.show()
@@ -32,6 +33,8 @@ class ScanResult(object):
             my_mesh(self.X, self.Y, self.single1s, axes[1])
             axes[0].invert_yaxis()
             axes[1].invert_yaxis()
+            axes[0].set_title('Single counts 1')
+            axes[1].set_title('Single counts 2')
             fig.show()
 
     def saveto(self, path):
@@ -44,9 +47,10 @@ class ScanResult(object):
                  Y=self.Y)
         f.close()
 
-    def loadfrom(self, path=None):
+    def loadfrom(self, path=None, BAK=True):
         if path is None:
-            paths = glob.glob(f"{LOGS_DIR}\\*.npz")
+            BAK = '' if not BAK else '.BAK'
+            paths = glob.glob(f"{LOGS_DIR}\\*scan*.npz*")
             for i, path in enumerate(paths):
                 print(f'{i}: {path}')
             choice = int(input('which one?'))
@@ -176,7 +180,7 @@ if __name__ == '__main__':
     best_x = 9.15
     best_y = 8.75
 
-    integration_time = 12
+    integration_time = 5
     start_x = 9
     start_y = 8.55
     x_pixels = 12
