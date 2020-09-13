@@ -67,7 +67,7 @@ class PhotonScanner(object):
     best_x = 9.1
     best_y = 8.9
 
-    def __init__(self, integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y):
+    def __init__(self, integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y, run_name='_scan'):
         self.start_x = start_x or self.best_x - ((x_pixels-1)*pixel_size_x) / 2
         self.start_y = start_y or self.best_y - ((y_pixels-1)*pixel_size_y) / 2
 
@@ -77,6 +77,7 @@ class PhotonScanner(object):
         self.pixel_size_y = pixel_size_y
 
         self.integration_time = integration_time
+        self.run_name = run_name
 
         self.X = np.linspace(self.start_x, self.start_x+(self.x_pixels-1)*self.pixel_size_x, self.x_pixels)
         self.Y = np.linspace(self.start_y, self.start_y+(self.y_pixels-1)*self.pixel_size_y, self.y_pixels)
@@ -90,11 +91,6 @@ class PhotonScanner(object):
         self.timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
 
     def scan(self):
-        # Do this in another parallel script / ipython
-        # slm1 = RealSLMDevice(1)
-        # slm2 = RealSLMDevice(3)
-        # plt.pause(0.05)
-
         print('getting motors...')
         ms = ThorLabsMotors()
 
@@ -145,7 +141,8 @@ class PhotonScanner(object):
 
     def _save_result(self, final=False):
         BAK = '' if final else '.BAK'
-        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_scan_.npz{BAK}"
+        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_scan{self.run_name}.npz{BAK}"
+        print(f'saving result final={final}, path = {saveto_path}')
         self.result.saveto(saveto_path)
 
     def plot(self, mat):
@@ -174,31 +171,22 @@ class PhotonScanner(object):
         axes[1].invert_yaxis()
         fig.show()
 
-    def save_results(self, path):
-        f = open(path, 'wb')
-        np.savez(f, coincidences=self.coincidences, single1s=self.single1s, single2s=self.single2s, X=self.X, Y=self.Y)
-        f.close()
-
 
 if __name__ == '__main__':
     best_x = 9.15
     best_y = 8.75
 
-    integration_time = 10
-    start_x = 8.8
-    start_y = 8.4
-    x_pixels = 28
-    y_pixels = 28
+    integration_time = 12
+    start_x = 9
+    start_y = 8.55
+    x_pixels = 12
+    y_pixels = 19
     pixel_size_x = 0.025
     pixel_size_y = 0.025
 
-    scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y)
+    scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
+                            run_name='_blue_correction')
     single1s, single2s, coincidences = scanner.scan()
     scanner.plot_coincidence()
-    try:
-        scanner.save_results(f"C:\\temp\\{time.time()}_scan")
-    except Exception as e:
-        print("Exception!")
-        print(e)
     plt.show()
     input('are you done?')

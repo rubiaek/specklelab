@@ -445,7 +445,7 @@ if __name__ == '__main__':
         diffuser_macro_pixels = 40
         exposure_time = 1120
         # slm_macro_pixels = 45  # When only in slice
-        slm_macro_pixels = 60
+        slm_macro_pixels = 20
         sleep_period = 0.1
         # active_mask_slice = np.index_exp[470:770, 570:770]
         # active_mask_slice = np.index_exp[440:800, 540:800]
@@ -458,12 +458,12 @@ if __name__ == '__main__':
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
-                      active_mask_slice=active_mask_slice)
+                      active_mask_slice=active_mask_slice, run_name='real3_diffuser_whole20_fixer')
         g = o.optimize(method=Optimizer.PARTITIONING, iterations=1500)
 
-        # data = np.load(r'C:\Users\Owner\Desktop\ronen\results\2020-09-09\speckles\speckle_phase_grid.npz')
-        # phase_grid = data['speckle_phase_grid']
-        # o._init_diffuser(True, phase_grid)
+        data = np.load(r'C:\Users\Owner\Desktop\ronen\results\2020-09-09\speckles\speckle_phase_grid.npz')
+        phase_grid = data['speckle_phase_grid']
+        o._init_diffuser(True, phase_grid)
         for i in g:
             pass
     else:  # Simulation
