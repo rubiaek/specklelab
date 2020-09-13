@@ -7,6 +7,7 @@ import numpy as np
 class PhotonCounter(object):
     PKT_LEN = 41
     PKT_PER_SEC = 10
+    SEC_PER_PKT = 0.1
 
     W = np.zeros((8, 41))
     for j in range(0, 8):
@@ -19,9 +20,9 @@ class PhotonCounter(object):
 
         # buffer size should place for enough packets in single integration time
         self.buffer_size = int((self.PKT_PER_SEC * self.integration_time + 1) * self.PKT_LEN)
-        self.ser = self.open_serial(serial_port)
+        self.ser = self.open_serial()
 
-    def open_serial(self, serial_port):
+    def open_serial(self):
         ser = serial.Serial(baudrate=19200, timeout=2)
         ser.set_buffer_size(self.buffer_size)
         ser.setPort(self.serial_port)
@@ -52,13 +53,11 @@ class PhotonCounter(object):
         """
 
         self.ser.flush()
-        time.sleep(self.integration_time)
-        # This way we read the amount which is logical and only it, but if there isn't enough data we wait till timeout
-        # raw = self.ser.read(self.buffer_size)
+        raw = b''
+        while len(raw) < self.buffer_size:
+            raw += self.ser.read_all()
+            time.sleep(2.5 * self.SEC_PER_PKT)
 
-        # TODO: think more what is best
-        # This way we read all, don't wait to timeout, but amount might be smaller or bigger than needed
-        raw = self.ser.read_all()
         return self._parse(raw)
 
     @classmethod
