@@ -29,6 +29,36 @@ def get_phases_for_slm1(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, bea
     physical_xs = slm_device.active_borders.min_x + slm_device.x_pixel_indexes * slm_device.pixel_size_x
     physical_ys = slm_device.active_borders.min_y + slm_device.y_pixel_indexes * slm_device.pixel_size_y
     values: np.ndarray = func(physical_xs, physical_ys)
+
+    M = np.abs(values)
+    phi = np.angle(values)
+
+    add_grating(phi, physical_xs, physical_ys, d, grating_angle)
+
+    np.mod(phi, 2 * np.pi, out=phi)
+
+    # Normalize M
+    M /= M.max()
+
+    phases = calc_f_a(M) * phi
+    # phases = M * phi
+    # phases = phi
+
+    if center_on_1st_diffraction:
+        add_grating(phases, physical_xs, physical_ys, -d, grating_angle)
+        phases = np.mod(phases + np.pi, 2 * np.pi) - np.pi
+
+    if should_plot:
+        _plot_func_M_phi(M, phi, values)
+
+    return phases
+
+
+def get_phases_for_slm1_old(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, beam_center_x=0, beam_center_y=0,
+                            center_on_1st_diffraction=False) -> np.ndarray:
+    physical_xs = slm_device.active_borders.min_x + slm_device.x_pixel_indexes * slm_device.pixel_size_x
+    physical_ys = slm_device.active_borders.min_y + slm_device.y_pixel_indexes * slm_device.pixel_size_y
+    values: np.ndarray = func(physical_xs, physical_ys)
     values = values.astype('complex128')
 
     shift_using_fourier(values, slm_device, beam_center_x, beam_center_y, physical_xs, physical_ys)
@@ -56,7 +86,7 @@ def get_phases_for_slm1(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, bea
 
 
 def _plot_func_M_phi(M, phi, values):
-    fig, axes = plt.subplots(1, 3)
+    fig, axes = plt.subplots(3, 1)
     func_axes = axes[0]
     M_axes = axes[1]
     phi_axes = axes[2]
@@ -65,15 +95,15 @@ def _plot_func_M_phi(M, phi, values):
     assert isinstance(phi_axes, matplotlib.axes.Axes)
     assert isinstance(fig, matplotlib.figure.Figure)
     func_axes.set_title('function to encode')
-    im = func_axes.pcolormesh(np.abs(values))
+    im = func_axes.imshow(np.abs(values))
     fig.colorbar(im, ax=func_axes)
 
     M_axes.set_title('M')
-    im = M_axes.pcolormesh(M, vmin=0)
+    im = M_axes.imshow(M, vmin=0)
     fig.colorbar(im, ax=M_axes)
 
     phi_axes.set_title('phi')
-    im = phi_axes.pcolormesh(np.mod(phi, np.pi * 2), vmin=0, vmax=2 * np.pi)
+    im = phi_axes.imshow(np.mod(phi, np.pi * 2), vmin=0, vmax=2 * np.pi)
     fig.colorbar(im, ax=phi_axes)
 
 
