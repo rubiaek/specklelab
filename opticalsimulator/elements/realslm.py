@@ -2,6 +2,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 import cv2
 
+# active_mask_slice = np.index_exp[270:570, 520:720]
+
 configs = {
     1: {  # SLM no. 1 with 404nm
         'correction_path': r'F:\SLM-x13138-05\deformation_correction_pattern\CAL_LSH0801946_400nm.bmp',
@@ -66,6 +68,17 @@ class RealSLMDevice(object):
             self.slm = slmpy.SLMdisplay(monitor=self.config['monitor'])
 
         self.normal()
+
+    def save_phase(self, path):
+        f = open(path, 'wb')
+        np.savez(f, phase_grid=self.phase_grid)
+        f.close()
+
+    def load_phase(self, path, should_update=True):
+        phase_grid = np.load(path)['phase_grid']
+        if should_update:
+            self.update_phase(phase_grid)
+        return phase_grid
 
     def update_phase(self, phase):
         """" phase between 0-2*pi"""
