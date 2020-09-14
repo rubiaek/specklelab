@@ -13,11 +13,12 @@ class Camera(OpticalDevice):
 
 
 class BasicCamera(Camera):
-    def __init__(self, name, ax: matplotlib.axes.Axes, borders: Borders = None, slice_of_interest=None):
+    def __init__(self, name, ax: matplotlib.axes.Axes, borders: Borders = None, slice_of_interest=None, live_update=True):
         self.name = name
         self.ax = ax
         self.borders = borders
         self.slice_of_interest = slice_of_interest or np.index_exp[:, :]
+        self.live_update = live_update
         self.image = None
 
     def show(self, f: FieldGrid):
@@ -27,11 +28,18 @@ class BasicCamera(Camera):
         self.image = intensity
 
         self.ax.clear()
-        self.ax.pcolormesh(f.Xs[self.slice_of_interest], f.Ys[self.slice_of_interest],
-                           intensity[self.slice_of_interest], shading='nearest', vmin=0)
+
+        Xs, Ys = f.Xs[self.slice_of_interest], f.Ys[self.slice_of_interest]
+        xs = Xs[0, :]
+        ys = Ys[:, 0]
+
+        extent = (xs[0], xs[-1] + (xs[1] - xs[0]), ys[0], ys[-1] + (ys[1] - ys[0]))
+        self.ax.imshow(intensity[self.slice_of_interest], aspect='auto', extent=extent, origin='lower', vmin=0)
+
         self.ax.set_title(self.name)
-        self.ax.figure.show()
-        self.ax.figure.canvas.flush_events()
+        if self.live_update:
+            self.ax.figure.show()
+            self.ax.figure.canvas.flush_events()
 
     def _calc_intensity(self, f: FieldGrid):
         intensity = np.abs(f.Es) ** 2

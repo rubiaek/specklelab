@@ -1,11 +1,14 @@
 from opticalsimulator.elements import *
+from opticalsimulator.simulations.alon.oldslmdevice import MirrorSLMDevice
+from opticalsimulator.simulations.alon.slmsimulators import SLMSimulator
 
 
 def main():
     # light_propagation_test()
     # single_slit_test()
     # circular_slit_test()
-    imaging_test()
+    # imaging_test()
+    mirror_slm_test2()
 
 
 def single_slit_test():
@@ -86,6 +89,23 @@ def mirror_slm_test():
     fig, ax = plt.subplots()
     slm_device = MirrorSLMDevice(500, np.pi)
     SLMSimulator(slm_device, ax).simulate()
+
+    plt.show()
+
+
+def mirror_slm_test2():
+    fig, ax = plt.subplots()
+
+    omega = 500
+    wavelength = 1
+    f = 20
+    light_k = 2 * np.pi / wavelength
+    focal_distance = omega * f / light_k
+
+    print(focal_distance)
+
+    slm_device = MirrorSLMDevice(omega, np.pi)
+    SLMSimulator(slm_device, ax, f).simulate()
 
     plt.show()
 

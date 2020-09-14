@@ -35,8 +35,10 @@ plt.plot(X, Y, '*')
 plt.show(block=False) 
 """
 
-import opticalsimulator.external.slmpy as slmpy
-
+try:
+    import opticalsimulator.external.slmpy as slmpy
+except TypeError:
+    print("Can't use slmpy")
 
 class RealSLMDevice(object):
     def __init__(self, config_num=1, use_slmpy=False):
