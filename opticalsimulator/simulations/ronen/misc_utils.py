@@ -55,5 +55,16 @@ def my_mesh(X, Y, C, ax=None):
     return im
 
 
+def save_phase(path, phase_grid):
+    f = open(path, 'wb')
+    np.savez(f, phase_grid=phase_grid)
+    f.close()
+
+
+def load_phase(path):
+    phase_grid = np.load(path)['phase_grid']
+    return phase_grid
+
+
 if __name__ == '__main__':
     test_spiral()
