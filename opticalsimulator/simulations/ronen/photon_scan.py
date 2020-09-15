@@ -123,7 +123,7 @@ class PhotonScanner(object):
                         plt.close(1338)
                         fig, ax = plt.subplots(num=1338)
                         my_mesh(self.X, self.Y, self.coincidences, ax)
-                        ax.invert_yaxis()
+                        # ax.invert_yaxis()  # TODO: pretty sure not needed, because Vimba also does it
                         fig.show()
                         fig.savefig(f"C:\\temp\\{self.timestamp}coincidence.png")
                         plt.pause(0.03)
@@ -137,7 +137,7 @@ class PhotonScanner(object):
             self._save_result(final=True)
 
         except Exception as e:
-            print('Exception occured')
+            print('Exception occurred')
             print(e)
         ms.close()
         ph.close()
@@ -178,19 +178,19 @@ class PhotonScanner(object):
 
 
 if __name__ == '__main__':
-    best_x = 7.5
+    best_x = 6.3
     best_y = 8.825
 
-    integration_time = 10
-    start_x = 5.8
-    start_y = 8.2
-    x_pixels = 40
-    y_pixels = 40
+    integration_time = 5
+    start_x = 6.2
+    start_y = 8.75
+    x_pixels = 12
+    y_pixels = 11
     pixel_size_x = 0.025
     pixel_size_y = 0.025
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name='_no_correction_more_micrometer')
+                            run_name='_speckles3_4pixels')
     single1s, single2s, coincidences = scanner.scan()
     scanner.plot_coincidence()
     plt.show()
