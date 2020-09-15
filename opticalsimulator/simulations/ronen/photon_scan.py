@@ -181,11 +181,11 @@ if __name__ == '__main__':
     best_x = 6.3
     best_y = 8.825
 
-    integration_time = 5
-    start_x = 6.2
-    start_y = 8.75
-    x_pixels = 12
-    y_pixels = 11
+    integration_time = 2
+    start_x = 5.9
+    start_y = 8.6
+    x_pixels = 32  # 16
+    y_pixels = 30  # 15
     pixel_size_x = 0.025
     pixel_size_y = 0.025
 
