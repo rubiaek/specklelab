@@ -84,6 +84,7 @@ class RealSLMDevice(object):
 
     def update_phase(self, phase):
         """" phase between 0-2*pi"""
+        # TODO: if not correct size - do the cv2.resize...
         self.phase_grid = phase
         self.update()
 
