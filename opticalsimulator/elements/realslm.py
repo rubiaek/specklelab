@@ -160,3 +160,31 @@ class RealSLMDevice(object):
         final_mask[active_mask_slice] = phase_mask
         self.update_phase(final_mask)
 
+    def set_diffuser2(self, sigma):
+        """
+        Creates a smooth and realistic diffuser phase mask.
+        This method is more realistic then the macro-pixel method since macro-pixels approach has
+        non-physical discontinuities (jumps) in the phase mask.
+        This approach uses something similar to Gerchberg-Saxton algorithm.
+        It is base on a code Ohad Lib wrote.
+        """
+        N_x = self.pixels_x
+        N_y = self.pixels_y
+        # dx = slm_device.pixel_size_x
+        # dy = slm_device.pixel_size_y
+        dx = 12.5e-3
+        dy = 12.5e-3
+        # The spacing between neighboring cells in the frequency grid
+        # df_x = 1/(N_x*dx)
+        # df_y = 1/(N_y*dy)
+        f_x = np.fft.fftshift(np.fft.fftfreq(N_x, dx))
+        f_y = np.fft.fftshift(np.fft.fftfreq(N_y, dy))
+        f_Xs, f_Ys = np.meshgrid(f_x, f_y)
+
+        # Power spectrum (von Karman) (What?)
+        PSD = np.exp(-(f_Xs ** 2 + f_Ys ** 2) / (2 * sigma ** 2))
+        PSD[int(N_y / 2), int(N_x / 2)] = 0  # removing the zero freq term
+        # print(f_Xs[int(N_y / 2), int(N_x / 2)], f_Ys[int(N_y / 2), int(N_x / 2)])
+        rand_spectrum = (np.random.randn(N_y, N_x) + 1j * np.random.randn(N_y, N_x)) * np.sqrt(PSD)
+        ifft = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(rand_spectrum), norm='ortho'))
+        self.update_phase(np.angle(ifft))
