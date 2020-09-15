@@ -450,8 +450,8 @@ if __name__ == '__main__':
         # active_mask_slice = np.index_exp[470:770, 570:770]
         # active_mask_slice = np.index_exp[440:800, 540:800]
         active_mask_slice = None
-        a = 270
-        b = 290
+        a = 236
+        b = 228
 
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
                       output_of_interest=np.index_exp[a-D:a+2+D, b-D:b+2+D],
@@ -461,9 +461,9 @@ if __name__ == '__main__':
                       active_mask_slice=active_mask_slice, run_name='real3_diffuser_whole20_fixer')
         g = o.optimize(method=Optimizer.PARTITIONING, iterations=1500)
 
-        data = np.load(r'C:\Users\Owner\Desktop\ronen\results\2020-09-09\speckles\speckle_phase_grid.npz')
-        phase_grid = data['speckle_phase_grid']
-        o._init_diffuser(True, phase_grid)
+        # path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-09-14\speckles2\speckles_try3_4pixels.phase"
+        # phase_grid = np.load(path)['phase_grid']
+        # o._init_diffuser(True, phase_grid)
         for i in g:
             pass
     else:  # Simulation
