@@ -1,4 +1,5 @@
 from opticalsimulator.elements.general import Borders, OpticalDevice
+import numpy as np
 
 try:
     from vimba import Vimba
@@ -47,12 +48,25 @@ class VimbaCamera(OpticalDevice):
         im = frame.as_numpy_ndarray()[:, :, 0]
         return im
 
-    def show_image(self):
-        im = self.get_image()
+    def show_image(self, im=None):
+        if im is None:
+            im = self.get_image()
         fig, axes = plt.subplots()
         axes.imshow(im)
         fig.show()
         return fig, axes
+
+    def save_image(self, path):
+        im = self.get_image()
+        f = open(path, 'wb')
+        np.savez(f, image=im)
+        f.close()
+
+    def load_image(self, path, show=True):
+        im = np.load(path)['image']
+        if show:
+            self.show_image(im)
+        return im
 
     def get_exposure_time(self):
         return self._cam.ExposureTime.get()
