@@ -61,9 +61,9 @@ class FuncFit(object):
 
         return lines[0]
 
-    def plot_fit(self, ax, label=None) -> matplotlib.lines.Line2D:
+    def plot_fit(self, ax, label=None, x_points=200) -> matplotlib.lines.Line2D:
         x_lim = ax.get_xlim()
-        fit_xs = np.linspace(x_lim[0], x_lim[1], 400)
+        fit_xs = np.linspace(x_lim[0], x_lim[1], x_points)
 
         fit_ys = self.params.fit_func(fit_xs, *unumpy.nominal_values(self.fit_results))
         lines = ax.plot(fit_xs, fit_ys, '-', label=label)

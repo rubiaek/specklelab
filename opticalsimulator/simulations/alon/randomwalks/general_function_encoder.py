@@ -121,18 +121,20 @@ def get_phases_for_slm4(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, bea
     M = np.abs(fft_values)
     phi = np.angle(fft_values)
 
-    add_grating(phi, physical_xs, physical_ys, d, grating_angle)
-
     # Normalize M
     M /= M.max()
 
-    phases = M * phi
+    add_grating(phi, physical_xs, physical_ys, d, grating_angle)
+    np.mod(phi, 2 * np.pi, out=phi)
+
+    # phases = M * phi
+    phases = calc_f_a(M) * phi
     # phases /= phases.max() * 2 * np.pi
     # phases = np.mod(phases, 2 * np.pi)
 
     # Is this what they mean in phase depth???
-    eps = 1e-9
-    phases = np.mod(phases, 2 * np.pi * M + eps)
+    # eps = 1e-9
+    # phases = np.mod(phases, 2 * np.pi * M + eps)
 
     if center_on_1st_diffraction:
         add_grating(phases, physical_xs, physical_ys, -d, grating_angle)
@@ -203,3 +205,77 @@ def encode_function_on_slm(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, 
     phases = get_phases_for_slm1(slm_device, func, d, grating_angle, beam_center_x, beam_center_y,
                                  center_on_1st_diffraction)
     slm_device.update_phase(phases)
+
+
+class Encoder(object):
+    def __init__(self):
+        self.diffraction_grating_d = 0
+        self.diffraction_grating_angle = 0
+
+        self.general_grating_d = 0
+        self.general_grating_angle = 0
+
+        self.beam_center_x = 0
+        self.beam_center_y = 0
+
+        self.methods_dict = {0: self.calc_f_a_0,
+                             1: self.calc_f_a_1}
+
+        self.should_plot = False
+
+    def set_diffraction_grating(self, d, angle):
+        self.diffraction_grating_d = d
+        self.diffraction_grating_angle = angle
+
+    def set_general_grating(self, d, angle):
+        self.general_grating_d = d
+        self.general_grating_angle = angle
+
+    def set_beam_center(self, beam_center_x, beam_center_y):
+        self.beam_center_x = beam_center_x
+        self.beam_center_y = beam_center_y
+
+    def encode(self, slm_device: SLMMask, func, method):
+        slm_borders = slm_device.active_borders
+        physical_xs = slm_borders.min_x + slm_device.x_pixel_indexes * slm_device.pixel_size_x
+        physical_ys = slm_borders.min_y + slm_device.y_pixel_indexes * slm_device.pixel_size_y
+
+        physical_xs += slm_borders.center_x - self.beam_center_x
+        physical_ys += slm_borders.center_y - self.beam_center_y
+
+        values: np.ndarray = func(physical_xs, physical_ys)
+
+        M = np.abs(values)
+        phi = np.angle(values)
+
+        # Normalize M
+        M /= M.max()
+
+        add_grating(phi, physical_xs, physical_ys, self.diffraction_grating_d, self.diffraction_grating_angle)
+        phi = np.mod(phi + np.pi, 2 * np.pi, out=phi) - np.pi
+
+        slm_device.phase_grid = (self.methods_dict[method](M)) * phi
+
+        add_grating(slm_device.phase_grid, physical_xs, physical_ys, self.general_grating_d, self.general_grating_angle)
+        np.mod(slm_device.phase_grid, 2 * np.pi, out=slm_device.phase_grid)
+
+        if self.should_plot:
+            _plot_func_M_phi(M, phi, values)
+
+    def calc_f_a_0(self, a):
+        return a
+
+    def calc_f_a_1(self, a):
+        return calc_f_a(a)
+
+
+def test_f_a1():
+    fig, ax = plt.subplots()
+    xs = np.linspace(0, 1, 400)
+    ys = calc_f_a(xs)
+    ax.plot(xs, ys)
+    plt.show()
+
+
+if __name__ == '__main__':
+    test_f_a1()

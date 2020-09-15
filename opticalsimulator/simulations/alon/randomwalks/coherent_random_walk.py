@@ -257,7 +257,7 @@ def simulate_using_slm_config4():
     # z_propagation = 40
 
     # gaussian_sigma = 2  # Reasonable
-    gaussian_sigma = 100
+    gaussian_sigma = 5
     general_function_encoder.should_plot = True
     simulate_using_slm(world_borders, world_x_pixels, world_y_pixels, slm_borders, slm_x_pixels, slm_y_pixels, alpha,
                        sigma, d, f, camera_roi, z0_shift, z_propagation, gaussian_sigma=gaussian_sigma)

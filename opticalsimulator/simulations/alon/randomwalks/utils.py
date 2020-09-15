@@ -86,7 +86,7 @@ def analyse_z0_field(cropped_field: FieldGrid, all_field: FieldGrid, x_bounds, f
         fig, ax = plt.subplots()
         data_line = fit.plot_data(ax, 'intensity')
         data_line.set_marker('*')
-        fit.plot_fit(ax, 'fit to bessel')
+        fit.plot_fit(ax, 'fit to bessel', 800)
         ax.legend()
         ax.set_xlabel('x mm')
         ax.set_ylabel('normalized intensity')
