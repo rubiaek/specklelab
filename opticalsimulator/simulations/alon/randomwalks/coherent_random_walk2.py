@@ -105,6 +105,15 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
         return
 
     simulator.add_device(spatial_mask)
+
+    shape_center_x, shape_center_y = 3.64, 1.19
+    shape_width, shape_height = (11.5 - (-4.1)), (5.75 - (-2.9))
+    # cropper = FieldCropper(Borders(-4.1, -2.9, 11.5, 5.75))
+    cropper = FieldCropper(
+        Borders(shape_center_x - shape_width / 2, shape_center_y - shape_height / 2, shape_center_x + shape_width / 2,
+                shape_center_y + shape_height / 2))
+    simulator.add_device(cropper)
+
     simulator.add_device(focal_plane_camera)
 
     simulator.add_device(fourier_lens2)
@@ -182,18 +191,18 @@ def simulate():
     # max_expand = 0.2
 
     # Note: Interestingly, the phases in z=0 plane aren't flat, yet the behavior is similar to the expected
-    z0_shift = 0
+    z0_shift = 7.2
 
     # z_propagation = 25  # As in the article
-    z_propagation = 80
+    z_propagation = 280
 
     # gaussian_sigma = 5  # Reasonable
     gaussian_sigma = 500
 
-    # fit_bounds = ((10, -1), (100, 1))
+    fit_bounds = ((10, -1), (100, 1))
     # image_borders = Borders(-1, -1, 1, 1)
-    fit_bounds = None
-    image_borders = Borders(-1, -1, 1, 1)
+    # fit_bounds = None
+    image_borders = Borders(-2, -1, 2, 1)
 
     simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
                        slm_borders, slm_x_pixels, slm_y_pixels,

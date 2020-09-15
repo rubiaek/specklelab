@@ -61,13 +61,13 @@ def put_phases_on_slm_and_rotate():
     center_on_diffraction = True
     for angle in itertools.cycle(np.linspace(0, 2 * np.pi, 13)):
         bessel_func_on_angle = lambda xs, ys: scipy.special.jv(0, alpha * (
-                    xs * np.cos(angle) + ys * np.sin(angle))) * np.exp(
+                xs * np.cos(angle) + ys * np.sin(angle))) * np.exp(
             -(xs ** 2 + ys ** 2) / (2 * sigma ** 2))
 
         # phases = get_phases_for_slm(slm_device, x_bessel_func, d, angle, beam_center_x, beam_center_y,
         #                             center_on_diffraction)
 
-        phases = get_phases_for_slm(slm_device, bessel_func_on_angle, d, np.pi/4, beam_center_x, beam_center_y,
+        phases = get_phases_for_slm(slm_device, bessel_func_on_angle, d, np.pi / 4, beam_center_x, beam_center_y,
                                     center_on_diffraction)
 
         slm_device.update_phase(phases)
@@ -83,6 +83,7 @@ def put_phases_on_slm_and_rotate():
 
     fig, ax = plt.subplots()
     ax.imshow(slm_device.phase_grid, vmin=0, vmax=2 * np.pi)
+
 
 def put_phases_on_slm():
     slm1 = RealSLMDevice(config_num=1)
@@ -116,8 +117,8 @@ def put_phases_on_slm():
         -(xs ** 2 + ys ** 2) / (2 * sigma ** 2))
 
     center_on_diffraction = True
-    phases = get_phases_for_slm(slm_device, y_bessel_func, d, np.pi/4, beam_center_x, beam_center_y,
-                                    center_on_diffraction)
+    phases = get_phases_for_slm(slm_device, y_bessel_func, d, np.pi / 4, beam_center_x, beam_center_y,
+                                center_on_diffraction)
 
     slm_device.update_phase(phases)
 
