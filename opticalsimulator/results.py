@@ -125,3 +125,42 @@ class ScanResult(object):
         self.Y = data['Y']
 
         f.close()
+
+
+class RedOptimizerResult(object):
+    def __init__(self, blue_powers=None, red_powers=None):
+        self.blue_powers = blue_powers  # List of powers
+        self.red_powers = red_powers  # List of tuples (index, power)
+
+    def show(self):
+        x_blue = np.arange(1, len(self.blue_powers) + 1)
+        fig, ax = plt.subplots()
+        ax.set_title('optimization of red and blue')
+        ax.plot(x_blue, self.blue_powers, color='blue')
+        ax.set_xlabel('iterations')
+        ax.set_ylabel('blue power')
+        ax2 = ax.twinx()
+        ax2.plot(self.red_powers[:, 0], self.red_powers[:, 1], color='red', marker='*')
+        ax2.set_ylabel('red power')
+        fig.show()
+
+    def saveto(self, path):
+        f = open(path, 'wb')
+        np.savez(f,
+                 blue_powers=self.blue_powers,
+                 red_powers=self.red_powers)
+        f.close()
+
+    def loadfrom(self, path=None):
+        if path is None:
+            paths = glob.glob(f"{LOGS_DIR}\\*red_blue*.npz*")
+            for i, path in enumerate(paths):
+                print(f'{i}: {path}')
+            choice = int(input('which one?'))
+            path = paths[choice]
+
+        f = open(path, 'rb')
+        data = np.load(f, allow_pickle=True)
+        self.red_powers = data['red_powers']
+        self.blue_powers = data['blue_powers']
+        f.close()

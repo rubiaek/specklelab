@@ -1,7 +1,12 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import datetime
+
+from opticalsimulator.results import RedOptimizerResult
 from opticalsimulator.simulations.ronen.optimize import Optimizer
 from opticalsimulator.simulations.ronen.photon_scan import PhotonScanner
+
+LOGS_DIR = "C:\\temp"
 
 
 def get_optimizer():
@@ -50,6 +55,8 @@ def get_scanner():
 def main():
     o = get_optimizer()
     scanner = get_scanner()
+    res = RedOptimizerResult()
+    timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
 
     ans = None
     # while ans != 'yes':
@@ -76,16 +83,11 @@ def main():
             red_power = coincidences.sum()
             red_powers.append((i, red_power))
             print(f'Red power: {red_power}\n')
+            res.red_powers = np.array(red_powers)
+            res.blue_powers = np.array(blue_powers)
 
-    R = np.array(red_powers)
-
-    fig, ax = plt.subplots()
-    ax.plot(R[:, 0], R[:, 1], '*')
-    fig.show()
-
-    fig, ax = plt.subplots()
-    ax.plot(blue_powers, '*')
-    fig.show()
+            saveto_path = f"{LOGS_DIR}\\{timestamp}_red_blue.npz"
+            res.saveto(saveto_path)
 
     red_powers = np.array(red_powers)
     x_blue = np.arange(1, len(blue_powers) + 1)
