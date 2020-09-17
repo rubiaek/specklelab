@@ -1,6 +1,6 @@
 import numpy as np
 import matplotlib.pyplot as plt
-from opticalsimulator.simulations.ronen import Optimizer
+from opticalsimulator.simulations.ronen.optimize import Optimizer
 from opticalsimulator.simulations.ronen.photon_scan import PhotonScanner
 
 
@@ -10,15 +10,15 @@ def get_optimizer():
     # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
     # isn't over exposed
     diffuser_macro_pixels = 40
-    exposure_time = 4500
-    slm_macro_pixels = 20  # When only in slice
+    exposure_time = 500
+    slm_macro_pixels = 12  # When only in slice
     # slm_macro_pixels = 60
     sleep_period = 0.1
     # active_mask_slice = np.index_exp[470:770, 570:770]
     active_mask_slice = np.index_exp[440:800, 540:800]
     # active_mask_slice = None
-    a = 270
-    b = 290
+    a = 276
+    b = 292
 
     o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a + 2, b:b + 2],
                   output_of_interest=np.index_exp[a - D:a + 2 + D, b - D:b + 2 + D],
@@ -31,12 +31,13 @@ def get_optimizer():
 
 
 def get_scanner():
-    best_x = 9.15
-    best_y = 8.75
+    best_x = 6.3
+    best_y = 8.825
 
-    integration_time = 10
-    start_x = 9.100
-    start_y = 8.750
+    integration_time = 6
+
+    start_x = 6.275
+    start_y = 8.825
     x_pixels = 3
     y_pixels = 3
     pixel_size_x = 0.025
@@ -51,9 +52,13 @@ def main():
     scanner = get_scanner()
 
     ans = None
-    while ans != 'yes':
-        o._init_diffuser(should_save=True)
-        ans = input('Do you like the speckles? ')
+    # while ans != 'yes':
+    #     o._init_diffuser(should_save=True)
+    #     ans = input('Do you like the speckles? ')
+
+    path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-09-16\speckles6\diffuser4-3pix"
+    phase_grid = np.load(path)['phase_grid']
+    o._init_diffuser(True, phase_grid)
 
     optimize_g = o.optimize(method=Optimizer.PARTITIONING, iterations=5000)
 
@@ -81,7 +86,21 @@ def main():
     fig, ax = plt.subplots()
     ax.plot(blue_powers, '*')
     fig.show()
+
+    red_powers = np.array(red_powers)
+    x_blue = np.arange(1, len(blue_powers) + 1)
+    fig, ax = plt.subplots()
+    ax.set_title('optimization of red and blue')
+    ax.plot(x_blue, blue_powers, color='blue')
+    ax.set_xlabel('iterations')
+    ax.set_ylabel('blue power')
+    ax2 = ax.twinx()
+    ax2.plot(red_powers[:, 0], red_powers[:, 1], color='red', marker='*')
+    ax2.set_ylabel('red power')
+    fig.show()
     input('finish 1?')
+    plt.show()
+    fig.savefig(f"C:\\temp\\blue_red_optimization.png")
 
 
 if __name__ == '__main__':

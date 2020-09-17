@@ -52,7 +52,8 @@ class VimbaCamera(OpticalDevice):
         if im is None:
             im = self.get_image()
         fig, axes = plt.subplots()
-        axes.imshow(im)
+        im = axes.imshow(im)
+        fig.colorbar(im, ax=axes)
         fig.show()
         return fig, axes
 

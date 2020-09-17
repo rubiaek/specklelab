@@ -386,8 +386,8 @@ if __name__ == '__main__':
         # active_mask_slice = np.index_exp[470:770, 570:770]
         # active_mask_slice = np.index_exp[440:800, 540:800]
         active_mask_slice = None
-        a = 236
-        b = 228
+        a = 276
+        b = 292
 
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
                       output_of_interest=np.index_exp[a-D:a+2+D, b-D:b+2+D],

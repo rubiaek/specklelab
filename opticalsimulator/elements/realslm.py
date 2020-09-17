@@ -158,7 +158,7 @@ class RealSLMDevice(object):
         self.update_phase(phase)
 
     def set_diffuser(self, macro_pixels, active_mask_slice=None):
-        active_mask_slice = active_mask_slice or self.config['active_slice_mask']
+        active_mask_slice = active_mask_slice or self.config['active_mask_slice']
         orig_mask = 2 * np.pi * np.random.rand(macro_pixels, macro_pixels)
 
         active_x_pixels = active_mask_slice[1].stop - active_mask_slice[1].start

@@ -1,7 +1,7 @@
 import time
 import datetime
 
-from opticalsimulator.lab_games import ThorLabsMotors
+from opticalsimulator.lab_games.motor import ThorLabsMotors
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
 
 import numpy as np
@@ -126,13 +126,13 @@ if __name__ == '__main__':
     best_x = 6.3
     best_y = 8.825
 
-    integration_time = 15
+    integration_time = 10
     start_x = 5.9
     start_y = 8.6
-    x_pixels = 32  # 16
-    y_pixels = 30  # 15
-    pixel_size_x = 0.025
-    pixel_size_y = 0.025
+    x_pixels = 16  # 16
+    y_pixels = 15  # 15
+    pixel_size_x = 0.05
+    pixel_size_y = 0.05
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
                             run_name='_speckles3_4pixels')
