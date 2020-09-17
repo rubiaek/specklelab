@@ -69,7 +69,7 @@ class PhotonCounter(object):
     def _parse(cls, raw, option=2):
         # if less than 1 packet was captured - return zeros
         if len(raw) < 41:
-            data = np.zeros(8, 1)
+            data = np.zeros((8, 1))
             stds = data
             actual_exp_time = 1
             return data, stds, actual_exp_time
