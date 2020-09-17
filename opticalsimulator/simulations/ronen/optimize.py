@@ -1,78 +1,14 @@
-import cv2
 import time
-import glob
 import datetime
 import traceback
 from opticalsimulator.elements import *
+from opticalsimulator.results import OptimizerResult
 from opticalsimulator.simulations.ronen.misc_utils import spiral
 import matplotlib.pyplot as plt
 import numpy as np
+import cv2
 
 LOGS_DIR = 'C:\\temp'
-
-
-class OptimizerResult(object):
-    def __init__(self, diffuser_phase_grid=None, original_speckle_pattern=None, best_result=None,
-                 slm_phase_grid=None, powers=None):
-        self.diffuser_phase_grid = diffuser_phase_grid
-        self.original_speckle_pattern = original_speckle_pattern
-        self.best_result = best_result
-        self.slm_phase_grid = slm_phase_grid
-        self.powers = powers
-
-    def show(self, show_diffuser=False):
-        fig, axes = plt.subplots(2, 2)
-        fig.suptitle('Results Of Optimization')
-
-        axes[0, 0].pcolormesh(self.original_speckle_pattern, shading='nearest', vmin=0)
-        axes[0, 0].set_title('Original Speckle Pattern')
-
-        axes[0, 1].pcolormesh(self.best_result, shading='nearest', vmin=0)
-        axes[0, 1].set_title('Best Result')
-
-        axes[1, 0].imshow(self.slm_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
-        axes[1, 0].set_title('final phase grid on SLM')
-
-        axes[1, 1].plot(self.powers)
-        axes[1, 1].set_title("Power over Iterations")
-
-        fig.show()
-        fig.canvas.flush_events()
-
-        if show_diffuser:
-            fig, ax = plt.subplots()
-            ax.imshow(self.diffuser_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
-            ax.set_title('phase grid on diffuser')
-            fig.show()
-            fig.canvas.flush_events()
-
-    def saveto(self, path):
-        f = open(path, 'wb')
-        np.savez(f,
-                 diffuser_phase_grid=self.diffuser_phase_grid,
-                 original_speckle_pattern=self.original_speckle_pattern,
-                 best_result=self.best_result,
-                 slm_phase_grid=self.slm_phase_grid,
-                 powers=self.powers)
-        f.close()
-
-    def loadfrom(self, path=None):
-        if path is None:
-            paths = glob.glob(f"{LOGS_DIR}\\*.npz")
-            for i, path in enumerate(paths):
-                print(f'{i}: {path}')
-            choice = int(input('which one?'))
-            path = paths[choice]
-
-        f = open(path, 'rb')
-        data = np.load(f, allow_pickle=True)
-
-        self.diffuser_phase_grid = data['diffuser_phase_grid']
-        self.original_speckle_pattern = data['original_speckle_pattern']
-        self.best_result = data['best_result']
-        self.slm_phase_grid = data['slm_phase_grid']
-        self.powers = data['powers']
-        f.close()
 
 
 class Optimizer(object):
@@ -443,7 +379,7 @@ if __name__ == '__main__':
         # This way we have enough of a speckle effect, enough exposure to see them, and the nothing (including DC)
         # isn't over exposed
         diffuser_macro_pixels = 40
-        exposure_time = 1120
+        exposure_time = 700
         # slm_macro_pixels = 45  # When only in slice
         slm_macro_pixels = 20
         sleep_period = 0.1
@@ -461,9 +397,9 @@ if __name__ == '__main__':
                       active_mask_slice=active_mask_slice, run_name='real3_diffuser_whole20_fixer')
         g = o.optimize(method=Optimizer.PARTITIONING, iterations=1500)
 
-        # path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-09-14\speckles2\speckles_try3_4pixels.phase"
-        # phase_grid = np.load(path)['phase_grid']
-        # o._init_diffuser(True, phase_grid)
+        path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-09-15\speckles5\speckles5.phase"
+        phase_grid = np.load(path)['phase_grid']
+        o._init_diffuser(True, phase_grid)
         for i in g:
             pass
     else:  # Simulation

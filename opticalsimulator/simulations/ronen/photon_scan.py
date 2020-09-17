@@ -1,5 +1,4 @@
 import time
-import glob
 import datetime
 
 from opticalsimulator.lab_games import ThorLabsMotors
@@ -8,63 +7,9 @@ from opticalsimulator.lab_games.photon_counter import PhotonCounter
 import numpy as np
 import matplotlib.pyplot as plt
 
+from opticalsimulator.results import ScanResult
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 LOGS_DIR = "C:\\temp"
-
-
-class ScanResult(object):
-    def __init__(self, coincidences=None, single1s=None, single2s=None, X=None, Y=None):
-        self.coincidences = coincidences
-        self.single1s = single1s
-        self.single2s = single2s
-        self.X = X
-        self.Y = Y
-
-    def show(self, show_singles=False):
-        fig, ax = plt.subplots()
-        ax.set_title('Coincidences')
-        my_mesh(self.X, self.Y, self.coincidences, ax)
-        ax.invert_yaxis()
-        fig.show()
-
-        if show_singles:
-            fig, axes = plt.subplots(1, 2)
-            my_mesh(self.X, self.Y, self.single1s, axes[0])
-            my_mesh(self.X, self.Y, self.single1s, axes[1])
-            axes[0].invert_yaxis()
-            axes[1].invert_yaxis()
-            axes[0].set_title('Single counts 1')
-            axes[1].set_title('Single counts 2')
-            fig.show()
-
-    def saveto(self, path):
-        f = open(path, 'wb')
-        np.savez(f,
-                 coincidences=self.coincidences,
-                 single1s=self.single1s,
-                 single2s=self.single2s,
-                 X=self.X,
-                 Y=self.Y)
-        f.close()
-
-    def loadfrom(self, path=None, BAK=True):
-        if path is None:
-            BAK = '' if not BAK else '.BAK'
-            paths = glob.glob(f"{LOGS_DIR}\\*scan*.npz*")
-            for i, path in enumerate(paths):
-                print(f'{i}: {path}')
-            choice = int(input('which one?'))
-            path = paths[choice]
-
-        f = open(path, 'rb')
-        data = np.load(f, allow_pickle=True)
-        self.coincidences = data['coincidences']
-        self.single1s = data['single1s']
-        self.single2s = data['single2s']
-        self.X = data['X']
-        self.Y = data['Y']
-
-        f.close()
 
 
 class PhotonScanner(object):
@@ -123,7 +68,7 @@ class PhotonScanner(object):
                         plt.close(1338)
                         fig, ax = plt.subplots(num=1338)
                         my_mesh(self.X, self.Y, self.coincidences, ax)
-                        # ax.invert_yaxis()  # TODO: pretty sure not needed, because Vimba also does it
+                        ax.invert_yaxis()
                         fig.show()
                         fig.savefig(f"C:\\temp\\{self.timestamp}coincidence.png")
                         plt.pause(0.03)
@@ -181,7 +126,7 @@ if __name__ == '__main__':
     best_x = 6.3
     best_y = 8.825
 
-    integration_time = 2
+    integration_time = 15
     start_x = 5.9
     start_y = 8.6
     x_pixels = 32  # 16
