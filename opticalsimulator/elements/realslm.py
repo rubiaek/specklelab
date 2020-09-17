@@ -40,6 +40,7 @@ try:
 except TypeError:
     print("Can't use slmpy")
 
+
 class RealSLMDevice(object):
     def __init__(self, config_num=1, use_slmpy=False):
         # I thought using slmpy would be faster than matplotlib method - but i guess not...
@@ -84,7 +85,11 @@ class RealSLMDevice(object):
 
     def update_phase(self, phase):
         """" phase between 0-2*pi"""
-        # TODO: if not correct size - do the cv2.resize...
+        if phase.shape != self.correction.shape:
+            print(f"Tried to update phase on SLM with wrong shape of {phase.shape}. "
+                  f"Reshaping to {self.correction.shape}")
+            phase = cv2.resize(phase, (self.correction.shape[1], self.correction.shape[0]),
+                               interpolation=cv2.INTER_AREA)
         self.phase_grid = phase
         self.update()
 
