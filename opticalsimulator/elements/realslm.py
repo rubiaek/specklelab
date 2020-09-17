@@ -9,17 +9,22 @@ configs = {
         'correction_path': r'F:\SLM-x13138-05\deformation_correction_pattern\CAL_LSH0801946_400nm.bmp',
         'alpha': 215,  # for 404nm, taken from the data sheet
         'geometry': '1272x1024+1913+-30',
-        'monitor': 0},
+        'monitor': 0,  # If using slmpy
+        'active_mask_slice': np.index_exp[470:770, 570:770]
+    },
     2: {  # SLM no. 2 with 404nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_400nm.bmp',
         'alpha': 95,  # for 404nm, taken from the data sheet
         'geometry': '1272x1024+3193+-30',
-        'monitor': 2},
+        'monitor': 2,  # If using slmpy
+        'active_mask_slice': np.index_exp[270:570, 520:720]
+    },
     3: {  # SLM no. 2 with 808nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_700nm.bmp',
         'alpha': 270,  # for 808nm, extrapulated from the data sheet.
         'geometry': '1272x1024+3193+-30',
-        'monitor': 2
+        'monitor': 2,  # If using slmpy
+        'active_mask_slice': np.index_exp[270:570, 520:720]
     }
 }
 
@@ -152,9 +157,8 @@ class RealSLMDevice(object):
         phase[min_y:max_y, min_x:max_x] = 0
         self.update_phase(phase)
 
-    def set_diffuser(self, macro_pixels, active_mask_slice):
-        # active_mask_slice = np.index_exp[440:800, 540:800]  # SLM1
-        # active_mask_slice = np.index_exp[270:570, 520:720]  # SLM2
+    def set_diffuser(self, macro_pixels, active_mask_slice=None):
+        active_mask_slice = active_mask_slice or self.config['active_slice_mask']
         orig_mask = 2 * np.pi * np.random.rand(macro_pixels, macro_pixels)
 
         active_x_pixels = active_mask_slice[1].stop - active_mask_slice[1].start
