@@ -71,7 +71,7 @@ class PhotonScanner(object):
                         ax.invert_yaxis()
                         fig.show()
                         fig.savefig(f"C:\\temp\\{self.timestamp}coincidence.png")
-                        plt.pause(0.03)
+                    plt.pause(0.03)  # Have plot interact a bit on evert move
 
                 ms.move_y_relative(self.pixel_size_y)
                 ms.move_x_absolute(self.start_x)

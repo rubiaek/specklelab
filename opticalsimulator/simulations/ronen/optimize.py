@@ -260,7 +260,7 @@ class Optimizer(object):
 
             self.show_phase_mask(cur_phase, self.phase_map_ax, 'Current phase mask')
             self.result.best_result = powers
-            self.result.slm_phase_grid = cur_phase
+            self.result.slm_phase_grid = phase_mask
 
         if is_best:
             mx = powers[self.output_of_interest].max()
