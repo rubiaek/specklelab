@@ -6,7 +6,7 @@ import scipy.special
 from matplotlib import pyplot as plt
 
 from opticalsimulator import RealSLMDevice, Borders
-from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import get_phases_for_slm
+from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import get_phases_for_slm4
 
 
 def put_phases_on_slm_and_rotate():
@@ -67,7 +67,7 @@ def put_phases_on_slm_and_rotate():
         # phases = get_phases_for_slm(slm_device, x_bessel_func, d, angle, beam_center_x, beam_center_y,
         #                             center_on_diffraction)
 
-        phases = get_phases_for_slm(slm_device, bessel_func_on_angle, d, np.pi / 4, beam_center_x, beam_center_y,
+        phases = get_phases_for_slm4(slm_device, bessel_func_on_angle, d, np.pi / 4, beam_center_x, beam_center_y,
                                     center_on_diffraction)
 
         slm_device.update_phase(phases)
@@ -98,9 +98,11 @@ def put_phases_on_slm():
     slm_device.active_borders = Borders(-slm_width / 2, -slm_height / 2, slm_width / 2, slm_height / 2)
     print(slm_device.active_borders)
 
-    alpha = 50
+    # alpha = 50
+    alpha = 20
     sigma = 0.3
-    d = 100e-3
+    # sigma = 0.6
+    d = 130e-3
 
     beam_center_x = (520 + 720) / 2
     beam_center_y = (270 + 570) / 2
@@ -116,8 +118,8 @@ def put_phases_on_slm():
     y_bessel_func = lambda xs, ys: scipy.special.jv(0, alpha * ys) * np.exp(
         -(xs ** 2 + ys ** 2) / (2 * sigma ** 2))
 
-    center_on_diffraction = True
-    phases = get_phases_for_slm(slm_device, y_bessel_func, d, np.pi / 4, beam_center_x, beam_center_y,
+    center_on_diffraction = False
+    phases = get_phases_for_slm4(slm_device, y_bessel_func, d, np.pi *3/ 4, beam_center_x, beam_center_y,
                                 center_on_diffraction)
 
     slm_device.update_phase(phases)
