@@ -114,7 +114,8 @@ def analyse_z0_field(cropped_field: FieldGrid, all_field: FieldGrid, x_bounds, f
     ax.hist(phases.flatten(), bins=np.linspace(0, 2 * np.pi, 30))
     """
 
-    fig, ax = plt.subplots()
+    fig, axes = plt.subplots(1, 2)
+    ax = axes[0]
     assert isinstance(ax, matplotlib.axes.Axes)
     phases = phases[row_intensity > 0.02]
     xs = field.Xs[y_row, row_intensity > 0.02]
@@ -124,10 +125,11 @@ def analyse_z0_field(cropped_field: FieldGrid, all_field: FieldGrid, x_bounds, f
     ax.set_xlabel('x [mm]')
     ax.set_ylabel('phase [rad]')
 
-    fig, ax = plt.subplots()
+    ax = axes[1]
     assert isinstance(ax, matplotlib.axes.Axes)
     phases = np.mod(phases, np.pi)
     ax.plot(xs, phases, '.')
-    ax.set_ylim(0, np.pi)
+    # ax.set_ylim(0, np.pi)
+    ax.set_ylim(0, 2*np.pi)
     ax.set_xlabel('x [mm]')
     ax.set_ylabel('phase mod pi [rad]')
