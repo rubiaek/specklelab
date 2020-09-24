@@ -28,7 +28,7 @@ should_analyse_z0_field = True
 should_plot_input = False
 should_propagate = True
 should_plot_slm = False
-should_debug_focal_plane = False
+debug_focal_plane = False
 
 
 def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
@@ -67,7 +67,8 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
         slm_axes.set_title('slm mask')
         np.mod(slm_device.phase_grid + 0.1, 2 * np.pi, out=slm_device.phase_grid)
         slm_device.phase_grid[0, 0] = 100  # For checking where is the corner
-        slm_axes.imshow(slm_device.phase_grid, vmin=0, vmax=2 * np.pi)
+        im = slm_axes.imshow(slm_device.phase_grid, vmin=0, vmax=2 * np.pi)
+        fig.colorbar(im, ax=slm_axes)
 
     fourier_lens1 = FourierLens(f)
     focal_plane_camera = BasicCamera('focal plane', focal_plane_ax, live_update=False)
@@ -90,7 +91,7 @@ def simulate_using_slm(world_borders, world_x_pixels, world_y_pixels,
     simulator.add_device(slm_device)
     simulator.add_device(fourier_lens1)
 
-    if should_debug_focal_plane:
+    if debug_focal_plane:
         # For debugging
         # cropped_field = Borders(-0.05, -1, 1, 20)
         # cropped_field = Borders(0.2, 0.1, 20, 10)
@@ -149,7 +150,7 @@ def simulate():
     slm_borders = Borders(-slm_width / 2, -slm_height / 2, slm_width / 2, slm_height / 2)
     slm_x_pixels, slm_y_pixels = 1920, 1080
 
-    global should_analyse_z0_field, should_propagate, should_plot_slm, should_debug_focal_plane
+    global should_analyse_z0_field, should_propagate, should_plot_slm, debug_focal_plane
     should_analyse_z0_field = True
     should_propagate = True
     should_plot_slm = True

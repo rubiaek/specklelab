@@ -12,6 +12,7 @@ V. Arrizón, U. Ruiz, R. Carrada, and L. González,
  J. Opt. Soc. Am. A  24, 3500-3507 (2007).
  https://doi.org/10.1364/JOSAA.24.003500
 """
+import scipy.special
 import matplotlib.axes
 import matplotlib.figure
 import numpy as np
@@ -40,7 +41,7 @@ def get_phases_for_slm1(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, bea
     # Normalize M
     M /= M.max()
 
-    phases = calc_f_a(M) * phi
+    phases = calc_f_a1(M) * phi
     # phases = M * phi
     # phases = phi
 
@@ -73,7 +74,7 @@ def get_phases_for_slm1_old(slm_device: SLMMask, func, d=0.0, grating_angle=0.0,
     # Normalize M
     M /= M.max()
 
-    phases = calc_f_a(M) * phi
+    phases = calc_f_a1(M) * phi
 
     if center_on_1st_diffraction:
         add_grating(phases, physical_xs, physical_ys, -d, grating_angle)
@@ -107,6 +108,13 @@ def _plot_func_M_phi(M, phi, values):
     fig.colorbar(im, ax=phi_axes)
 
 
+def _plot_phase_mask(phase_mask):
+    fig, slm_axes = plt.subplots()
+    slm_axes.set_title('slm mask')
+    im = slm_axes.imshow(phase_mask, cmap='gray', vmin=0, vmax=2 * np.pi)
+    fig.colorbar(im, ax=slm_axes)
+
+
 def get_phases_for_slm4(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, beam_center_x=0, beam_center_y=0,
                         center_on_1st_diffraction=False) -> np.ndarray:
     physical_xs = slm_device.active_borders.min_x + slm_device.x_pixel_indexes * slm_device.pixel_size_x
@@ -128,7 +136,7 @@ def get_phases_for_slm4(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, bea
     np.mod(phi, 2 * np.pi, out=phi)
 
     # phases = M * phi
-    phases = calc_f_a(M) * phi
+    phases = calc_f_a1(M) * phi
     # phases /= phases.max() * 2 * np.pi
     # phases = np.mod(phases, 2 * np.pi)
 
@@ -171,7 +179,7 @@ def shift_using_fourier(values, slm_device, beam_center_x, beam_center_y, xs, ys
 interpolated_inv_sinc = None
 
 
-def calc_f_a(a):
+def calc_f_a1(a):
     global interpolated_inv_sinc
     if interpolated_inv_sinc is None:
         interpolated_inv_sinc = _create_interpolated_inv_sinc()
@@ -200,6 +208,33 @@ def _sinc(x):
     return np.sin(np.pi * x) / (np.pi * x)
 
 
+interpolated_inv_J1 = None
+A = 0.5819  # Based on the "Pixelated phase computer holograms..." paper
+
+
+def calc_f_a3(a):
+    global interpolated_inv_J1
+    if interpolated_inv_J1 is None:
+        interpolated_inv_J1 = _interpolated_inv_J1()
+    return interpolated_inv_J1(a)
+
+
+def _interpolated_inv_J1():
+    xs = np.linspace(0, 1, 300)
+    ys = np.zeros(len(xs))
+    for i, x in enumerate(xs[:-1]):
+        def eq(f_a):
+            # See Eq. 18
+            LHS = scipy.special.jv(1, f_a)
+            RHS = A * x
+            return LHS - RHS
+
+        ys[i] = fsolve(eq, x)
+    ys[-1] = 1.841
+
+    return interp1d(xs, ys, kind='cubic')
+
+
 def encode_function_on_slm(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, beam_center_x=0, beam_center_y=0,
                            center_on_1st_diffraction=False):
     phases = get_phases_for_slm1(slm_device, func, d, grating_angle, beam_center_x, beam_center_y,
@@ -218,10 +253,14 @@ class Encoder(object):
         self.beam_center_x = 0
         self.beam_center_y = 0
 
-        self.methods_dict = {0: self.calc_f_a_0,
-                             1: self.calc_f_a_1}
+        self.global_phase = 0
 
-        self.should_plot = False
+        self._methods_dict = {0: self.psi0,
+                              1: self.psi1,
+                              3: self.psi3}
+
+        self.should_plot_debug = False
+        self.should_plot_phase_mask = False
 
     def set_diffraction_grating(self, d, angle):
         self.diffraction_grating_d = d
@@ -254,28 +293,35 @@ class Encoder(object):
         add_grating(phi, physical_xs, physical_ys, self.diffraction_grating_d, self.diffraction_grating_angle)
         phi = np.mod(phi + np.pi, 2 * np.pi, out=phi) - np.pi
 
-        slm_device.phase_grid = (self.methods_dict[method](M)) * phi
+        slm_device.phase_grid = self._methods_dict[method](phi, M)
 
         add_grating(slm_device.phase_grid, physical_xs, physical_ys, self.general_grating_d, self.general_grating_angle)
+        slm_device.phase_grid += self.global_phase
         np.mod(slm_device.phase_grid, 2 * np.pi, out=slm_device.phase_grid)
 
-        if self.should_plot:
+        if self.should_plot_debug:
             _plot_func_M_phi(M, phi, values)
 
-    def calc_f_a_0(self, a):
-        return a
+        if self.should_plot_phase_mask:
+            _plot_phase_mask(slm_device.phase_grid)
 
-    def calc_f_a_1(self, a):
-        return calc_f_a(a)
+    def psi0(self, phi, a):
+        return a * phi
+
+    def psi1(self, phi, a):
+        return calc_f_a1(a) * phi
+
+    def psi3(self, phi, a):
+        return calc_f_a3(a) * np.sin(phi)
 
 
-def test_f_a1():
+def test_f_a3():
     fig, ax = plt.subplots()
     xs = np.linspace(0, 1, 400)
-    ys = calc_f_a(xs)
+    ys = calc_f_a3(xs)
     ax.plot(xs, ys)
     plt.show()
 
 
 if __name__ == '__main__':
-    test_f_a1()
+    test_f_a3()
