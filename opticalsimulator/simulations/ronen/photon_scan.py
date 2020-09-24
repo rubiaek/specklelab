@@ -123,16 +123,16 @@ class PhotonScanner(object):
 
 
 if __name__ == '__main__':
-    best_x = 6.3
-    best_y = 8.825
+    best_x = 9.2
+    best_y = 8.7
 
-    integration_time = 10
-    start_x = 5.9
-    start_y = 8.6
-    x_pixels = 16  # 16
-    y_pixels = 15  # 15
-    pixel_size_x = 0.05
-    pixel_size_y = 0.05
+    integration_time = 5
+    start_x = 8.76
+    start_y = 8.2
+    x_pixels = 10  # 16
+    y_pixels = 10  # 15
+    pixel_size_x = 0.1
+    pixel_size_y = 0.1
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
                             run_name='_speckles3_4pixels')
