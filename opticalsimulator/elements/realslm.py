@@ -2,7 +2,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import cv2
 
-# active_mask_slice = np.index_exp[270:570, 520:720]
 
 configs = {
     1: {  # SLM no. 1 with 404nm
@@ -10,21 +9,21 @@ configs = {
         'alpha': 215,  # for 404nm, taken from the data sheet
         'geometry': '1272x1024+1913+-30',
         'monitor': 0,  # If using slmpy
-        'active_mask_slice': np.index_exp[470:770, 570:770]
+        'active_mask_slice': np.index_exp[220:520, 630:790]
     },
     2: {  # SLM no. 2 with 404nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_400nm.bmp',
         'alpha': 95,  # for 404nm, taken from the data sheet
         'geometry': '1272x1024+3193+-30',
         'monitor': 2,  # If using slmpy
-        'active_mask_slice': np.index_exp[270:570, 520:720]
+        'active_mask_slice': np.index_exp[300:600, 310:470]
     },
     3: {  # SLM no. 2 with 808nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_700nm.bmp',
         'alpha': 270,  # for 808nm, extrapulated from the data sheet.
         'geometry': '1272x1024+3193+-30',
         'monitor': 2,  # If using slmpy
-        'active_mask_slice': np.index_exp[270:570, 520:720]
+        'active_mask_slice': np.index_exp[300:600, 310:470]
     }
 }
 
@@ -87,6 +86,17 @@ class RealSLMDevice(object):
         if should_update:
             self.update_phase(phase_grid)
         return phase_grid
+
+    def update_phase_in_active(self, phase, active_mask_slice=None):
+        active_mask_slice = active_mask_slice or self.config['active_mask_slice']
+
+        active_x_pixels = active_mask_slice[1].stop - active_mask_slice[1].start
+        active_y_pixels = active_mask_slice[0].stop - active_mask_slice[0].start
+
+        phase_mask = cv2.resize(phase, (active_x_pixels, active_y_pixels), interpolation=cv2.INTER_AREA)
+        final_mask = np.zeros(self.correction.shape)
+        final_mask[active_mask_slice] = phase_mask
+        self.update_phase(final_mask)
 
     def update_phase(self, phase):
         """" phase between 0-2*pi"""

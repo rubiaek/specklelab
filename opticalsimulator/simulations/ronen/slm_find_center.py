@@ -6,16 +6,16 @@ import time
 
 
 # Results:     ( x ,  y )
-# SLM1 Center: (675, 612) +-10
-# SLM2 Center: (598, 418) +-5
+# SLM1 Center: (706, 373) +-5
+# SLM2 Center: (395, 445) +-8
 
 # SLM1 beam:
-# rows 470 <--> 770
-# cols 570 <--> 770
+# rows 220 <--> 520
+# cols 630 <--> 790
 
 # SLM2 beam:
-# rows 270 <--> 570
-# cols 520 <--> 720
+# rows 300 <--> 600
+# cols 310 <--> 470
 
 
 def get_center_of_mass(image):
@@ -32,8 +32,8 @@ def find_center_x(slm, cam, x_range=None):
     fig, ax = plt.subplots()
     ax.set_title('Find Center X')
     if not x_range:
-        # x_range = np.linspace(670, 680, 11)  # SLM1
-        x_range = np.linspace(590, 600, 11)   # SLM2
+        # x_range = np.linspace(705, 715, 11)  # SLM1
+        x_range = np.linspace(390, 400, 11)   # SLM2
 
     for x in x_range:
         print(f'x:{x}')
@@ -45,7 +45,7 @@ def find_center_x(slm, cam, x_range=None):
         row_c, col_c = get_center_of_mass(im)
         row_c = int(row_c)
         col_c = int(col_c)
-        width = 8
+        width = 12
         row_slice = im[row_c, col_c-width:col_c+width]
         ax.plot(row_slice, label=x)
         fig.show()
@@ -57,8 +57,8 @@ def find_center_y(slm, cam, y_range=None):
     ax.set_title('Find Center Y')
 
     if not y_range:
-        y_range = np.linspace(604, 614, 11)  # SLM1
-        # y_range = np.linspace(410, 422, 7)  # SLM2
+        # y_range = np.linspace(368, 378, 11)  # SLM1
+        y_range = np.linspace(440, 450, 11)  # SLM2
 
     for y in y_range:
         print(f'y:{y}')
@@ -70,7 +70,7 @@ def find_center_y(slm, cam, y_range=None):
         row_c, col_c = get_center_of_mass(im)
         row_c = int(row_c)
         col_c = int(col_c)
-        width = 20
+        width = 12
         col_slice = im[row_c-width:row_c+width, col_c]
         ax.plot(col_slice, label=y)
         fig.show()
@@ -91,7 +91,7 @@ def centers():
     cam = VimbaCamera(1, exposure_time=150)  # micro-s
 
     # find_center_x(slm1, cam)
-    find_center_x(slm2, cam)
+    find_center_y(slm2, cam)
 
 
 def show_real_area_slm1():
@@ -104,10 +104,12 @@ def show_real_area_slm1():
     while True:
         time.sleep(1)
         phase = get_mirror_phase(m, angle, slm1.correction.shape[1], slm1.correction.shape[0])
-        phase[0:470, :] = 0
-        phase[770:, :] = 0
-        phase[:, 0:570] = 0
-        phase[:, 770:] = 0
+
+        phase[0:220, :] = 0
+        phase[520:, :] = 0
+        phase[:, 0:630] = 0
+        phase[:, 790:] = 0
+
         slm1.update_phase(phase)
 
         time.sleep(1)
@@ -128,10 +130,12 @@ def show_real_area_slm2():
     while True:
         time.sleep(1)
         phase = get_mirror_phase(m, angle, slm1.correction.shape[1], slm1.correction.shape[0])
-        phase[0:270, :] = 0
-        phase[570:, :] = 0
-        phase[:, 0:520] = 0
-        phase[:, 720:] = 0
+
+        phase[0:300, :] = 0
+        phase[600:, :] = 0
+        phase[:, 0:310] = 0
+        phase[:, 470:] = 0
+
         slm2.update_phase(phase)
 
         time.sleep(1)
