@@ -415,9 +415,9 @@ def test_encoding_method1():
 
 
 def main():
-    basic_propagation()
+    # basic_propagation()
     # simulate_using_slm_config3()
-    # simulate_using_slm_config4()
+    simulate_using_slm_config4()
     # simulate_using_slm_config5()
     # simulate_using_slm_test_shift()
     # test_encoder_shift()

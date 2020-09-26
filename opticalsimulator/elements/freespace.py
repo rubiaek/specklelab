@@ -95,5 +95,6 @@ class ZScanner(OpticalDevice):
             light_propagator = AngularMomentumPropagator(dz)
             light_propagator.prop_through(field)
             picture[i, :] = field.Es[y_row, :]
-        xs = field.Xs[0, :]
-        self.ax.pcolormesh(xs, self.zs, abs(picture) ** 2, shading='nearest')
+        field_extent = field.get_extent()
+        extent = (field_extent[0], field_extent[1], 0, self.zs[-1])
+        self.ax.imshow(abs(picture) ** 2, origin='lower', extent=extent, aspect='auto')

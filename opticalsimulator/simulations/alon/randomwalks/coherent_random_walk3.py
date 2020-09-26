@@ -39,7 +39,7 @@ def simulate_using_slm(simulator, slm_device,
     def x_bessel_func(xs, ys):
         return scipy.special.jv(0, alpha * xs) * np.exp(-(xs ** 2 + ys ** 2) / (2 * sigma ** 2))
 
-    encoder.encode(slm_device, x_bessel_func, encoding_method)
+    encoder.encode_func(slm_device, x_bessel_func, encoding_method)
 
     fourier_lens1 = FourierLens(f)
     focal_plane_camera = BasicCamera('focal plane', focal_plane_ax, live_update=False)
@@ -216,8 +216,9 @@ def test_beam_center():
     encoder.set_beam_center(6, -4)
 
     encoder.should_plot_debug = True
+    encoder.should_plot_phase_mask = True
 
-    encoder.encode(slm_device, lambda xs, ys: 1 / (1 + xs ** 2 + ys ** 2), 1)
+    encoder.encode_func(slm_device, lambda xs, ys: 1 / (1 + xs ** 2 + ys ** 2), 1)
 
 
 def main():

@@ -62,7 +62,7 @@ def get_phases_for_slm1_old(slm_device: SLMMask, func, d=0.0, grating_angle=0.0,
     values: np.ndarray = func(physical_xs, physical_ys)
     values = values.astype('complex128')
 
-    shift_using_fourier(values, slm_device, beam_center_x, beam_center_y, physical_xs, physical_ys)
+    shift_using_fourier(values, slm_device, -beam_center_x, -beam_center_y, physical_xs, physical_ys)
 
     fft_values = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(values)))
 
@@ -173,7 +173,7 @@ def shift_using_fourier(values, slm_device, beam_center_x, beam_center_y, xs, ys
     shift_x = (beam_center_x - slm_center_x) / slm_device.pixel_size_x * freq_unit_x
     shift_y = (beam_center_y - slm_center_y) / slm_device.pixel_size_x * freq_unit_y
     print(f'shift: {shift_x}, {shift_y}')
-    values *= np.exp(1j * 2 * np.pi * (shift_x * xs + shift_y * ys))
+    values *= np.exp(-1j * 2 * np.pi * (shift_x * xs + shift_y * ys))
 
 
 interpolated_inv_sinc = None
@@ -237,7 +237,7 @@ def _interpolated_inv_J1():
 
 def encode_function_on_slm(slm_device: SLMMask, func, d=0.0, grating_angle=0.0, beam_center_x=0, beam_center_y=0,
                            center_on_1st_diffraction=False):
-    phases = get_phases_for_slm1(slm_device, func, d, grating_angle, beam_center_x, beam_center_y,
+    phases = get_phases_for_slm4(slm_device, func, d, grating_angle, beam_center_x, beam_center_y,
                                  center_on_1st_diffraction)
     slm_device.update_phase(phases)
 
@@ -274,7 +274,7 @@ class Encoder(object):
         self.beam_center_x = beam_center_x
         self.beam_center_y = beam_center_y
 
-    def encode(self, slm_device: SLMMask, func, method):
+    def encode_func(self, slm_device: SLMMask, func, method):
         slm_borders = slm_device.active_borders
         physical_xs = slm_borders.min_x + slm_device.x_pixel_indexes * slm_device.pixel_size_x
         physical_ys = slm_borders.min_y + slm_device.y_pixel_indexes * slm_device.pixel_size_y
@@ -284,17 +284,60 @@ class Encoder(object):
 
         values: np.ndarray = func(physical_xs, physical_ys)
 
+        self.encode_values(slm_device, physical_xs, physical_ys, values, method)
+
+    def encode_fourier(self, slm_device: SLMMask, func, method, f, wavelength):
+        slm_borders = slm_device.active_borders
+        physical_xs = slm_borders.min_x + slm_device.x_pixel_indexes * slm_device.pixel_size_x
+        physical_ys = slm_borders.min_y + slm_device.y_pixel_indexes * slm_device.pixel_size_y
+
+        light_k = 2 * np.pi / wavelength
+
+        freq_x = np.fft.fftfreq(slm_device.phase_grid.shape[1], d=slm_device.pixel_size_x)
+        freq_y = np.fft.fftfreq(slm_device.phase_grid.shape[0], d=slm_device.pixel_size_y)
+
+        freq_x = np.fft.fftshift(freq_x)
+        freq_y = np.fft.fftshift(freq_y)
+
+        freq_xs, freq_ys = np.meshgrid(freq_x, freq_y)
+
+        k_xs = freq_xs * 2 * np.pi
+        k_ys = freq_ys * 2 * np.pi
+
+        focal_plane_xs = k_xs * f / light_k
+        focal_plane_ys = k_ys * f / light_k
+
+        fft_values: np.ndarray = func(focal_plane_xs, focal_plane_ys)
+        fft_values = fft_values.astype('complex128')
+
+        shift_using_fourier(fft_values, slm_device, self.beam_center_x, self.beam_center_y, physical_xs, physical_ys)
+
+        if self.should_plot_debug:
+            fig, axes = plt.subplots(1, 2)
+            M_axes, phi_axes = axes
+            assert isinstance(M_axes, matplotlib.axes.Axes)
+            assert isinstance(phi_axes, matplotlib.axes.Axes)
+            assert isinstance(fig, matplotlib.figure.Figure)
+
+            M_axes.set_title('function amplitude')
+            im = M_axes.imshow(np.abs(fft_values), vmin=0)
+            fig.colorbar(im, ax=M_axes)
+
+            phi_axes.set_title('phi')
+            im = phi_axes.imshow(np.angle(fft_values) + np.pi, vmin=0, vmax=2 * np.pi)
+            fig.colorbar(im, ax=phi_axes)
+
+        values = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(fft_values)))
+        self.encode_values(slm_device, physical_xs, physical_ys, values, method)
+
+    def encode_values(self, slm_device, physical_xs, physical_ys, values, method):
         M = np.abs(values)
         phi = np.angle(values)
-
         # Normalize M
         M /= M.max()
-
         add_grating(phi, physical_xs, physical_ys, self.diffraction_grating_d, self.diffraction_grating_angle)
         phi = np.mod(phi + np.pi, 2 * np.pi, out=phi) - np.pi
-
         slm_device.phase_grid = self._methods_dict[method](phi, M)
-
         add_grating(slm_device.phase_grid, physical_xs, physical_ys, self.general_grating_d, self.general_grating_angle)
         slm_device.phase_grid += self.global_phase
         np.mod(slm_device.phase_grid, 2 * np.pi, out=slm_device.phase_grid)

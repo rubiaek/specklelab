@@ -196,7 +196,10 @@ def analyze_results():
     fig, ax = plt.subplots()
     assert isinstance(ax, matplotlib.axes.Axes)
     ax.plot(xs, bessel_slice)
+    ax.set_ylim(0, 255)
     ax.set_title('single slice')
+    ax.set_xlabel('pixels')
+    ax.set_ylabel('intensity in camera')
 
 
 def main():
