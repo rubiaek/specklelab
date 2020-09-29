@@ -207,3 +207,16 @@ class RealSLMDevice(object):
         rand_spectrum = (np.random.randn(N_y, N_x) + 1j * np.random.randn(N_y, N_x)) * np.sqrt(PSD)
         ifft = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(rand_spectrum), norm='ortho'))
         self.update_phase(np.angle(ifft))
+
+    def set_mirror(self, m, angle=0):
+        """
+        :param m: amount of pi's in linear tilt
+        :param angle: 0 is up, in radians
+        :return:
+        """
+        X = np.linspace(0, m * np.pi, self.correction[1])
+        Y = np.linspace(0, m * np.pi, self.correction[0])
+        Xs, Ys = np.meshgrid(X, Y)
+        phase = np.sin(angle) * Xs + np.cos(angle) * Ys
+        self.update_phase(phase)
+        return phase
