@@ -90,7 +90,7 @@ class ScanResult(object):
         if show_singles:
             fig, axes = plt.subplots(1, 2)
             my_mesh(self.X, self.Y, self.single1s, axes[0])
-            my_mesh(self.X, self.Y, self.single1s, axes[1])
+            my_mesh(self.X, self.Y, self.single2s, axes[1])
             axes[0].invert_yaxis()
             axes[1].invert_yaxis()
             axes[0].set_title('Single counts 1')
