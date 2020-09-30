@@ -53,25 +53,32 @@ class PhotonScanner(object):
         try:
             print('starting scan')
             count = 0
+            start_time = time.time()
             for i in range(self.y_pixels):
                 for j in range(self.x_pixels):
                     ms.move_x_relative(self.pixel_size_x)
                     self.single1s[i, j], self.single2s[i, j], self.coincidences[i, j] = ph.read_interesting()
-                    print(f'{i}, {j}: {self.single1s[i, j]}, {self.single2s[i, j]}, {self.coincidences[i, j]}')
+                    duration_till_now = time.time() - start_time
+                    print(f'dur: {int(duration_till_now)}. pix: {i}, {j}. Singles1: {self.single1s[i, j]}. '
+                          f'Singles2: {self.single2s[i, j]}. Coincidence: {self.coincidences[i, j]}.')
 
                     count += 1
-                    if count % 40 == 0:
+                    if count % 5 == 0:
                         self.result.coincidences = self.coincidences
                         self.result.single1s = self.single1s
                         self.result.single2s = self.single2s
                         self._save_result()
+
+                    # In case you want it tp flash once in a while... Better to just look at result file with
+                    # another ipython so it will be interactive and not "not responding"...
+                    if count % 400 == 0:
                         plt.close(1338)
                         fig, ax = plt.subplots(num=1338)
                         my_mesh(self.X, self.Y, self.coincidences, ax)
                         ax.invert_yaxis()
                         fig.show()
                         fig.savefig(f"C:\\temp\\{self.timestamp}coincidence.png")
-                    plt.pause(0.03)  # Have plot interact a bit on evert move
+                    plt.pause(0.03)  # Have plot interact a bit on every move
 
                 ms.move_y_relative(self.pixel_size_y)
                 ms.move_x_absolute(self.start_x)
@@ -127,15 +134,15 @@ if __name__ == '__main__':
     best_y = 8.2
 
     integration_time = 1
-    start_x = 8
-    start_y = 6.7
-    x_pixels = 25
-    y_pixels = 25
-    pixel_size_x = 0.1
-    pixel_size_y = 0.1
+    start_x = 6.2
+    start_y = 6.2
+    x_pixels = 22
+    y_pixels = 27
+    pixel_size_x = 0.15
+    pixel_size_y = 0.15
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name='_search')
+                            run_name='_search5')
     single1s, single2s, coincidences = scanner.scan()
     scanner.plot_coincidence()
     plt.show()
