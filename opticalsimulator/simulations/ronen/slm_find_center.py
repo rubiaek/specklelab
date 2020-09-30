@@ -130,9 +130,9 @@ def show_real_area_slm2():
     while True:
         time.sleep(1)
         phase = get_mirror_phase(m, angle, slm1.correction.shape[1], slm1.correction.shape[0])
-
-        phase[0:300, :] = 0
-        phase[600:, :] = 0
+        # np.index_exp[295:595, 255:415]
+        phase[0:295, :] = 0
+        phase[595:, :] = 0
         phase[:, 0:310] = 0
         phase[:, 470:] = 0
 
@@ -147,6 +147,6 @@ def show_real_area_slm2():
 
 
 if __name__ == '__main__':
-    centers()
-    # show_real_area_slm2()
+    # centers()
+    show_real_area_slm2()
     plt.show()
