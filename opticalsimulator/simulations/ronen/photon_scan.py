@@ -130,19 +130,19 @@ class PhotonScanner(object):
 
 
 if __name__ == '__main__':
-    best_x = 9.8
-    best_y = 8.2
+    best_x = 7.7
+    best_y = 10
 
-    integration_time = 1
-    start_x = 6.2
-    start_y = 6.2
-    x_pixels = 22
-    y_pixels = 27
-    pixel_size_x = 0.15
-    pixel_size_y = 0.15
+    integration_time = 2
+    start_x = 7.8
+    start_y = 9.75
+    x_pixels = 4
+    y_pixels = 15
+    pixel_size_x = 0.025
+    pixel_size_y = 0.025
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name='_search5')
+                            run_name='_beam')
     single1s, single2s, coincidences = scanner.scan()
     scanner.plot_coincidence()
     plt.show()

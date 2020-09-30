@@ -34,7 +34,7 @@ class PhotonCounter(object):
     def read_interesting(self):
         datas, stds, actual_exp_time = self.read()
         datas = datas/actual_exp_time
-        single1, single2, coincidence = datas[2], datas[3], datas[5]
+        single1, single2, coincidence = datas[0], datas[1], datas[4]
 
         return single1, single2, coincidence
 
