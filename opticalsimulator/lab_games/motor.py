@@ -79,15 +79,16 @@ class ThorLabsMotors(object):
     """All units here are in mm"""
     # Max coincidence at x: 9.1, y:8.77
 
-    def __init__(self, xy=True):
+    def __init__(self, xyz=True):
         apt.core._cleanup()
         apt.core._lib = apt.core._load_library()
         self.serials = apt.list_available_devices()
 
-        self.xy = xy
-        if xy:
-            self.x_motor = apt.Motor(27501989)
+        self.xyz = xyz
+        if xyz:
+            self.x_motor = apt.Motor(26001271)
             self.y_motor = apt.Motor(27500306)
+            self.z_motor = apt.Motor(27501989)
         else:
             self.motors = [apt.Motor(ser[1]) for ser in self.serials]
 
@@ -102,23 +103,23 @@ class ThorLabsMotors(object):
         motor.move_to(location, blocking=True)
 
     def move_x_relative(self, mms):
-        if not self.xy:
-            raise Exception('this will work only if self.xy ! ')
+        if not self.xyz:
+            raise Exception('this will work only if self.xyz ! ')
         self.move_relative(self.x_motor, mms)
 
     def move_y_relative(self, mms):
-        if not self.xy:
-            raise Exception('this will work only if self.xy ! ')
+        if not self.xyz:
+            raise Exception('this will work only if self.xyz ! ')
         self.move_relative(self.y_motor, mms)
 
     def move_x_absolute(self, location):
-        if not self.xy:
-            raise Exception('this will work only if self.xy ! ')
+        if not self.xyz:
+            raise Exception('this will work only if self.xyz ! ')
         self.move_absolute(self.x_motor, location)
 
     def move_y_absolute(self, location):
-        if not self.xy:
-            raise Exception('this will work only if self.xy ! ')
+        if not self.xyz:
+            raise Exception('this will work only if self.xyz ! ')
         self.move_absolute(self.y_motor, location)
 
     def spiral_scan(self, x_pixels, y_pixels, abs_beginning_x, abs_beginning_y, pixel_size=0.5, sleep_period=0.2):
