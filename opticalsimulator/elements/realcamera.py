@@ -125,12 +125,25 @@ class PCOCamera(OpticalDevice):
         im, meta = self._cam.image(roi=roi)
         return im
 
-    def show_image(self):
-        im = self.get_image()
+    def show_image(self, im=None):
+        if im is None:
+            im = self.get_image()
         fig, axes = plt.subplots()
         axes.imshow(im)
         fig.show()
         return fig, axes
+
+    def save_image(self, path):
+        im = self.get_image()
+        f = open(path, 'wb')
+        np.savez(f, image=im)
+        f.close()
+
+    def load_image(self, path, show=True):
+        im = np.load(path)['image']
+        if show:
+            self.show_image(im)
+        return im
 
     def set_exposure_time(self, exposure_time):
         """ Set exposure_time in seconds"""

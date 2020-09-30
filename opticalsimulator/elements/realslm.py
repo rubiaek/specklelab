@@ -9,21 +9,21 @@ configs = {
         'alpha': 215,  # for 404nm, taken from the data sheet
         'geometry': '1272x1024+1913+-30',
         'monitor': 0,  # If using slmpy
-        'active_mask_slice': np.index_exp[220:520, 630:790]
+        'active_mask_slice': np.index_exp[260:480, 640:740]
     },
     2: {  # SLM no. 2 with 404nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_400nm.bmp',
         'alpha': 95,  # for 404nm, taken from the data sheet
         'geometry': '1272x1024+3193+-30',
         'monitor': 2,  # If using slmpy
-        'active_mask_slice': np.index_exp[300:600, 310:470]
+        'active_mask_slice': np.index_exp[330:550, 340:440]
     },
     3: {  # SLM no. 2 with 808nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_700nm.bmp',
         'alpha': 270,  # for 808nm, extrapulated from the data sheet.
         'geometry': '1272x1024+3193+-30',
         'monitor': 2,  # If using slmpy
-        'active_mask_slice': np.index_exp[300:600, 310:470]
+        'active_mask_slice': np.index_exp[330:550, 340:440]
     }
 }
 
@@ -207,3 +207,26 @@ class RealSLMDevice(object):
         rand_spectrum = (np.random.randn(N_y, N_x) + 1j * np.random.randn(N_y, N_x)) * np.sqrt(PSD)
         ifft = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(rand_spectrum), norm='ortho'))
         self.update_phase(np.angle(ifft))
+
+    def set_mirror(self, m, angle=0):
+        """
+        :param m: amount of pi's in linear tilt
+        :param angle: 0 is up, in radians
+        :return:
+        """
+        X = np.linspace(0, m * np.pi, self.correction.shape[1])
+        Y = np.linspace(0, m * np.pi, self.correction.shape[0])
+        Xs, Ys = np.meshgrid(X, Y)
+        phase = np.sin(angle) * Xs + np.cos(angle) * Ys
+        self.update_phase(phase)
+        return phase
+
+    def set_mirror_in_active(self, m=50, angle=0, active_mask_slice=None):
+        active_mask_slice = active_mask_slice or self.config['active_mask_slice']
+
+        X = np.linspace(0, m * np.pi, self.correction.shape[1])
+        Y = np.linspace(0, m * np.pi, self.correction.shape[0])
+        Xs, Ys = np.meshgrid(X, Y)
+        phase = np.sin(angle) * Xs + np.cos(angle) * Ys
+        self.update_phase_in_active(phase, active_mask_slice)
+

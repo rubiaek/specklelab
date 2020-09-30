@@ -60,7 +60,7 @@ class PhotonScanner(object):
                     print(f'{i}, {j}: {self.single1s[i, j]}, {self.single2s[i, j]}, {self.coincidences[i, j]}')
 
                     count += 1
-                    if count % 5 == 0:
+                    if count % 40 == 0:
                         self.result.coincidences = self.coincidences
                         self.result.single1s = self.single1s
                         self.result.single2s = self.single2s
@@ -123,19 +123,19 @@ class PhotonScanner(object):
 
 
 if __name__ == '__main__':
-    best_x = 6.3
-    best_y = 8.825
+    best_x = 9.8
+    best_y = 8.2
 
-    integration_time = 10
-    start_x = 5.9
-    start_y = 8.6
-    x_pixels = 16  # 16
-    y_pixels = 15  # 15
-    pixel_size_x = 0.05
-    pixel_size_y = 0.05
+    integration_time = 1
+    start_x = 8
+    start_y = 6.7
+    x_pixels = 25
+    y_pixels = 25
+    pixel_size_x = 0.1
+    pixel_size_y = 0.1
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name='_speckles3_4pixels')
+                            run_name='_search')
     single1s, single2s, coincidences = scanner.scan()
     scanner.plot_coincidence()
     plt.show()
