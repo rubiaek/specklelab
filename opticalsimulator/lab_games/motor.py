@@ -122,6 +122,11 @@ class ThorLabsMotors(object):
             raise Exception('this will work only if self.xyz ! ')
         self.move_absolute(self.y_motor, location)
 
+    def move_z_absolute(self, location):
+        if not self.xyz:
+            raise Exception('this will work only if self.xyz ! ')
+        self.move_absolute(self.z_motor, location)
+
     def spiral_scan(self, x_pixels, y_pixels, abs_beginning_x, abs_beginning_y, pixel_size=0.5, sleep_period=0.2):
         # Pixel Size in mm
 
