@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 
 
 class VimbaCamera(OpticalDevice):
-    def __init__(self, camera_num, exposure_time=1000, borders: Borders = None):
+    def __init__(self, camera_num, exposure_time=None, borders: Borders = None):
         '''
             You can check camera_num using vimb.get_all_cameras()[0].get_model()
         '''
@@ -25,7 +25,8 @@ class VimbaCamera(OpticalDevice):
         self._cam = self._vimb.get_all_cameras()[camera_num]
         self._cam.__enter__()
 
-        self.set_exposure_time(exposure_time)
+        if exposure_time:
+            self.set_exposure_time(exposure_time)
         if borders:
             self.set_borders(borders)
         else:
