@@ -62,3 +62,29 @@ I = im[275, 150:450]
 I = I.astype('double')
 ax.plot(x, I)
 fig.show()
+
+
+def show_pi_step_result():
+    A = 5
+    s = 1
+
+    X = np.linspace(-3, 3, 5000)
+    I = A * np.exp(-X ** 2 / s)
+    fig, ax = plt.subplots()
+    ax.plot(X, I)
+    fig.show()
+
+    EE = np.sqrt(I)
+    E = fftshift(ifft(ifftshift(EE)))
+
+    pi_step = np.zeros(5000)
+    pi_step[2500:] = np.pi
+    new_E = np.abs(E) * np.exp(1j * pi_step)
+
+    double_gaus_E = fftshift(fft(ifftshift(new_E)))
+    double_gaus_I = np.abs(double_gaus_E) ** 2
+    ax.plot(X, double_gaus_I)
+    fig.show()
+
+    plt.show()
+
