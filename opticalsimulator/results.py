@@ -1,4 +1,5 @@
 import glob
+import pyperclip
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -80,9 +81,9 @@ class ScanResult(object):
         self.X = X
         self.Y = Y
 
-    def show(self, show_singles=False):
+    def show(self, show_singles=False, title=''):
         fig, ax = plt.subplots()
-        ax.set_title('Coincidences')
+        ax.set_title(f'Coincidences {title}')
         my_mesh(self.X, self.Y, self.coincidences, ax)
         ax.invert_yaxis()
         fig.show()
@@ -93,8 +94,8 @@ class ScanResult(object):
             my_mesh(self.X, self.Y, self.single2s, axes[1])
             axes[0].invert_yaxis()
             axes[1].invert_yaxis()
-            axes[0].set_title('Single counts 1')
-            axes[1].set_title('Single counts 2')
+            axes[0].set_title(f'Single counts 1 {title}')
+            axes[1].set_title(f'Single counts 2 {title}')
             fig.show()
 
     def saveto(self, path):
@@ -115,6 +116,11 @@ class ScanResult(object):
                 print(f'{i}: {path}')
             choice = int(input('which one?'))
             path = paths[choice]
+        elif path == 0:
+            path = pyperclip.paste()
+
+        path = path.strip('"')
+        path = path.strip("'")
 
         f = open(path, 'rb')
         data = np.load(f, allow_pickle=True)
