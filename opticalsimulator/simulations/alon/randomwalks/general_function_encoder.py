@@ -167,8 +167,8 @@ def shift_using_fourier(values, slm_device, beam_center_x, beam_center_y, xs, ys
     freq_unit_x = 1 / (slm_device.pixels_x * slm_device.pixel_size_x)
     freq_unit_y = 1 / (slm_device.pixels_y * slm_device.pixel_size_y)
 
-    slm_center_x = slm_device.active_borders.center_x
-    slm_center_y = slm_device.active_borders.center_y
+    slm_center_x = slm_device.borders.center_x
+    slm_center_y = slm_device.borders.center_y
 
     shift_x = (beam_center_x - slm_center_x) / slm_device.pixel_size_x * freq_unit_x
     shift_y = (beam_center_y - slm_center_y) / slm_device.pixel_size_x * freq_unit_y

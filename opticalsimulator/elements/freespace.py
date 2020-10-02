@@ -23,7 +23,11 @@ class AngularMomentumPropagator(OpticalDevice):
         k_x = freq_Xs * 2 * np.pi
         k_y = freq_Ys * 2 * np.pi
 
-        k_z = np.sqrt(light_k ** 2 - (k_x ** 2 + k_y ** 2) + 0j)
+        k_z_sqr = light_k ** 2 - (k_x ** 2 + k_y ** 2)
+        # Remove all the negative component, as they represent evanescent waves,
+        # See Fourier Optics page 58
+        np.maximum(k_z_sqr, 0, out=k_z_sqr)
+        k_z = np.sqrt(k_z_sqr)
 
         # Propagate light by adding the phase,
         # see Fourier Optics page 74
