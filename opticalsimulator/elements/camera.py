@@ -1,5 +1,6 @@
 import matplotlib.axes
 import matplotlib.image
+import matplotlib.colors
 import numpy as np
 
 from opticalsimulator.elements.general import FieldGrid, Borders, OpticalDevice
@@ -15,11 +16,12 @@ class Camera(OpticalDevice):
 
 class BasicCamera(Camera):
     def __init__(self, name, ax: matplotlib.axes.Axes, borders: Borders = None, slice_of_interest=None,
-                 live_update=True):
+                 log_scale_intensity=False, live_update=True):
         self.name = name
         self.ax = ax
         self.borders = borders
         self.slice_of_interest = slice_of_interest or np.index_exp[:, :]
+        self.log_scale_intensity = log_scale_intensity
         self.live_update = live_update
 
         self.ax.set_title(self.name)
@@ -39,8 +41,11 @@ class BasicCamera(Camera):
 
         extent = (xs[0], xs[-1] + (xs[1] - xs[0]), ys[0], ys[-1] + (ys[1] - ys[0]))
         data = intensity[self.slice_of_interest]
+
         self.im.set_data(data)
-        self.im.set_clim(vmin=0, vmax=data.max())
+        if self.log_scale_intensity:
+            self.im.set_norm(matplotlib.colors.LogNorm(vmin=data.min(), vmax=data.max()))
+        self.im.set_clim(vmin=data.min(), vmax=data.max())
         self.im.set_extent(extent)
 
         if self.live_update:

@@ -1,0 +1,71 @@
+import numpy as np
+import scipy.special
+from matplotlib import pyplot as plt
+
+from opticalsimulator import Borders
+from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import Encoder
+from opticalsimulator.simulations.alon.slm.labslm import get_slm_device
+from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLMDevice
+from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
+
+slm1, inner_slm1 = get_slm_device(1, True)
+slm2, inner_slm2 = get_slm_device(2, True)
+controller1, inner_controller1 = SLMController(slm1), SLMController(inner_slm1)
+controller2, inner_controller2 = SLMController(slm2), SLMController(inner_slm2)
+
+f = 300
+wavelength = 400e-6
+
+
+def put_bessel_on_slm(slm_device):
+    # alpha = 50
+    alpha = 20
+    sigma = 0.3
+    # sigma = 0.6
+    sigma = 0.9
+    d = 130e-3
+
+    encoder = Encoder()
+    # encoder.should_plot_debug = True
+    # encoder.should_plot_phase_mask = True
+    diffraction_angle = np.pi * 3 / 4
+    encoder.set_diffraction_grating(d, diffraction_angle)
+    # encoder.set_general_grating(-d / 0.2, diffraction_angle)
+    encoder.global_phase = 1.2
+
+    def y_bessel_func(xs, ys): return scipy.special.jv(0, alpha * ys) * np.exp(
+        -(xs ** 2 + ys ** 2) / (2 * sigma ** 2))
+
+    encoder.encode_fourier(slm_device, y_bessel_func, 0, f, wavelength)
+    slm_device.update()
+
+
+def put_propagation_pattern(slm_device, distance):
+    controller = SLMController(slm_device)
+    controller.put_angular_spectrum_method(distance, wavelength, f)
+
+
+def plot_phase_masks():
+    pixel_size_x, pixel_size_y = 12.5e-3, 12.5e-3
+    pixels_x = 740 - 640
+    pixels_y = 480 - 260
+    borders = Borders(0, 0, pixels_x * pixel_size_x, pixels_y * pixel_size_y)
+    slm = SimulationSLMDevice(borders, pixels_x, pixels_y)
+    put_bessel_on_slm(slm)
+    controller = SLMController(slm)
+    fig, ax = controller.plot_phase_mask()
+    ax.set_title('slm1 phase mask - Bessel Fourier')
+
+    pixels_x = 440 - 340
+    pixels_y = 550 - 330
+    borders = Borders(0, 0, pixels_x * pixel_size_x, pixels_y * pixel_size_y)
+    slm = SimulationSLMDevice(borders, pixels_x, pixels_y)
+    put_propagation_pattern(slm, 30)
+    controller = SLMController(slm)
+    fig, ax = controller.plot_phase_mask()
+    ax.set_title('slm2 phase mask - Angular Spectrum Propagation')
+
+
+if __name__ == '__main__':
+    plot_phase_masks()
+    plt.show()

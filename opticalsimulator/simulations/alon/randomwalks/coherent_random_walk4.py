@@ -11,6 +11,7 @@ from opticalsimulator import Borders, BasicCamera, ZScanner, OpticalSystem, \
 from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import Encoder
 from opticalsimulator.simulations.alon.randomwalks.utils import FieldCamera, FieldCropper, AmplitudeFlattener, \
     analyse_z0_field
+from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLMDevice
 
 wavelength = 633e-6
 
@@ -88,7 +89,7 @@ def simulate():
     world_x_pixels, world_y_pixels = slm_x_pixels * 4, slm_y_pixels
 
     slm_borders = Borders(-slm_width / 2, -slm_height / 2, slm_width / 2, slm_height / 2)
-    slm_device = SLMMask(slm_borders, slm_x_pixels, slm_y_pixels, dark_outside_borders=True)
+    slm_device = SimulationSLMDevice(slm_borders, slm_x_pixels, slm_y_pixels, dark_outside=True)
 
     global should_analyse_z0_field, should_propagate
     should_analyse_z0_field = True

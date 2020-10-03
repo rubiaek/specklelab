@@ -42,6 +42,14 @@ class BaseSLMDevice(object):
         return self._y_pixel_indexes
 
     @property
+    def width(self):
+        return self._pixels_x * self._pixel_size_x
+
+    @property
+    def height(self):
+        return self._pixels_y * self._pixel_size_y
+
+    @property
     def phase_grid(self):
         return self._phase_grid
 

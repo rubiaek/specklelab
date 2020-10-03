@@ -38,7 +38,7 @@ configs = {
 }
 
 
-def get_slm_device(config_num, active_area_only=False) -> BaseSLMDevice:
+def get_slm_device(config_num, active_area_only=False):
     config = configs[config_num]
     correction_pattern = load_correction_pattern(config['correction_path'])
 
@@ -54,7 +54,7 @@ def get_slm_device(config_num, active_area_only=False) -> BaseSLMDevice:
         mask = config['active_mask_slice']
         borders = Borders(mask[0].start, mask[1].start, mask[0].stop, mask[1].stop)
         inner_device = SizeAdapterDevice(device, borders)
-        return inner_device
+        return device, inner_device
     else:
         return device
 

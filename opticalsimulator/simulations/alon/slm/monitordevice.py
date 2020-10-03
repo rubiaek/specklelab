@@ -23,11 +23,11 @@ class MonitorSLMDevice(BaseSLMDevice):
 
         self.fig = plt.figure(f'{fig_name}-Figure', frameon=False)
         self.axes = self.fig.add_axes([0., 0., 1., 1., ])
-        # self.fig.canvas.toolbar.pack_forget()
+        self.fig.canvas.toolbar.pack_forget()
 
         # Geometry for example: '1272x1024+1913+-30'
         monitor_geometry = f'{pixels_x}x{pixels_y}+{monitor_position_x}+{monitor_position_y}'
-        # self.fig.canvas.manager.window.geometry(monitor_geometry)
+        self.fig.canvas.manager.window.geometry(monitor_geometry)
         self.axes.set_axis_off()
         self.image = self.axes.imshow(self.phase_grid, cmap='gray', vmin=0, vmax=255)
         self.fig.canvas.draw()

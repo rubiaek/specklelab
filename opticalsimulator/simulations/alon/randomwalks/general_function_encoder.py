@@ -12,15 +12,16 @@ V. Arrizón, U. Ruiz, R. Carrada, and L. González,
  J. Opt. Soc. Am. A  24, 3500-3507 (2007).
  https://doi.org/10.1364/JOSAA.24.003500
 """
-import scipy.special
 import matplotlib.axes
 import matplotlib.figure
 import numpy as np
+import scipy.special
 from matplotlib import pyplot as plt
 from scipy.interpolate import interp1d
 from scipy.optimize import fsolve
 
 from opticalsimulator import SLMMask
+from opticalsimulator.simulations.alon.slm.basedevice import BaseSLMDevice
 
 should_plot = False
 
@@ -167,8 +168,10 @@ def shift_using_fourier(values, slm_device, beam_center_x, beam_center_y, xs, ys
     freq_unit_x = 1 / (slm_device.pixels_x * slm_device.pixel_size_x)
     freq_unit_y = 1 / (slm_device.pixels_y * slm_device.pixel_size_y)
 
-    slm_center_x = slm_device.borders.center_x
-    slm_center_y = slm_device.borders.center_y
+    # slm_center_x = slm_device.borders.center_x
+    # slm_center_y = slm_device.borders.center_y
+    slm_center_x = 0
+    slm_center_y = 0
 
     shift_x = (beam_center_x - slm_center_x) / slm_device.pixel_size_x * freq_unit_x
     shift_y = (beam_center_y - slm_center_y) / slm_device.pixel_size_x * freq_unit_y
@@ -286,10 +289,10 @@ class Encoder(object):
 
         self.encode_values(slm_device, physical_xs, physical_ys, values, method)
 
-    def encode_fourier(self, slm_device: SLMMask, func, method, f, wavelength):
-        slm_borders = slm_device.active_borders
-        physical_xs = slm_borders.min_x + slm_device.x_pixel_indexes * slm_device.pixel_size_x
-        physical_ys = slm_borders.min_y + slm_device.y_pixel_indexes * slm_device.pixel_size_y
+    def encode_fourier(self, slm_device: BaseSLMDevice, func, method, f, wavelength):
+
+        physical_xs = -slm_device.width / 2 + slm_device.x_pixel_indexes * slm_device.pixel_size_x
+        physical_ys = -slm_device.height / 2 + slm_device.y_pixel_indexes * slm_device.pixel_size_y
 
         light_k = 2 * np.pi / wavelength
 
