@@ -21,18 +21,24 @@ class MonitorSLMDevice(BaseSLMDevice):
 
         if correction_pattern is None:
             self.correction = np.zeros(self.phase_grid.shape)
+        else:
+            self.correction = correction_pattern
 
         self.fig: matplotlib.figure.Figure = plt.figure(f'{fig_name}-Figure', frameon=False)
         self.axes = self.fig.add_axes([0., 0., 1., 1., ])
         self.fig.canvas.toolbar.pack_forget()
 
-        # Geometry for example: '1272x1024+1913+-30'
-        monitor_geometry = f'{pixels_x}x{pixels_y}+{monitor_position_x}+{monitor_position_y}'
-        self.fig.canvas.manager.window.geometry(monitor_geometry)
         self.axes.set_axis_off()
         self.image = self.axes.imshow(self.phase_grid, cmap='gray', vmin=0, vmax=255)
         self.fig.canvas.draw()
         self.fig.show()
+
+        # Move the figure to the desired monitor
+        # Note: It seems that it must be AFTER calling fig.show() otherwise, it is ignored
+        # This bug only happened when using TeamViewer (for some reason...)
+        # Geometry for example: '1272x1024+1913+-30'
+        self._monitor_geometry = f'{pixels_x}x{pixels_y}+{monitor_position_x}+{monitor_position_y}'
+        self.restore_position()
 
         self.background = self.fig.canvas.copy_from_bbox(self.axes.bbox)
 
@@ -60,6 +66,9 @@ class MonitorSLMDevice(BaseSLMDevice):
         self.fig.canvas.blit(self.axes.bbox)
 
         plt.pause(0.001)
+
+    def restore_position(self):
+        self.fig.canvas.manager.window.geometry(self._monitor_geometry)
 
     def close(self):
         plt.close(self.fig)

@@ -17,20 +17,13 @@ f = 300
 wavelength = 400e-6
 
 
-def put_bessel_on_slm(slm_device):
-    # alpha = 50
-    alpha = 20
-    sigma = 0.3
-    # sigma = 0.6
-    sigma = 0.9
-    d = 130e-3
-
+def put_bessel_on_slm(slm_device, alpha=20, sigma=0.3, d=130e-3, general_d=0):
     encoder = Encoder()
     # encoder.should_plot_debug = True
     # encoder.should_plot_phase_mask = True
     diffraction_angle = np.pi * 3 / 4
     encoder.set_diffraction_grating(d, diffraction_angle)
-    # encoder.set_general_grating(-d / 0.2, diffraction_angle)
+    encoder.set_general_grating(-general_d, diffraction_angle)
     encoder.global_phase = 1.2
 
     def y_bessel_func(xs, ys): return scipy.special.jv(0, alpha * ys) * np.exp(
