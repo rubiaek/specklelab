@@ -1,3 +1,4 @@
+import matplotlib.figure
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -21,7 +22,7 @@ class MonitorSLMDevice(BaseSLMDevice):
         if correction_pattern is None:
             self.correction = np.zeros(self.phase_grid.shape)
 
-        self.fig = plt.figure(f'{fig_name}-Figure', frameon=False)
+        self.fig: matplotlib.figure.Figure = plt.figure(f'{fig_name}-Figure', frameon=False)
         self.axes = self.fig.add_axes([0., 0., 1., 1., ])
         self.fig.canvas.toolbar.pack_forget()
 
@@ -59,3 +60,6 @@ class MonitorSLMDevice(BaseSLMDevice):
         self.fig.canvas.blit(self.axes.bbox)
 
         plt.pause(0.001)
+
+    def close(self):
+        plt.close(self.fig)

@@ -52,15 +52,15 @@ def get_slm_device(config_num, active_area_only=False):
 
     if active_area_only:
         mask = config['active_mask_slice']
-        borders = Borders(mask[0].start, mask[1].start, mask[0].stop, mask[1].stop)
+        borders = Borders(mask[1].start, mask[0].start, mask[1].stop, mask[0].stop)
         inner_device = SizeAdapterDevice(device, borders)
         return device, inner_device
     else:
         return device
 
 
-def get_slm_controller(config_num, active_area_only=False) -> SLMController:
-    return SLMController(get_slm_device(config_num, active_area_only))
+def get_slm_controller(config_num) -> SLMController:
+    return SLMController(get_slm_device(config_num, False))
 
 
 def load_correction_pattern(path):
