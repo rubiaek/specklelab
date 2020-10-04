@@ -74,12 +74,13 @@ class OptimizerResult(object):
 
 
 class ScanResult(object):
-    def __init__(self, coincidences=None, single1s=None, single2s=None, X=None, Y=None):
+    def __init__(self, coincidences=None, single1s=None, single2s=None, X=None, Y=None, integration_time=None):
         self.coincidences = coincidences
         self.single1s = single1s
         self.single2s = single2s
         self.X = X
         self.Y = Y
+        self.integration_time = integration_time
 
     def show(self, show_singles=False, title=''):
         fig, ax = plt.subplots()

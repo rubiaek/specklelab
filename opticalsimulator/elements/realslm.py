@@ -20,7 +20,7 @@ configs = {
     },
     3: {  # SLM no. 2 with 808nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_700nm.bmp',
-        'alpha': 270,  # for 808nm, extrapulated from the data sheet.
+        'alpha': 270,  # for 808nm, extrapolated from the data sheet.
         'geometry': '1272x1024+3193+-30',
         'monitor': 2,  # If using slmpy
         'active_mask_slice': np.index_exp[330:550, 340:440]
