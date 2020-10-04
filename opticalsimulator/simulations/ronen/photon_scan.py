@@ -36,7 +36,7 @@ class PhotonScanner(object):
         self.single2s = np.zeros((self.y_pixels, self.x_pixels))
         self.coincidences = np.zeros((self.y_pixels, self.x_pixels))
 
-        self.result = ScanResult(X=self.X, Y=self.Y)
+        self.result = ScanResult(X=self.X, Y=self.Y, integration_time=self.integration_time)
         self.timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
 
     def scan(self):
@@ -98,7 +98,7 @@ class PhotonScanner(object):
 
     def _save_result(self, final=False):
         BAK = '' if final else '.BAK'
-        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_scan{self.run_name}.npz{BAK}"
+        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_scan{self.run_name}{BAK}.npz"
         print(f'saving result final={final}, path = {saveto_path}')
         self.result.saveto(saveto_path)
 
@@ -135,16 +135,16 @@ if __name__ == '__main__':
     best_z = 10  # Not very accurate, but seems OK
 
     integration_time = 1
-    start_x = 5.6
-    start_y = 9.675
-    x_pixels = 16
-    y_pixels = 5
-    pixel_size_x = 0.05
-    pixel_size_y = 0.025
+    start_x = 5.825
+    start_y = 9
+    x_pixels = 2
+    y_pixels = 26
+    pixel_size_x = 0.025
+    pixel_size_y = 0.05
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name=f'_pi_step')
+                            run_name=f'_pi_step_y=530')
     single1s, single2s, coincidences = scanner.scan()
-    scanner.plot_coincidence(f'_pi_step')
+    scanner.plot_coincidence(f'_pi_step_y=530')
 
     plt.show()
