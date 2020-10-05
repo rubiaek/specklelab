@@ -1,6 +1,7 @@
 import time
 import datetime
 
+from opticalsimulator import RealSLMDevice
 from opticalsimulator.lab_games.motor import ThorLabsMotors
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
 
@@ -129,22 +130,48 @@ class PhotonScanner(object):
         fig.show()
 
 
+def scan_alphas_pi_step():
+    best_x = 5.85
+    best_y = 9.75
+    best_z = 10  # Not very accurate, but seems OK
+
+    integration_time = 10
+    start_x = 5.825
+    start_y = 9.5
+    x_pixels = 2
+    y_pixels = 20
+    pixel_size_x = 0.025
+    pixel_size_y = 0.025
+
+    slm1 = RealSLMDevice(1)
+    slm2 = RealSLMDevice(2)
+    for alpha in np.linspace(110, 140, 16):
+        slm2.config['alpha'] = alpha
+        slm2.pi_step_y(440)
+        scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
+                                run_name=f'_pi_step_alpha={alpha}')
+        single1s, single2s, coincidences = scanner.scan()
+        scanner.plot_coincidence(f'_pi_step_alpha={alpha}')
+
+    plt.show()
+
+
 if __name__ == '__main__':
     best_x = 5.85
     best_y = 9.75
     best_z = 10  # Not very accurate, but seems OK
 
-    integration_time = 1
+    integration_time = 10
     start_x = 5.825
-    start_y = 9
+    start_y = 9.5
     x_pixels = 2
-    y_pixels = 26
+    y_pixels = 20
     pixel_size_x = 0.025
-    pixel_size_y = 0.05
+    pixel_size_y = 0.025
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name=f'_pi_step_y=530')
+                            run_name=f'_pi_step_alpha')
     single1s, single2s, coincidences = scanner.scan()
-    scanner.plot_coincidence(f'_pi_step_y=530')
+    scanner.plot_coincidence(f'_pi_step_alpha')
 
     plt.show()
