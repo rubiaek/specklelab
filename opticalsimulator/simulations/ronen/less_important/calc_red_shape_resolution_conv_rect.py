@@ -16,13 +16,13 @@ from opticalsimulator.results import ScanResult
 BLUE_PIXEL_SIZE = 4.8  # um - size of pixel of Mako U510B camera
 EFFECTIVE_PIXEL_SIZE = BLUE_PIXEL_SIZE * 2  # Because red signal is two times larger
 RED_PIXEL_SIZE = 50  # um - size of step in photon_scan
-RECT_LEN = 8
+RECT_LEN = 5
 
 
 def get_blue_vec():
-    cam_path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-10-5\pi_step_calc\blue.cam"
+    cam_path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-10-5\pi_step + mirror 2\check_conv\blue_pi_step_y=430.cam"
     im = np.load(cam_path)['image']
-    blue_vec = im[355:390, 460]
+    blue_vec = im[310:350, 460]
     return blue_vec
 
 
@@ -75,7 +75,7 @@ rect = get_rect(blue_vec)
 plot_blue(blue_vec, rect)
 
 # plot_rect(rect)
-red_scan_path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-10-4\pi_step_search_alpha\2020_10_04_22_01_49_scan_pi_step_alpha=116.0.npz"
+red_scan_path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-10-5\pi_step + mirror 2\check_conv\red_pi_step_alpha=135.npz"
 plot_red(red_scan_path)
 
 plt.show()

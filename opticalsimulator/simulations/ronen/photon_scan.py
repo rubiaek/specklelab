@@ -160,17 +160,17 @@ if __name__ == '__main__':
     best_y = 9.75
     best_z = 10  # Not very accurate, but seems OK
 
-    integration_time = 1
-    start_x = 5.675
-    start_y = 9.6
-    x_pixels = 14
-    y_pixels = 12
+    integration_time = 5
+    start_x = 5.875
+    start_y = 9.15
+    x_pixels = 2
+    y_pixels = 15
     pixel_size_x = 0.025
     pixel_size_y = 0.025
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name=f'_DC')
+                            run_name=f'_pi_step+mirror_alpha=135')
     single1s, single2s, coincidences = scanner.scan()
-    scanner.plot_coincidence(f'_DC')
+    scanner.plot_coincidence(f'_pi_step+mirror_alpha=135')
 
     plt.show()
