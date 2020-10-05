@@ -76,7 +76,6 @@ class PhotonScanner(object):
                         plt.close(1338)
                         fig, ax = plt.subplots(num=1338)
                         my_mesh(self.X, self.Y, self.coincidences, ax)
-                        ax.invert_yaxis()
                         fig.show()
                         fig.savefig(f"C:\\temp\\{self.timestamp}coincidence.png")
                     plt.pause(0.03)  # Have plot interact a bit on every move
@@ -112,9 +111,9 @@ class PhotonScanner(object):
         plt.close(1338)
         fig, ax = plt.subplots()
         my_mesh(self.X, self.Y, self.coincidences, ax)
-        ax.invert_yaxis()
+        # ax.invert_yaxis()
         fig.show()
-        fig.savefig(f"C:\\temp\\{time.time()}_{name}.png")
+        fig.savefig(f"C:\\temp\\{time.time()}{name}.png")
 
     def plot_singles(self):
         fig, axes = plt.subplots(1, 2)
@@ -125,8 +124,8 @@ class PhotonScanner(object):
 
         fig.colorbar(im0, ax=axes[0])
         fig.colorbar(im1, ax=axes[1])
-        axes[0].invert_yaxis()
-        axes[1].invert_yaxis()
+        # axes[0].invert_yaxis()
+        # axes[1].invert_yaxis()
         fig.show()
 
 
@@ -161,17 +160,17 @@ if __name__ == '__main__':
     best_y = 9.75
     best_z = 10  # Not very accurate, but seems OK
 
-    integration_time = 10
-    start_x = 5.825
-    start_y = 9.5
-    x_pixels = 2
-    y_pixels = 20
+    integration_time = 1
+    start_x = 5.675
+    start_y = 9.6
+    x_pixels = 14
+    y_pixels = 12
     pixel_size_x = 0.025
     pixel_size_y = 0.025
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name=f'_pi_step_alpha')
+                            run_name=f'_DC')
     single1s, single2s, coincidences = scanner.scan()
-    scanner.plot_coincidence(f'_pi_step_alpha')
+    scanner.plot_coincidence(f'_DC')
 
     plt.show()

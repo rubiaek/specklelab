@@ -86,15 +86,12 @@ class ScanResult(object):
         fig, ax = plt.subplots()
         ax.set_title(f'Coincidences {title}')
         my_mesh(self.X, self.Y, self.coincidences, ax)
-        ax.invert_yaxis()
         fig.show()
 
         if show_singles:
             fig, axes = plt.subplots(1, 2)
             my_mesh(self.X, self.Y, self.single1s, axes[0])
             my_mesh(self.X, self.Y, self.single2s, axes[1])
-            axes[0].invert_yaxis()
-            axes[1].invert_yaxis()
             axes[0].set_title(f'Single counts 1 {title}')
             axes[1].set_title(f'Single counts 2 {title}')
             fig.show()
