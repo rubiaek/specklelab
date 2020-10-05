@@ -90,7 +90,10 @@ def simulate():
     slm_borders = Borders(-slm_width / 2, -slm_height / 2, slm_width / 2, slm_height / 2)
     bessel_slm_device = SimulationSLMDevice(slm_borders, slm_x_pixels, slm_y_pixels, dark_outside=True)
 
-    propagation_slm_device = SimulationSLMDevice(slm_borders, slm_x_pixels, slm_y_pixels)
+    slm_shift_x = 5
+    propagation_slm_device = SimulationSLMDevice(
+        Borders(slm_borders.min_x + slm_shift_x, slm_borders.min_y, slm_borders.max_x + slm_shift_x, slm_borders.max_y),
+        slm_x_pixels, slm_y_pixels)
 
     global should_analyse_z0_field, should_propagate
     should_analyse_z0_field = True

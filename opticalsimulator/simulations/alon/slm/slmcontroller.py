@@ -16,37 +16,13 @@ class SLMController(object):
         self.device.update()
 
     def put_angular_spectrum_method(self, distance, wavelength, f):
-        """
         light_k = 2 * np.pi / wavelength
 
-        # freq_x = np.fft.fftfreq(self.device.pixels_x, d=self.device.pixel_size_x)
-        # freq_y = np.fft.fftfreq(self.device.pixels_y, d=self.device.pixel_size_y)
-
-        # freq_x = np.fft.fftshift(freq_x)
-        # freq_y = np.fft.fftshift(freq_y)
-
-        # freq_xs, freq_ys = np.meshgrid(freq_x, freq_y)
-        freq_xs = self.device.x_pixel_indexes * self.device.pixel_size_x - self.device.width / 2
-        freq_ys = self.device.y_pixel_indexes * self.device.pixel_size_y - self.device.height / 2
-
-        xs = freq_xs * 2 * np.pi
-        ys = freq_ys * 2 * np.pi
+        xs = self.device.x_pixel_indexes * self.device.pixel_size_x - self.device.width / 2
+        ys = self.device.y_pixel_indexes * self.device.pixel_size_y - self.device.height / 2
 
         k_x = xs / f * light_k
         k_y = ys / f * light_k
-        """
-
-        freq_x = np.fft.fftfreq(self.device.pixels_x, d=self.device.pixel_size_x)
-        freq_y = np.fft.fftfreq(self.device.pixels_y, d=self.device.pixel_size_y)
-
-        freq_x = np.fft.fftshift(freq_x)
-        freq_y = np.fft.fftshift(freq_y)
-
-        freq_Xs, freq_Ys = np.meshgrid(freq_x, freq_y)
-
-        light_k = 2 * np.pi / wavelength
-        k_x = freq_Xs * 2 * np.pi
-        k_y = freq_Ys * 2 * np.pi
         k_z_sqr = light_k ** 2 - (k_x ** 2 + k_y ** 2)
         # Remove all the negative component, as they represent evanescent waves,
         # See Fourier Optics page 58
