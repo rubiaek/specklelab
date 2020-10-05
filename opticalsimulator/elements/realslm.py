@@ -35,7 +35,7 @@ except TypeError:
 
 
 class RealSLMDevice(object):
-    def __init__(self, config_num=1, use_slmpy=False):
+    def __init__(self, config_num=1, use_mirror=False, use_slmpy=False):
         # I thought using slmpy would be faster than matplotlib method - but i guess not...
         # You also shouldn't create 2 slms with slmpy - it doesn't work so well...
         self.config_num = config_num
@@ -47,6 +47,7 @@ class RealSLMDevice(object):
         x = np.arange(0, self.pixels_x)
         y = np.arange(0, self.pixels_y)
         self.x_pixel_indexes, self.y_pixel_indexes = np.meshgrid(x, y)
+        self.use_mirror = use_mirror
         self.use_slmpy = use_slmpy
 
         if not self.use_slmpy:
@@ -87,17 +88,26 @@ class RealSLMDevice(object):
         final_mask[active_mask_slice] = phase_mask
         self.update_phase(final_mask)
 
-    def update_phase(self, phase):
-        """" phase between 0-2*pi"""
+    def update_phase(self, phase, dont_use_mirror=False):
+        """ Phase between 0-2*pi.
+            Mirror is used usually to work away from the area where there is DC.
+            There is a relatively large amount of DC because the SLM isn't meant for 808nm
+        """
         if phase.shape != self.correction.shape:
             print(f"Tried to update phase on SLM with wrong shape of {phase.shape}. "
                   f"Reshaping to {self.correction.shape}")
             phase = cv2.resize(phase, (self.correction.shape[1], self.correction.shape[0]),
                                interpolation=cv2.INTER_AREA)
+
+        if self.use_mirror and not dont_use_mirror:
+            mirror_phase = self._get_mirror_phase(m=40)
+            phase += mirror_phase
+
         self.phase_grid = phase
         self.update()
 
-    def update(self):
+    def update(self, ):
+
         # Calculating image to send to the SLM (see data sheet for an example)
         phase = np.mod(self.phase_grid * 255 / (2 * np.pi) + self.correction, 256)
         phase = phase * self.config['alpha'] / 255
@@ -203,19 +213,18 @@ class RealSLMDevice(object):
         :param angle: 0 is up, in radians
         :return:
         """
-        X = np.linspace(0, m * np.pi, self.correction.shape[1])
-        Y = np.linspace(0, m * np.pi, self.correction.shape[0])
-        Xs, Ys = np.meshgrid(X, Y)
-        phase = np.sin(angle) * Xs + np.cos(angle) * Ys
+        phase = self._get_mirror_phase(m, angle)
         self.update_phase(phase)
         return phase
 
     def set_mirror_in_active(self, m=50, angle=0, active_mask_slice=None):
         active_mask_slice = active_mask_slice or self.config['active_mask_slice']
+        phase = self._get_mirror_phase(m, angle)
+        self.update_phase_in_active(phase, active_mask_slice)
 
+    def _get_mirror_phase(self, m, angle=0):
         X = np.linspace(0, m * np.pi, self.correction.shape[1])
         Y = np.linspace(0, m * np.pi, self.correction.shape[0])
         Xs, Ys = np.meshgrid(X, Y)
         phase = np.sin(angle) * Xs + np.cos(angle) * Ys
-        self.update_phase_in_active(phase, active_mask_slice)
-
+        return phase
