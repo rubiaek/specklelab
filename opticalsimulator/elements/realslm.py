@@ -74,7 +74,8 @@ class RealSLMDevice(object):
     def load_phase(self, path, should_update=True):
         phase_grid = np.load(path)['phase_grid']
         if should_update:
-            self.update_phase(phase_grid)
+            # Because the mirror came in already with
+            self.update_phase(phase_grid, dont_use_mirror=True)
         return phase_grid
 
     def update_phase_in_active(self, phase, active_mask_slice=None):
@@ -99,17 +100,18 @@ class RealSLMDevice(object):
             phase = cv2.resize(phase, (self.correction.shape[1], self.correction.shape[0]),
                                interpolation=cv2.INTER_AREA)
 
+        self.phase_grid = phase
+        self.update(dont_use_mirror=dont_use_mirror)
+
+    def update(self, dont_use_mirror=False):
+
+        phase = self.phase_grid.copy()
         if self.use_mirror and not dont_use_mirror:
             mirror_phase = self._get_mirror_phase(m=40)
             phase += mirror_phase
 
-        self.phase_grid = phase
-        self.update()
-
-    def update(self, ):
-
         # Calculating image to send to the SLM (see data sheet for an example)
-        phase = np.mod(self.phase_grid * 255 / (2 * np.pi) + self.correction, 256)
+        phase = np.mod(phase * 255 / (2 * np.pi) + self.correction, 256)
         phase = phase * self.config['alpha'] / 255
 
         if self.config['alpha'] > 255:
