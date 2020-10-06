@@ -17,7 +17,8 @@ class PhotonScanner(object):
     best_x = 9.1
     best_y = 8.9
 
-    def __init__(self, integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y, run_name='_scan'):
+    def __init__(self, integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
+                 run_name='_scan', saveto_path=None):
         self.start_x = start_x or self.best_x - ((x_pixels-1)*pixel_size_x) / 2
         self.start_y = start_y or self.best_y - ((y_pixels-1)*pixel_size_y) / 2
 
@@ -28,6 +29,7 @@ class PhotonScanner(object):
 
         self.integration_time = integration_time
         self.run_name = run_name
+        self.saveto_path = saveto_path
 
         self.X = np.linspace(self.start_x, self.start_x+(self.x_pixels-1)*self.pixel_size_x, self.x_pixels)
         self.Y = np.linspace(self.start_y, self.start_y+(self.y_pixels-1)*self.pixel_size_y, self.y_pixels)
@@ -98,7 +100,7 @@ class PhotonScanner(object):
 
     def _save_result(self, final=False):
         BAK = '' if final else '.BAK'
-        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_scan{self.run_name}{BAK}.scan"
+        saveto_path = self.saveto_path or f"{LOGS_DIR}\\{self.timestamp}_scan{self.run_name}{BAK}.scan"
         print(f'saving result final={final}, path = {saveto_path}')
         self.result.saveto(saveto_path)
 

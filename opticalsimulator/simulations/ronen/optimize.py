@@ -42,7 +42,7 @@ class Optimizer(object):
     def __init__(self, is_simulation=True, slices_of_interest=None, output_of_interest=None,
                  macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None, diffuser_mask=None,
                  macro_pixels_x_slm=None, macro_pixels_y_slm=None, sleep_period=0.0,
-                 exposure_time=1000, active_mask_slice=None, run_name='optimizer_result'):
+                 exposure_time=1000, active_mask_slice=None, run_name='optimizer_result', saveto_path=None):
         """
         Some numbers:
         - sigma / macro_pixels: it is important to small enough macro_pixels, so enough of them encounter the beam waist
@@ -70,6 +70,7 @@ class Optimizer(object):
             self.active_y_pixels = self.active_mask_slice[0].stop - self.active_mask_slice[0].start
 
         self.run_name = run_name
+        self.saveto_path = saveto_path
 
         self.result = OptimizerResult()
         self.timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
@@ -324,7 +325,7 @@ class Optimizer(object):
 
     def _save_result(self, final=False):
         BAK = '' if final else '.BAK'
-        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_{self.run_name}{BAK}.optimizer"
+        saveto_path = self.saveto_path or f"{LOGS_DIR}\\{self.timestamp}_{self.run_name}{BAK}.optimizer"
         self.result.saveto(saveto_path)
 
     # Simulation functions
