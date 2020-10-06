@@ -35,11 +35,12 @@ except TypeError:
 
 
 class RealSLMDevice(object):
-    def __init__(self, config_num=1, use_mirror=False, use_slmpy=False):
+    def __init__(self, config_num=1, use_mirror=False, use_slmpy=False, alpha=None):
         # I thought using slmpy would be faster than matplotlib method - but i guess not...
         # You also shouldn't create 2 slms with slmpy - it doesn't work so well...
         self.config_num = config_num
         self.config = configs[config_num]
+        self.alpha = alpha or self.config['alpha']
         self.correction: np.ndarray = plt.imread(self.config['correction_path'])
 
         self.pixels_y, self.pixels_x = self.correction.shape
@@ -112,12 +113,12 @@ class RealSLMDevice(object):
 
         # Calculating image to send to the SLM (see data sheet for an example)
         phase = np.mod(phase * 255 / (2 * np.pi) + self.correction, 256)
-        phase = phase * self.config['alpha'] / 255
+        phase = phase * self.alpha / 255
 
-        if self.config['alpha'] > 255:
-            middle = (self.config['alpha'] + 255) / 2
+        if self.alpha > 255:
+            middle = (self.alpha + 255) / 2
             phase[np.logical_and((255 < phase), (phase < middle))] = 255
-            phase[np.logical_and((middle < phase), (phase < self.config['alpha']))] = 0
+            phase[np.logical_and((middle < phase), (phase < self.alpha))] = 0
 
         phase = np.uint8(phase)
 
