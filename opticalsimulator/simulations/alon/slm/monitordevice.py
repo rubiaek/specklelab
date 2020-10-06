@@ -1,7 +1,9 @@
+import warnings
+
 import matplotlib.figure
 import matplotlib.pyplot as plt
 import numpy as np
-
+import matplotlib as mpl
 from opticalsimulator.simulations.alon.slm.basedevice import BaseSLMDevice
 
 
@@ -26,7 +28,12 @@ class MonitorSLMDevice(BaseSLMDevice):
 
         self.fig: matplotlib.figure.Figure = plt.figure(f'{fig_name}-Figure', frameon=False)
         self.axes = self.fig.add_axes([0., 0., 1., 1., ])
-        self.fig.canvas.toolbar.pack_forget()
+
+        if mpl.get_backend() != 'TkAgg':
+            warnings.warn("You are not using 'TkAgg' as the backend of matplotlib. "
+                          "Therefor, slm device figure will not be as needed")
+        else:
+            self.fig.canvas.toolbar.pack_forget()
 
         self.axes.set_axis_off()
         self.image = self.axes.imshow(self.phase_grid, cmap='gray', vmin=0, vmax=255)
@@ -51,7 +58,9 @@ class MonitorSLMDevice(BaseSLMDevice):
             phase = phase * self.alpha / 255
         else:
             phase = phase * self.alpha / 255
-            np.mod(phase, 256, out=phase)
+            alphas_mod = np.floor(255 / self.alpha) * self.alpha
+            np.mod(phase, alphas_mod, out=phase)
+            # np.mod(phase, self.alpha, out=phase, where=phase >= 256)
 
         phase = np.uint8(phase)
 
@@ -68,7 +77,8 @@ class MonitorSLMDevice(BaseSLMDevice):
         plt.pause(0.001)
 
     def restore_position(self):
-        self.fig.canvas.manager.window.geometry(self._monitor_geometry)
+        if mpl.get_backend() == 'TkAgg':
+            self.fig.canvas.manager.window.geometry(self._monitor_geometry)
 
     def close(self):
         plt.close(self.fig)
