@@ -98,7 +98,7 @@ class PhotonScanner(object):
 
     def _save_result(self, final=False):
         BAK = '' if final else '.BAK'
-        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_scan{self.run_name}{BAK}.npz"
+        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_scan{self.run_name}{BAK}.scan"
         print(f'saving result final={final}, path = {saveto_path}')
         self.result.saveto(saveto_path)
 
@@ -160,11 +160,11 @@ if __name__ == '__main__':
     best_y = 9.75
     best_z = 10  # Not very accurate, but seems OK
 
-    integration_time = 5
-    start_x = 5.875
-    start_y = 9.15
-    x_pixels = 2
-    y_pixels = 15
+    integration_time = 11
+    start_x = 5.5
+    start_y = 9
+    x_pixels = 28
+    y_pixels = 28
     pixel_size_x = 0.025
     pixel_size_y = 0.025
 
