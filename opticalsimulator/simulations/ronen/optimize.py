@@ -40,9 +40,9 @@ class Optimizer(object):
     CONTINUOUS = 'continuous'
 
     def __init__(self, is_simulation=True, slices_of_interest=None, output_of_interest=None,
-                 macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None,
-                 macro_pixels_x_slm=None, macro_pixels_y_slm=None, sleep_period=0.0, exposure_time=1000,
-                 active_mask_slice=None, run_name='optimizer_result'):
+                 macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None, diffuser_mask=None,
+                 macro_pixels_x_slm=None, macro_pixels_y_slm=None, sleep_period=0.0,
+                 exposure_time=1000, active_mask_slice=None, run_name='optimizer_result'):
         """
         Some numbers:
         - sigma / macro_pixels: it is important to small enough macro_pixels, so enough of them encounter the beam waist
@@ -55,6 +55,7 @@ class Optimizer(object):
         self.output_of_interest = output_of_interest or self.OUTPUT_OF_INTEREST
         self.macro_pixels_x_diffuser = macro_pixels_x_diffuser or self.MACRO_PIXELS_X_DIFFUSER
         self.macro_pixels_y_diffuser = macro_pixels_y_diffuser or self.MACRO_PIXELS_Y_DIFFUSER
+        self.diffuser_mask = diffuser_mask
         self.macro_pixels_x_slm = macro_pixels_x_slm or self.MACRO_PIXELS_X_SLM
         self.macro_pixels_y_slm = macro_pixels_y_slm or self.MACRO_PIXELS_Y_SLM
         self.sleep_period = sleep_period
@@ -91,12 +92,12 @@ class Optimizer(object):
         else:
             self.slm = RealSLMDevice(1)
             self.diffuser = RealSLMDevice(2)
-            self.camera = VimbaCamera(1, exposure_time=self.exposure_time)  # micro-s
+            self.camera = VimbaCamera(0, exposure_time=self.exposure_time)  # micro-s
 
-        self._get_theoretical()
+        # self._get_theoretical()
         self.init_power = None
         self._init_init_power()
-        self._init_diffuser(should_save=True)
+        self._init_diffuser(should_save=True, force_mask=self.diffuser_mask)
         # self.show_input_field()
         self.cur_best_slm_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
         self.iter_num = 0
@@ -112,6 +113,11 @@ class Optimizer(object):
         return phase_mask
 
     def _init_init_power(self):
+        if self.diffuser_mask:
+            print("Not checking initial power because specific diffuser given")
+            self.init_power = 0
+            return
+
         print('Checking Mean initial power')
         N = 8
         powers = []
@@ -173,9 +179,8 @@ class Optimizer(object):
                 duration = round(time.time()-start_time, 2)
                 print(f'took {duration} seconds')
 
-                if self.iter_num % 20 == 0:
-                    self.result.powers = powers
-                    self._save_result()
+                self.result.powers = powers
+                self._save_result()
 
                 yield powers
 
@@ -319,7 +324,7 @@ class Optimizer(object):
 
     def _save_result(self, final=False):
         BAK = '' if final else '.BAK'
-        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_{self.run_name}.npz{BAK}"
+        saveto_path = f"{LOGS_DIR}\\{self.timestamp}_{self.run_name}{BAK}.optimizer"
         self.result.saveto(saveto_path)
 
     # Simulation functions
@@ -386,22 +391,24 @@ if __name__ == '__main__':
         # active_mask_slice = np.index_exp[470:770, 570:770]
         # active_mask_slice = np.index_exp[440:800, 540:800]
         active_mask_slice = None
-        a = 276
-        b = 292
+        a = 334
+        b = 460
+
+        path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-10-5\speckles\diffuser.phase"
+        diffuser_mask = np.load(path)['phase_grid']
 
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
                       output_of_interest=np.index_exp[a-D:a+2+D, b-D:b+2+D],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
+                      diffuser_mask=diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
                       active_mask_slice=active_mask_slice, run_name='real3_diffuser_whole20_fixer')
         g = o.optimize(method=Optimizer.PARTITIONING, iterations=1500)
 
-        path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-09-15\speckles5\speckles5.phase"
-        phase_grid = np.load(path)['phase_grid']
-        o._init_diffuser(True, phase_grid)
         for i in g:
-            pass
+            if i == 5:  # Just so there will be lines of code to break from while debugging
+                pass
     else:  # Simulation
         o = Optimizer(is_simulation=True, run_name='temp',
                       macro_pixels_x_slm=20, macro_pixels_y_slm=20,
