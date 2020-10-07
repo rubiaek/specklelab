@@ -9,21 +9,23 @@ configs = {
         'alpha': 215,  # for 404nm, taken from the data sheet
         'geometry': '1272x1024+1913+-30',
         'monitor': 0,  # If using slmpy
-        'active_mask_slice': np.index_exp[260:480, 640:740]
+        # TODO: We have lots of DC, and it should be 630:780 columns, but then the fixer phase on slm doesn't work...
+        'active_mask_slice': np.index_exp[240:510, 640:740]
     },
     2: {  # SLM no. 2 with 404nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_400nm.bmp',
         'alpha': 95,  # for 404nm, taken from the data sheet
         'geometry': '1272x1024+3193+-30',
         'monitor': 2,  # If using slmpy
-        'active_mask_slice': np.index_exp[330:550, 340:440]
+        # TODO: We have lots of DC, and it should be 353:503 columns, but then the fixer phase on slm doesn't work...
+        'active_mask_slice': np.index_exp[312:582, 363:463]
     },
     3: {  # SLM no. 2 with 808nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_700nm.bmp',
         'alpha': 270,  # for 808nm, extrapolated from the data sheet.
         'geometry': '1272x1024+3193+-30',
         'monitor': 2,  # If using slmpy
-        'active_mask_slice': np.index_exp[330:550, 340:440]
+        'active_mask_slice': np.index_exp[332:552, 365:465]
     }
 }
 
