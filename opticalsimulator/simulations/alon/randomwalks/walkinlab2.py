@@ -22,8 +22,8 @@ def initialize():
         controller1, inner_controller1, controller2, inner_controller2
     slm1, grating1, inner_slm1 = get_slm_device(1)
     slm2, grating2, inner_slm2 = get_slm_device(2)
-    controller1, inner_controller1 = SLMController(slm1), SLMController(inner_slm1)
-    controller2, inner_controller2 = SLMController(slm2), SLMController(inner_slm2)
+    controller1, inner_controller1 = SLMController(grating1), SLMController(inner_slm1)
+    controller2, inner_controller2 = SLMController(grating2), SLMController(inner_slm2)
 
 
 def put_bessel_on_slm(slm_device, alpha=20, sigma=0.3, d=130e-3, general_d=0):
