@@ -11,9 +11,16 @@ class SLMController(object):
     def __init__(self, device: BaseSLMDevice):
         self.device = device
 
+        self.grating_m = 0
+        self.grating_angle = 0
+
     def normal(self):
         self.device.phase_grid.fill(0)
-        self.device.update()
+        self._update()
+
+    def set_grating(self, m, angle):
+        self.grating_m = m
+        self.grating_angle = angle
 
     def put_angular_spectrum_method(self, distance, wavelength, f):
         light_k = 2 * np.pi / wavelength
@@ -30,7 +37,7 @@ class SLMController(object):
         k_z = np.sqrt(k_z_sqr)
 
         self.device.phase_grid = distance * k_z
-        self.device.update()
+        self._update()
 
     def plot_phase_mask(self, allow_wavelength_overflow=False):
         fig, ax = plt.subplots()
@@ -57,12 +64,18 @@ class SLMController(object):
     def load_phase_mask(self, path):
         phase_grid = load_phase_mask(path)
         self.device.phase_grid = phase_grid
-        self.device.update()
+        self._update()
         return phase_grid
 
     def resize_and_put(self, mask, interpolation=cv2.INTER_AREA):
         cv2.resize(mask, (self.device.pixels_x, self.device.pixels_y),
                    dst=self.device.phase_grid, interpolation=interpolation)
+        self.device.update()
+
+    def _update(self):
+        grating = self.grating_m * self.device.x_pixel_indexes * np.cos(self.grating_angle) + \
+                  self.grating_m * self.device.y_pixel_indexes * np.sin(self.grating_angle)
+        self.device.phase_grid += grating
         self.device.update()
 
 
