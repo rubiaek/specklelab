@@ -10,6 +10,7 @@ from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 
 f = 300
 wavelength = 400e-6
+encoding_method = 0
 
 slm1, grating1, inner_slm1 = None, None, None
 slm2, grating2, inner_slm2 = None, None, None
@@ -25,20 +26,24 @@ def initialize():
     controller1, inner_controller1 = SLMController(grating1), SLMController(inner_slm1)
     controller2, inner_controller2 = SLMController(grating2), SLMController(inner_slm2)
 
+    plt.pause(0.5)
+    slm1.restore_position()
+    slm2.restore_position()
 
-def put_bessel_on_slm(slm_device, alpha=20, sigma=0.3, d=130e-3, general_d=0):
+
+def put_bessel_on_slm(slm_device, alpha=20, sigma=0.3, d=130e-3, diffraction_angle=np.pi * 3 / 4, general_d=0,
+                      global_phase=1.2):
     encoder = Encoder()
     # encoder.should_plot_debug = True
     # encoder.should_plot_phase_mask = True
-    diffraction_angle = np.pi * 3 / 4
     encoder.set_diffraction_grating(d, diffraction_angle)
     encoder.set_general_grating(-general_d, diffraction_angle)
-    encoder.global_phase = 1.2
+    encoder.global_phase = global_phase
 
     def y_bessel_func(xs, ys): return scipy.special.jv(0, alpha * ys) * np.exp(
         -(xs ** 2 + ys ** 2) / (2 * sigma ** 2))
 
-    encoder.encode_fourier(slm_device, y_bessel_func, 0, f, wavelength)
+    encoder.encode_fourier(slm_device, y_bessel_func, encoding_method, f, wavelength)
     slm_device.update()
 
 
@@ -66,6 +71,28 @@ def plot_phase_masks():
     controller = SLMController(slm)
     fig, ax = controller.plot_phase_mask()
     ax.set_title('slm2 phase mask - Angular Spectrum Propagation')
+
+
+def propagate_bessel():
+    initialize()
+    slm2.allow_wavelength_overflow = False
+
+    exposure_time = 400000  # In micro-sec, which is a lot...
+    # From what I found, grating doesn't help...
+
+    # Units in mm, as always
+    max_distance = 300
+    dz = 10
+
+    # Put the bessel:
+    encoding_method = 1
+    put_bessel_on_slm(inner_slm1, sigma=0.4, alpha=30, d=80e-3, diffraction_angle=np.pi * 4 / 5, global_phase = 0)
+    for z in np.arange(0, max_distance, dz):
+        print(f'Propagating z={z}')
+        put_propagation_pattern(inner_slm2, z)
+
+        # TODO: Take picture, and save everything...
+        plt.pause(1)
 
 
 if __name__ == '__main__':

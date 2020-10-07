@@ -20,7 +20,7 @@ class GratingDevice(BaseSLMDevice):
         self.grating_angle = angle
 
     def update(self):
-        grating = self.grating_m * self.device.x_pixel_indexes * np.cos(self.grating_angle) + \
-                  self.grating_m * self.device.y_pixel_indexes * np.sin(self.grating_angle)
+        grating = self.grating_m * self.inner_device.x_pixel_indexes * np.cos(self.grating_angle) + \
+                  self.grating_m * self.inner_device.y_pixel_indexes * np.sin(self.grating_angle)
         self.inner_device.phase_grid = self.phase_grid + grating
         self.inner_device.update()
