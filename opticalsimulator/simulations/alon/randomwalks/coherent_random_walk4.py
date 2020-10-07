@@ -7,10 +7,9 @@ import scipy.special
 from matplotlib import pyplot as plt
 
 from opticalsimulator import Borders, BasicCamera, ZScanner, OpticalSystem, \
-    GaussianLightSource, SLMMask, FourierLens, AngularMomentumPropagator, Mask, get_borders_around_center
+    GaussianLightSource, SLMMask, FourierLens, AngularMomentumPropagator
 from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import Encoder
-from opticalsimulator.simulations.alon.randomwalks.utils import FieldCamera, FieldCropper, AmplitudeFlattener, \
-    analyse_z0_field
+from opticalsimulator.simulations.alon.randomwalks.utils import FieldCamera, FieldCropper, analyse_z0_field
 from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLMDevice
 
 wavelength = 633e-6
@@ -106,7 +105,7 @@ def simulate():
     encoder.should_plot_debug = True
     encoder.should_plot_phase_mask = True
     encoder.set_diffraction_grating(d, diffraction_angle)
-    encoder.set_general_grating(-d/0.2, diffraction_angle)
+    encoder.set_general_grating(-d / 0.2, diffraction_angle)
     encoder.global_phase = 1.2
 
     camera_size = 1
@@ -155,7 +154,7 @@ def test_beam_center():
     encoder.set_diffraction_grating(0.1, 0)
     encoder.global_phase = 0.1
 
-    encoder.encode_fourier(slm_device, lambda xs, ys: 1e9* np.exp(- (xs/10) ** 2 - (ys/10) ** 2), 1, 1e5, 100e-6)
+    encoder.encode_fourier(slm_device, lambda xs, ys: 1e9 * np.exp(- (xs / 10) ** 2 - (ys / 10) ** 2), 1, 1e5, 100e-6)
 
 
 def main():

@@ -8,13 +8,21 @@ from opticalsimulator.simulations.alon.slm.labslm import get_slm_device
 from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLMDevice
 from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 
-slm1, inner_slm1 = get_slm_device(1, True)
-slm2, inner_slm2 = get_slm_device(2, True)
-controller1, inner_controller1 = SLMController(slm1), SLMController(inner_slm1)
-controller2, inner_controller2 = SLMController(slm2), SLMController(inner_slm2)
-
 f = 300
 wavelength = 400e-6
+
+slm1, inner_slm1 = None, None
+slm2, inner_slm2 = None, None
+controller1, inner_controller1 = None, None
+controller2, inner_controller2 = None, None
+
+
+def initialize():
+    global slm1, inner_slm1, slm2, inner_slm2, controller1, inner_controller1, controller2, inner_controller2
+    slm1, inner_slm1 = get_slm_device(1)
+    slm2, inner_slm2 = get_slm_device(2)
+    controller1, inner_controller1 = SLMController(slm1), SLMController(inner_slm1)
+    controller2, inner_controller2 = SLMController(slm2), SLMController(inner_slm2)
 
 
 def put_bessel_on_slm(slm_device, alpha=20, sigma=0.3, d=130e-3, general_d=0):

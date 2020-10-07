@@ -31,7 +31,7 @@ class MonitorSLMDevice(BaseSLMDevice):
 
         if mpl.get_backend() != 'TkAgg':
             warnings.warn("You are not using 'TkAgg' as the backend of matplotlib. "
-                          "Therefor, slm device figure will not be as needed")
+                          "Therefore, slm device figure will not be as needed")
         else:
             self.fig.canvas.toolbar.pack_forget()
 

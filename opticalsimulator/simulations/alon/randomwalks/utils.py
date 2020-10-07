@@ -1,3 +1,5 @@
+from typing import Optional
+
 import matplotlib.axes
 import numpy as np
 import scipy.special
@@ -46,13 +48,13 @@ class FieldCropper(OpticalDevice):
 
 class FieldCamera(OpticalDevice):
     def __init__(self):
-        self.field: FieldGrid = None
+        self.field: Optional[FieldGrid] = None
 
     def prop_through(self, field: FieldGrid):
         self.field = FieldGrid(field.Xs.copy(), field.Ys.copy(), field.Es.copy())
 
 
-def analyse_z0_field(cropped_field: FieldGrid, all_field: FieldGrid, x_bounds, fit_bounds=None):
+def analyse_z0_field(cropped_field: FieldGrid, all_field: Optional[FieldGrid], x_bounds, fit_bounds=None):
     if all_field:
         full_intensity = np.sum(np.abs(all_field.Es) ** 2)
         cropped_intensity = np.sum(np.abs(cropped_field.Es) ** 2)
@@ -67,14 +69,14 @@ def analyse_z0_field(cropped_field: FieldGrid, all_field: FieldGrid, x_bounds, f
     row_intensity: np.ndarray = np.abs(field.Es[y_row, :]) ** 2
     center_index = row_intensity.argmax()
     row_intensity /= row_intensity[center_index]
-    center_x = xs[center_index]
+    # center_x = xs[center_index]
 
     relevant_xs = np.logical_and(xs > x_bounds[0], xs < x_bounds[1])
     xs = xs[relevant_xs]
     intensity = row_intensity[relevant_xs]
 
     if fit_bounds:
-        def fit_func1(x, alpha): return scipy.special.jv(0, alpha * (x - center_x)) ** 2
+        # def fit_func1(x, alpha): return scipy.special.jv(0, alpha * (x - center_x)) ** 2
 
         def fit_func2(x, alpha, center): return scipy.special.jv(0, alpha * (x - center)) ** 2
 

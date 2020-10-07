@@ -2,7 +2,6 @@ import numpy as np
 from matplotlib import pyplot as plt
 
 from opticalsimulator import Borders
-from opticalsimulator.simulations.alon.slm.basedevice import BaseSLMDevice
 from opticalsimulator.simulations.alon.slm.monitordevice import MonitorSLMDevice
 from opticalsimulator.simulations.alon.slm.sizeadapterdevice import SizeAdapterDevice
 from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
@@ -38,7 +37,7 @@ configs = {
 }
 
 
-def get_slm_device(config_num, active_area_only=False):
+def get_slm_device(config_num) -> (MonitorSLMDevice, SizeAdapterDevice):
     config = configs[config_num]
     correction_pattern = load_correction_pattern(config['correction_path'])
 
@@ -50,17 +49,15 @@ def get_slm_device(config_num, active_area_only=False):
                               monitor_position_x, monitor_position_y, f'SLM{config_num}',
                               correction_pattern)
 
-    if active_area_only:
-        mask = config['active_mask_slice']
-        borders = Borders(mask[1].start, mask[0].start, mask[1].stop, mask[0].stop)
-        inner_device = SizeAdapterDevice(device, borders)
-        return device, inner_device
-    else:
-        return device
+    mask = config['active_mask_slice']
+    borders = Borders(mask[1].start, mask[0].start, mask[1].stop, mask[0].stop)
+    inner_device = SizeAdapterDevice(device, borders)
+    return device, inner_device
 
 
-def get_slm_controller(config_num) -> SLMController:
-    return SLMController(get_slm_device(config_num, False))
+def get_slm_controller(config_num) -> (SLMController, SLMController):
+    device, inner_device = get_slm_device(config_num)
+    return SLMController(device), SLMController(inner_device)
 
 
 def load_correction_pattern(path):
