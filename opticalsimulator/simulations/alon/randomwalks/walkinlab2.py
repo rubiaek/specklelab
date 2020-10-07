@@ -1,16 +1,22 @@
+import datetime
+import os
+
 import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
-from opticalsimulator import Borders
+from opticalsimulator import Borders, VimbaCamera
 from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import Encoder
 from opticalsimulator.simulations.alon.slm.labslm import get_slm_device
+from opticalsimulator.simulations.alon.slm.monitordevice import MonitorSLMDevice
 from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLMDevice
 from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 
 f = 300
 wavelength = 400e-6
 encoding_method = 0
+
+RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon\results"
 
 slm1, grating1, inner_slm1 = None, None, None
 slm2, grating2, inner_slm2 = None, None, None
@@ -74,25 +80,39 @@ def plot_phase_masks():
 
 
 def propagate_bessel():
-    initialize()
-    slm2.allow_wavelength_overflow = False
-
-    exposure_time = 400000  # In micro-sec, which is a lot...
+    global encoding_method
     # From what I found, grating doesn't help...
+
+    slm2.allow_wavelength_overflow = False
 
     # Units in mm, as always
     max_distance = 300
     dz = 10
-
-    # Put the bessel:
     encoding_method = 1
-    put_bessel_on_slm(inner_slm1, sigma=0.4, alpha=30, d=80e-3, diffraction_angle=np.pi * 4 / 5, global_phase = 0)
-    for z in np.arange(0, max_distance, dz):
-        print(f'Propagating z={z}')
-        put_propagation_pattern(inner_slm2, z)
 
-        # TODO: Take picture, and save everything...
-        plt.pause(1)
+    exposure_time = 400000  # In micro-sec, which is a lot...
+
+    timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
+    results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
+
+    with VimbaCamera(1, exposure_time) as cam:
+        # Put the bessel:
+        put_bessel_on_slm(inner_slm1, sigma=0.4, alpha=30, d=80e-3, diffraction_angle=np.pi * 4 / 5, global_phase=0)
+        assert isinstance(slm1, MonitorSLMDevice)
+        assert isinstance(slm2, MonitorSLMDevice)
+        phase_mask = slm1.get_lcos_phase_mask()
+        phase_mask.save_phase_mask(os.path.join(results_dir, 'slm1_bessel.npz'))
+
+        for z in np.arange(0, max_distance, dz):
+            print(f'Propagating z={z}')
+            put_propagation_pattern(inner_slm2, z)
+            phase_mask = slm2.get_lcos_phase_mask()
+            mask_name = f'slm2_prop={int(z)}.npz'
+            phase_mask.save_phase_mask(os.path.join(results_dir, mask_name))
+
+            plt.pause(0.5)
+            pic_name = f'z={int(z)}.npz'
+            cam.save_image(os.path.join(results_dir, pic_name))
 
 
 if __name__ == '__main__':
