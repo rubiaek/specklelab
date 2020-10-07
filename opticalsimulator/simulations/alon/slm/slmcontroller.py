@@ -11,16 +11,9 @@ class SLMController(object):
     def __init__(self, device: BaseSLMDevice):
         self.device = device
 
-        self.grating_m = 0
-        self.grating_angle = 0
-
     def normal(self):
         self.device.phase_grid.fill(0)
         self._update()
-
-    def set_grating(self, m, angle):
-        self.grating_m = m
-        self.grating_angle = angle
 
     def put_angular_spectrum_method(self, distance, wavelength, f):
         light_k = 2 * np.pi / wavelength
@@ -73,9 +66,6 @@ class SLMController(object):
         self.device.update()
 
     def _update(self):
-        grating = self.grating_m * self.device.x_pixel_indexes * np.cos(self.grating_angle) + \
-                  self.grating_m * self.device.y_pixel_indexes * np.sin(self.grating_angle)
-        self.device.phase_grid += grating
         self.device.update()
 
 

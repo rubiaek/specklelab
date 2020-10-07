@@ -11,16 +11,17 @@ from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 f = 300
 wavelength = 400e-6
 
-slm1, inner_slm1 = None, None
-slm2, inner_slm2 = None, None
+slm1, grating1, inner_slm1 = None, None, None
+slm2, grating2, inner_slm2 = None, None, None
 controller1, inner_controller1 = None, None
 controller2, inner_controller2 = None, None
 
 
 def initialize():
-    global slm1, inner_slm1, slm2, inner_slm2, controller1, inner_controller1, controller2, inner_controller2
-    slm1, inner_slm1 = get_slm_device(1)
-    slm2, inner_slm2 = get_slm_device(2)
+    global slm1, grating1, inner_slm1, slm2, grating2, inner_slm2, \
+        controller1, inner_controller1, controller2, inner_controller2
+    slm1, grating1, inner_slm1 = get_slm_device(1)
+    slm2, grating2, inner_slm2 = get_slm_device(2)
     controller1, inner_controller1 = SLMController(slm1), SLMController(inner_slm1)
     controller2, inner_controller2 = SLMController(slm2), SLMController(inner_slm2)
 
