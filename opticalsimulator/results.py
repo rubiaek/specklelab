@@ -9,6 +9,99 @@ from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 LOGS_DIR = "C:\\temp"
 
 
+class FullOptimizerExperimentResult(object):
+    def __init__(self):
+        self.diffuser = None
+        self.fixer = None
+
+        self.blue_orig = np.zeros((2, 2))
+        self.blue_speckles = np.zeros((2, 2))
+        self.blue_fixed = np.zeros((2, 2))
+
+        self.red_X = None
+        self.red_Y = None
+        self.red_orig = np.zeros((2, 2))
+        self.red_speckles = np.zeros((2, 2))
+        self.red_fixed = np.zeros((2, 2))
+
+    def show(self):
+        fig, axes = plt.subplots(3, 2)
+
+        im = axes[0, 1].imshow(self.blue_orig)
+        fig.colorbar(im, ax=axes[0, 1])
+        axes[0, 1].set_title('Blue Orig')
+
+        im = axes[1, 1].imshow(self.blue_speckles)
+        fig.colorbar(im, ax=axes[1, 1])
+        axes[1, 1].set_title('Blue Speckles')
+
+        im = axes[2, 1].imshow(self.blue_fixed)
+        fig.colorbar(im, ax=axes[2, 1])
+        axes[2, 1].set_title('Blue Fixed')
+
+        my_mesh(self.red_X, self.red_Y, self.red_orig, axes[0, 0])
+        axes[0, 0].invert_xaxis()
+        axes[0, 0].set_title(f'Red orig')
+
+        my_mesh(self.red_X, self.red_Y, self.red_speckles, axes[1, 0])
+        axes[1, 0].invert_xaxis()
+        axes[1, 0].set_title(f'Red Speckles')
+
+        my_mesh(self.red_X, self.red_Y, self.red_fixed, axes[2, 0])
+        axes[2, 0].invert_xaxis()
+        axes[2, 0].set_title(f'Red fixed')
+
+        fig.show()
+
+    def saveto(self, path):
+            f = open(path, 'wb')
+            np.savez(f,
+                     diffuser=self.diffuser,
+                     fixer=self.fixer,
+
+                     blue_orig=self.blue_orig,
+                     blue_speckles=self.blue_speckles,
+                     blue_fixed=self.blue_fixed,
+
+                     red_X=self.red_X,
+                     red_Y=self.red_Y,
+                     red_orig=self.red_orig,
+                     red_speckles=self.red_speckles,
+                     red_fixed=self.red_fixed,
+                     )
+            f.close()
+
+    def loadfrom(self, path=None):
+        if path is None:
+            paths = glob.glob(f"{LOGS_DIR}\\*scan*.npz*")
+            for i, path in enumerate(paths):
+                print(f'{i}: {path}')
+            choice = int(input('which one?'))
+            path = paths[choice]
+        elif path == 0:
+            path = pyperclip.paste()
+
+        path = path.strip('"')
+        path = path.strip("'")
+
+        f = open(path, 'rb')
+        data = np.load(f, allow_pickle=True)
+        self.diffuser = data['diffuser']
+        self.fixer = data['fixer']
+
+        self.blue_orig = data['blue_orig']
+        self.blue_speckles = data['blue_speckles']
+        self.blue_fixed = data['blue_fixed']
+
+        self.red_X = data['red_X']
+        self.red_Y = data['red_Y']
+        self.red_orig = data['red_orig']
+        self.red_speckles = data['red_speckles']
+        self.red_fixed = data['red_fixed']
+
+        f.close()
+
+
 class OptimizerResult(object):
     def __init__(self, diffuser_phase_grid=None, original_speckle_pattern=None, best_result=None,
                  slm_phase_grid=None, powers=None):

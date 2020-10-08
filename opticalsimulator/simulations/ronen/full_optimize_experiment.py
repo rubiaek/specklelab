@@ -6,8 +6,11 @@ import matplotlib.pyplot as plt
 
 from opticalsimulator.elements.realslm import RealSLMDevice
 from opticalsimulator.elements.realcamera import VimbaCamera
+from opticalsimulator.results import FullOptimizerExperimentResult
 from opticalsimulator.simulations.ronen.optimize import Optimizer
 from opticalsimulator.simulations.ronen.photon_scan import PhotonScanner
+
+LOGS_DIR = "C:\\temp"
 
 
 class OptimizingExperiment(object):
@@ -22,54 +25,12 @@ class OptimizingExperiment(object):
         self.slm2 = None
         self._init_slms()
 
-        self.fig, self.axes = plt.subplots(3, 2)
-        self.blue_orig = None
-        self.blue_speckles = None
-        self.blue_fixed = None
-        self.red_orig = None
-        self.red_speckles = None
-        self.red_fixed = None
+        self.result = FullOptimizerExperimentResult()
+        self.result.diffuser = self.diffuser_mask_A
+        self._init_red_area()
 
         self.dir_path = self._init_results_dir()
         shutil.copyfile(self.diffuser_path, os.path.join(self.dir_path, 'diffuser.diffuser'))
-
-    def run(self):
-        print('--> Pre measurments <--')
-        self.slm2.alpha = 95
-        self.slm2.normal()
-        self.blue_orig = self.take_picture(name='blue_before.cam')
-        imax = self.axes[0, 1].imshow(self.blue_orig)
-        self.fig.colorbar(imax, ax=self.axes[0, 1])
-
-        self.slm2.alpha = 135
-        self.slm2.update()
-        scanner1 = self.scan(name='red_before.scan', integration_time=1, quick=True)
-        scanner1.plot_coincidence('Before', self.axes[0, 0])
-
-        print('--> Speckle Measurements <--')
-        self.slm2.alpha = 95
-        self.slm2.update_phase_in_active(self.diffuser_mask_A)
-        self.take_picture(name='blue_speckles_alpha=95.cam')
-
-        self.slm2.alpha = 135
-        self.slm2.update()
-        self.take_picture(name='blue_speckles_alpha=135.cam')
-        self.scan(name='red_speckles_alpha=135.scan', integration_time=1, quick=False)
-
-        print('--> Getting Fixer Phase <--')
-        self.slm2.alpha = 95
-        self.slm2.update()
-        self.fixing_phase = self.get_fixing_phase()
-
-        print('--> Post Measurements <--')
-        self.slm2.alpha = 95
-        self.slm2.update()
-        self.slm1.update_phase_in_active(self.fixing_phase)
-        self.take_picture(name='blue_after_optimize_alpha=95.cam')
-        self.slm2.alpha = 135
-        self.slm2.update()
-        self.take_picture(name='blue_after_optimize_alpha=135.cam')
-        self.scan(name='red_after_optimize_alpha=135.scan', integration_time=1, quick=False)
 
     def _init_results_dir(self):
         timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
@@ -82,30 +43,100 @@ class OptimizingExperiment(object):
         self.slm1 = RealSLMDevice(1)
         self.slm2 = RealSLMDevice(2, use_mirror=True)
 
+    def _init_red_area(self):
+        self.start_x = 5.5
+        self.start_y = 9
+        self.x_pixels = 28
+        self.y_pixels = 28
+        self.pixel_size_x = 0.025
+        self.pixel_size_y = 0.025
+
+        self.red_X = np.linspace(self.start_x, self.start_x+(self.x_pixels-1)*self.pixel_size_x, self.x_pixels)
+        self.red_Y = np.linspace(self.start_y, self.start_y+(self.y_pixels-1)*self.pixel_size_y, self.y_pixels)
+        self.red_Y = self.red_Y[::-1]
+
+        self.result.red_X = self.red_X
+        self.result.red_Y = self.red_Y
+
+    def run(self):
+        self.pre_measurements()
+        self.speckle_measurements()
+        self.fix()
+        self.post_measurements()
+
+    def pre_measurements(self):
+        print('--> Pre measurments <--')
+        self.slm2.alpha = 95
+        self.slm2.normal()
+        self.result.blue_orig = self.take_picture(name='blue_before.cam')
+        self._save_result()
+
+        self.slm2.alpha = 135
+        self.slm2.update()
+        self.result.red_orig = self.scan(name='red_before.scan', integration_time=1, quick=True)
+        self._save_result()
+
+    def speckle_measurements(self):
+        print('--> Speckle Measurements <--')
+        self.slm2.alpha = 95
+        self.slm2.update_phase_in_active(self.diffuser_mask_A)
+        self.result.blue_speckles = self.take_picture(name='blue_speckles_alpha=95.cam')
+        self._save_result()
+
+        self.slm2.alpha = 135
+        self.slm2.update()
+        self.take_picture(name='blue_speckles_alpha=135.cam')
+        self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=1, quick=True)
+        self._save_result()
+
+    def fix(self):
+        print('--> Getting Fixer Phase <--')
+        self.slm2.alpha = 95
+        self.slm2.update()
+        self.fixing_phase = self.get_fixing_phase()
+        self.result.fixer = self.fixing_phase
+        self._save_result()
+
+    def post_measurements(self):
+        print('--> Post Measurements <--')
+        self.slm2.alpha = 95
+        self.slm2.update()
+        self.slm1.update_phase_in_active(self.fixing_phase)
+        self.result.blue_fixed = self.take_picture(name='blue_after_optimize_alpha=95.cam')
+        self._save_result()
+
+        self.slm2.alpha = 135
+        self.slm2.update()
+        self.take_picture(name='blue_after_optimize_alpha=135.cam')
+        self.result.red_fixed = self.scan(name='red_after_optimize_alpha=135.scan', integration_time=1, quick=True)
+        self._save_result()
+
+    def _save_result(self):
+        saveto_path = os.path.join(self.dir_path, 'full_result.foe')
+        self.result.saveto(saveto_path)
+
     def close_slms(self):
         self.slm1.close()
         self.slm2.close()
 
     def scan(self, name, integration_time, quick=False):
-        start_x = 5.5
-        start_y = 9
-        x_pixels = 28
-        y_pixels = 28
-        pixel_size_x = 0.025
-        pixel_size_y = 0.025
+        x_pixels = self.x_pixels
+        y_pixels = self.y_pixels
+        pixel_size_x = self.pixel_size_x
+        pixel_size_y = self.pixel_size_y
 
         if quick:
-            x_pixels = 14
-            y_pixels = 14
-            pixel_size_x = 0.05
-            pixel_size_y = 0.05
+            x_pixels = 7
+            y_pixels = 7
+            pixel_size_x = 0.1
+            pixel_size_y = 0.1
 
         saveto_path = os.path.join(self.dir_path, name)
 
-        scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                                saveto_path=saveto_path)
+        scanner = PhotonScanner(integration_time, self.start_x, self.start_y, x_pixels, y_pixels,
+                                pixel_size_x, pixel_size_y, saveto_path=saveto_path)
         scanner.scan()
-        return scanner
+        return scanner.coincidences
 
     def take_picture(self, name, exposure_time=150):
         cam = VimbaCamera(0, exposure_time=exposure_time)

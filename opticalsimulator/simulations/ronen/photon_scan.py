@@ -74,7 +74,7 @@ class PhotonScanner(object):
 
                     # In case you want it tp flash once in a while... Better to just look at result file with
                     # another ipython so it will be interactive and not "not responding"...
-                    if count % 400 == 0:
+                    if count % 40000 == 0:
                         plt.close(1338)
                         fig, ax = plt.subplots(num=1338)
                         my_mesh(self.X, self.Y, self.coincidences, ax)
