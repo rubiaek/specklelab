@@ -63,6 +63,7 @@ class VimbaCamera(OpticalDevice):
         f = open(path, 'wb')
         np.savez(f, image=im)
         f.close()
+        return im
 
     def load_image(self, path, show=True):
         im = np.load(path)['image']
