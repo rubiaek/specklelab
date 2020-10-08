@@ -15,7 +15,7 @@ class LCoSPhaseMask(object):
         assert isinstance(fig, matplotlib.figure.Figure)
         assert isinstance(ax, matplotlib.axes.Axes)
 
-        im = ax.imshow(self.phase_grid, vmin=0, vmax=255)
+        im = ax.imshow(self.phase_grid, vmin=0, vmax=255, cmap='gray')
         fig.colorbar(im, ax=ax)
         return fig, ax
 
