@@ -86,7 +86,7 @@ class OptimizingExperiment(object):
         self.slm2.alpha = 135
         self.slm2.update()
         self.take_picture(name='blue_speckles_alpha=135.cam')
-        self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=1, quick=True)
+        self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=1, quick=False)
         self._save_result()
 
     def fix(self):
@@ -108,7 +108,7 @@ class OptimizingExperiment(object):
         self.slm2.alpha = 135
         self.slm2.update()
         self.take_picture(name='blue_after_optimize_alpha=135.cam')
-        self.result.red_fixed = self.scan(name='red_after_optimize_alpha=135.scan', integration_time=1, quick=True)
+        self.result.red_fixed = self.scan(name='red_after_optimize_alpha=135.scan', integration_time=1, quick=False)
         self._save_result()
 
     def _save_result(self):
@@ -126,10 +126,10 @@ class OptimizingExperiment(object):
         pixel_size_y = self.pixel_size_y
 
         if quick:
-            x_pixels = 7
-            y_pixels = 7
-            pixel_size_x = 0.1
-            pixel_size_y = 0.1
+            x_pixels = 14
+            y_pixels = 14
+            pixel_size_x = 0.050
+            pixel_size_y = 0.050
 
         saveto_path = os.path.join(self.dir_path, name)
 
@@ -190,6 +190,6 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = 'C:\\temp\\1.diffuser'
+    diffuser_path = 'C:\\temp\\2.diffuser'
     oe = OptimizingExperiment(diffuser_path)
     oe.run()

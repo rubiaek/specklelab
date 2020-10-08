@@ -51,6 +51,21 @@ class FullOptimizerExperimentResult(object):
         axes[2, 0].invert_xaxis()
         axes[2, 0].set_title(f'Red fixed')
 
+        # Showing only relevant part of blue
+        row_max, col_max = np.unravel_index(np.argmax(self.blue_orig, axis=None), self.blue_orig.shape)
+        xrange_in_um = np.abs(self.red_X[-1] - self.red_X[0]) * 1000
+        yrange_in_um = np.abs(self.red_Y[-1] - self.red_Y[0]) * 1000
+        x_pixels_cam = xrange_in_um / 4.8
+        y_pixels_cam = yrange_in_um / 4.8
+        x_pixels_to_side = int(x_pixels_cam / 2)
+        y_pixels_to_side = int(y_pixels_cam / 2)
+        axes[0, 1].set_xlim([col_max - x_pixels_to_side, col_max + x_pixels_to_side])
+        axes[0, 1].set_ylim([row_max - y_pixels_to_side, row_max + y_pixels_to_side])
+        axes[1, 1].set_xlim([col_max - x_pixels_to_side, col_max + x_pixels_to_side])
+        axes[1, 1].set_ylim([row_max - y_pixels_to_side, row_max + y_pixels_to_side])
+        axes[2, 1].set_xlim([col_max - x_pixels_to_side, col_max + x_pixels_to_side])
+        axes[2, 1].set_ylim([row_max - y_pixels_to_side, row_max + y_pixels_to_side])
+
         fig.show()
 
     def saveto(self, path):
