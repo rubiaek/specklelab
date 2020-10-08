@@ -30,7 +30,9 @@ class OptimizingExperiment(object):
         self._init_red_area()
 
         self.dir_path = self._init_results_dir()
-        shutil.copyfile(self.diffuser_path, os.path.join(self.dir_path, 'diffuser.diffuser'))
+        diffuser_shape = self.diffuser_mask_A.shape
+        shutil.copyfile(self.diffuser_path, os.path.join(self.dir_path,
+                                                         f'diffuser_{diffuser_shape[0]}X{diffuser_shape[1]}.diffuser'))
 
     def _init_results_dir(self):
         timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
@@ -73,7 +75,7 @@ class OptimizingExperiment(object):
 
         self.slm2.alpha = 135
         self.slm2.update()
-        self.result.red_orig = self.scan(name='red_before.scan', integration_time=1, quick=True)
+        self.result.red_orig = self.scan(name='red_before.scan', integration_time=1, quick=False)
         self._save_result()
 
     def speckle_measurements(self):
@@ -86,7 +88,7 @@ class OptimizingExperiment(object):
         self.slm2.alpha = 135
         self.slm2.update()
         self.take_picture(name='blue_speckles_alpha=135.cam')
-        self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=1, quick=False)
+        self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=5, quick=False)
         self._save_result()
 
     def fix(self):
@@ -108,7 +110,7 @@ class OptimizingExperiment(object):
         self.slm2.alpha = 135
         self.slm2.update()
         self.take_picture(name='blue_after_optimize_alpha=135.cam')
-        self.result.red_fixed = self.scan(name='red_after_optimize_alpha=135.scan', integration_time=1, quick=False)
+        self.result.red_fixed = self.scan(name='red_after_optimize_alpha=135.scan', integration_time=2, quick=False)
         self._save_result()
 
     def _save_result(self):
@@ -171,7 +173,7 @@ class OptimizingExperiment(object):
 
         saveto_path = os.path.join(self.dir_path, 'optimization.optimize')
 
-        o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[focus_y:focus_y + 2, focus_x:focus_x + 2],
+        o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[focus_y-1:focus_y+1, focus_x-1:focus_x+1],
                       output_of_interest=np.index_exp[focus_y - D:focus_y + 2 + D, focus_x - D:focus_x + 2 + D],
                       diffuser_mask=self.diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
@@ -190,6 +192,6 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = 'C:\\temp\\2.diffuser'
+    diffuser_path = 'C:\\temp\\3.diffuser'
     oe = OptimizingExperiment(diffuser_path)
     oe.run()

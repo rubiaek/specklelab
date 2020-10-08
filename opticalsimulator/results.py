@@ -66,6 +66,8 @@ class FullOptimizerExperimentResult(object):
         axes[2, 1].set_xlim([col_max - x_pixels_to_side, col_max + x_pixels_to_side])
         axes[2, 1].set_ylim([row_max - y_pixels_to_side, row_max + y_pixels_to_side])
 
+        # fig.tight_layout(pad=0.05, h_pad=0.1, w_pad=0.05) # TODO: good params here
+        fig.tight_layout()
         fig.show()
 
     def saveto(self, path):
