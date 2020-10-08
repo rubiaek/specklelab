@@ -25,7 +25,7 @@ class FullOptimizerExperimentResult(object):
         self.red_fixed = np.zeros((2, 2))
 
     def show(self):
-        fig, axes = plt.subplots(3, 2)
+        fig, axes = plt.subplots(3, 2, constrained_layout=True)
 
         im = axes[0, 1].imshow(self.blue_orig)
         fig.colorbar(im, ax=axes[0, 1])
@@ -57,17 +57,21 @@ class FullOptimizerExperimentResult(object):
         yrange_in_um = np.abs(self.red_Y[-1] - self.red_Y[0]) * 1000
         x_pixels_cam = xrange_in_um / 4.8
         y_pixels_cam = yrange_in_um / 4.8
+
+        # Red features are twice as big as blue features, so before we had the right size in mms,
+        # but here we normalize have the same features in frame
+        x_pixels_cam /= 2
+        y_pixels_cam /= 2
+
         x_pixels_to_side = int(x_pixels_cam / 2)
         y_pixels_to_side = int(y_pixels_cam / 2)
         axes[0, 1].set_xlim([col_max - x_pixels_to_side, col_max + x_pixels_to_side])
-        axes[0, 1].set_ylim([row_max - y_pixels_to_side, row_max + y_pixels_to_side])
+        axes[0, 1].set_ylim([row_max + y_pixels_to_side, row_max - y_pixels_to_side])
         axes[1, 1].set_xlim([col_max - x_pixels_to_side, col_max + x_pixels_to_side])
-        axes[1, 1].set_ylim([row_max - y_pixels_to_side, row_max + y_pixels_to_side])
+        axes[1, 1].set_ylim([row_max + y_pixels_to_side, row_max - y_pixels_to_side])
         axes[2, 1].set_xlim([col_max - x_pixels_to_side, col_max + x_pixels_to_side])
-        axes[2, 1].set_ylim([row_max - y_pixels_to_side, row_max + y_pixels_to_side])
+        axes[2, 1].set_ylim([row_max + y_pixels_to_side, row_max - y_pixels_to_side])
 
-        # fig.tight_layout(pad=0.05, h_pad=0.1, w_pad=0.05) # TODO: good params here
-        fig.tight_layout()
         fig.show()
 
     def saveto(self, path):
