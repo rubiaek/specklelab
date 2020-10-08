@@ -16,7 +16,7 @@ f = 300
 wavelength = 400e-6
 encoding_method = 0
 
-RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon\results"
+RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
 
 slm1, grating1, inner_slm1 = None, None, None
 slm2, grating2, inner_slm2 = None, None, None
@@ -83,8 +83,6 @@ def propagate_bessel():
     global encoding_method
     # From what I found, grating doesn't help...
 
-    slm2.allow_wavelength_overflow = False
-
     # Units in mm, as always
     max_distance = 300
     dz = 10
@@ -94,8 +92,9 @@ def propagate_bessel():
 
     timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
     results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
+    os.mkdir(results_dir)
 
-    with VimbaCamera(1, exposure_time) as cam:
+    with VimbaCamera(0, exposure_time) as cam:
         # Put the bessel:
         put_bessel_on_slm(inner_slm1, sigma=0.4, alpha=30, d=80e-3, diffraction_angle=np.pi * 4 / 5, global_phase=0)
         assert isinstance(slm1, MonitorSLMDevice)
