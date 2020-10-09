@@ -10,12 +10,17 @@ from opticalsimulator.simulations.alon.randomwalks import fitter
 
 
 class BesselInitialLight(LightSource):
-    def __init__(self, alpha: float):
-        super().__init__()
+    def __init__(self, alpha: float, sigma: float = 0, wavelength=1):
+        super().__init__(wavelength=wavelength)
         self.alpha = alpha
+        self.sigma = sigma
 
     def get_intensity(self, xs, ys) -> np.ndarray:
-        return scipy.special.jv(0, self.alpha * xs)
+        bessel = scipy.special.jv(0, self.alpha * xs)
+        if self.sigma != 0:
+            gaussian = np.exp(-(xs ** 2 + ys ** 2) / (2 * self.sigma ** 2))
+            bessel *= gaussian
+        return bessel
 
 
 class AmplitudeFlattener(OpticalDevice):
@@ -132,6 +137,6 @@ def analyse_z0_field(cropped_field: FieldGrid, all_field: Optional[FieldGrid], x
     phases = np.mod(phases, np.pi)
     ax.plot(xs, phases, '.')
     # ax.set_ylim(0, np.pi)
-    ax.set_ylim(0, 2*np.pi)
+    ax.set_ylim(0, 2 * np.pi)
     ax.set_xlabel('x [mm]')
     ax.set_ylabel('phase mod pi [rad]')
