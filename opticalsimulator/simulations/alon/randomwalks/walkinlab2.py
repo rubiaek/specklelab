@@ -5,10 +5,8 @@ import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
-import opticalsimulator
 from opticalsimulator import Borders, VimbaCamera
 from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import Encoder
-from opticalsimulator.simulations.alon.slm import lcosphasemask, labslm
 from opticalsimulator.simulations.alon.slm.labslm import get_slm_device
 from opticalsimulator.simulations.alon.slm.monitordevice import MonitorSLMDevice
 from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLMDevice
@@ -61,18 +59,20 @@ def put_propagation_pattern(slm_device, distance):
 
 
 def plot_phase_masks():
+    global encoding_method
     pixel_size_x, pixel_size_y = 12.5e-3, 12.5e-3
     pixels_x = 740 - 640
     pixels_y = 480 - 260
     borders = Borders(0, 0, pixels_x * pixel_size_x, pixels_y * pixel_size_y)
     slm = SimulationSLMDevice(borders, pixels_x, pixels_y)
-    put_bessel_on_slm(slm)
+    put_bessel_on_slm(slm, alpha=50)
     controller = SLMController(slm)
     fig, ax = controller.plot_phase_mask()
     ax.set_title('slm1 phase mask - Bessel Fourier')
 
     pixels_x = 440 - 340
     pixels_y = 550 - 330
+    encoding_method = 1
     borders = Borders(0, 0, pixels_x * pixel_size_x, pixels_y * pixel_size_y)
     slm = SimulationSLMDevice(borders, pixels_x, pixels_y)
     put_propagation_pattern(slm, 30)
@@ -116,113 +116,6 @@ def propagate_bessel():
             cam.save_image(os.path.join(results_dir, pic_name))
 
 
-def analyze():
-    mask = labslm.configs[1]['active_mask_slice']
-    slm1_borders = Borders(mask[1].start, mask[0].start, mask[1].stop, mask[0].stop)
-
-    mask = labslm.configs[2]['active_mask_slice']
-    slm2_borders = Borders(mask[1].start, mask[0].start, mask[1].stop, mask[0].stop)
-
-    dir1 = '2020_10_08_01_06_29'
-    dir2 = '2020_10_08_01_18_35'
-    dir3 = '2020_10_08_02_51_04'
-    results_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results', dir3)
-    results_dir = os.path.abspath(results_dir)
-    output_dir = os.path.join(results_dir, 'analyzed')
-    if not os.path.exists(output_dir):
-        os.mkdir(output_dir)
-
-    def save_slm1_bessel():
-        mask = lcosphasemask.load(os.path.join(results_dir, 'slm1_bessel.npz'))
-        fig, ax = mask.plot()
-        fig.savefig(os.path.join(output_dir, 'slm1_bessel.png'))
-        mask.crop(slm1_borders)
-        fig, ax = mask.plot()
-        fig.savefig(os.path.join(output_dir, 'slm1_bessel-cropped.png'))
-
-    # save_slm1_bessel()
-
-    max_distance = 400
-    dz = 2
-    relevant_borders = Borders(170, 81, 214, 293)
-
-    zs = np.arange(0, max_distance, dz)
-
-    def save_slm2_masks():
-        for z in zs:
-            mask_name = f'slm2_prop={int(z)}.npz'
-            mask = lcosphasemask.load(os.path.join(results_dir, mask_name))
-            fig, ax = mask.plot()
-            fig.savefig(os.path.join(output_dir, f'slm2_prop={int(z)}.png'))
-            plt.close(fig)
-            mask.crop(slm2_borders)
-            fig, ax = mask.plot()
-            fig.savefig(os.path.join(output_dir, f'slm2_prop={int(z)}-cropped.png'))
-            plt.close(fig)
-
-    # save_slm2_masks()
-
-    def save_images():
-        image_dir = os.path.join(output_dir, 'images')
-        if not os.path.exists(image_dir):
-            os.mkdir(image_dir)
-        for z in zs:
-            image_name = f'z={int(z)}.npz'
-            image = np.load(os.path.join(results_dir, image_name))['image']
-            fig, ax = plt.subplots()
-            im = ax.imshow(image)
-            ax.set_title(f'z={int(z)}')
-            fig.colorbar(im, ax=ax)
-            fig.savefig(os.path.join(image_dir, f'z={int(z)}.png'))
-            plt.close(fig)
-
-    # save_images()
-
-    def show_example_image():
-        image = np.load(os.path.join(results_dir, 'z=0.npz'))['image']
-        fig, ax = plt.subplots()
-        im = ax.imshow(image)
-        fig.colorbar(im, ax=ax)
-        plt.show()
-
-    # show_example_image()
-
-    def show_propagation():
-        propagation = np.zeros((len(zs), relevant_borders.height))
-        for i, z in enumerate(zs):
-            image_name = f'z={int(z)}.npz'
-            image = np.load(os.path.join(results_dir, image_name))['image']
-            relevant = image[relevant_borders.min_y:relevant_borders.max_y,
-                       relevant_borders.min_x:relevant_borders.max_x]
-            averaged = np.mean(relevant, axis=1)
-            propagation[i, :] = averaged
-        fig, ax = plt.subplots()
-        ax.set_title('light propagation')
-        ax.set_xlabel('pixels')
-        ax.set_ylabel('propagation (mm)')
-        im = ax.imshow(propagation, origin='lower', aspect='auto',
-                       extent=(relevant_borders.min_x, relevant_borders.max_x, zs[0], zs[-1] + dz))
-        fig.colorbar(im, ax=ax)
-        fig.savefig(os.path.join(output_dir, 'propagation.png'))
-        plt.show()
-
-    show_propagation()
-
-    """
-    expression = r'^slm2_prop=(\d+)\.npz$'
-    for basename in os.listdir('/media/Windows/Users/Alon/Documents/Uni/Amirim/Results/2020_10_08_01_06_29')
-        match =re.match(expression, basename)
-        if not match:
-            continue
-        z = match.group(1)
-        mask = lcosphasemask.load(os.path.join(results_dir, basename))
-        fig, ax = mask.plot()
-        fig.savefig(os.path.join(output_dir, 'slm1_bessel.png'))
-        mask.crop(slm1_borders)
-        fig, ax = mask.plot()
-        fig.savefig(os.path.join(output_dir, 'slm1_bessel-cropped.png'))
-    """
-
-
 if __name__ == '__main__':
-    analyze()
+    plot_phase_masks()
+    plt.show()
