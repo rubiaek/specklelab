@@ -25,6 +25,8 @@ class Analyzer(object):
         self.slm2_borders = Borders(mask[1].start, mask[0].start, mask[1].stop, mask[0].stop)
 
         results_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results', self.dir)
+        # results_dir = '/run/user/1000/gvfs/google-drive:host=mail.huji.ac.il,user=complexphoton,prefix=%2F1seHVFR3jDlEaksVLq3uPrJq5Tt4pOYdm%2F1iiMca-5cVEqOBBjL22c4mG17G8S6_J_n%2F1Rc3u2U90XTQKAloHU9xBL2qnPKL-TKPH%2F17qS3w2YcnsDWlPgbf_Bqv98GJ7mGrgaR/1seHVFR3jDlEaksVLq3uPrJq5Tt4pOYdm/1iiMca-5cVEqOBBjL22c4mG17G8S6_J_n/1uGR-pgBr0Gf-a_ECHhLsjfesKdPRrGlz'
+
         self.results_dir = os.path.abspath(results_dir)
         self.output_dir = os.path.join(self.results_dir, 'analyzed')
         if not os.path.exists(self.output_dir):
@@ -51,7 +53,7 @@ class Analyzer(object):
             mask_name = f'slm2_prop={int(z)}.npz'
             mask = lcosphasemask.load(os.path.join(self.results_dir, mask_name))
             fig, ax = mask.plot()
-            fig.savefig(os.path.join(self.output_dir, f'slm2_prop={int(z)}.png'))
+            # fig.savefig(os.path.join(self.output_dir, f'slm2_prop={int(z)}.png'))
             plt.close(fig)
             mask.crop(self.slm2_borders)
             fig, ax = mask.plot()
@@ -158,7 +160,7 @@ class Analyzer(object):
 
     def _get_relevant_image(self, z) -> np.ndarray:
         image_name = f'z={int(z)}.npz'
-        image = np.load(os.path.join(self.results_dir, image_name))['image']
+        image = np.load(os.path.join(self.results_dir, image_name), allow_pickle=True)['image']
         return image[self.relevant_borders.min_y:self.relevant_borders.max_y,
                self.relevant_borders.min_x:self.relevant_borders.max_x]
 
@@ -181,14 +183,22 @@ class Analyzer(object):
 dir1 = '2020_10_08_01_06_29'
 dir2 = '2020_10_08_01_18_35'
 dir3 = '2020_10_08_02_51_04'
+dir4 = '2020_10_09_16_04_00'
+dir5 = '2020_10_09_16_20_10'
+dir6 = '2020_10_09_19_30_50'
+dir7 = '2020_10_09_20_09_27'
+dir8 = '2020_10_09_20_24_05'
 
 
 def main():
-    analyzer = Analyzer(dir3, 400, 2)
+    # relevant_borders = Borders(185, 81, 196, 293)
+    analyzer = Analyzer(dir4, 80, 1, bessel_alpha=75, bessel_sigma=0.2)
     # analyzer.show_propagation()
     # analyzer.show_theoretical()
-    # analyzer.fit_to_bessel(z=8)
-    analyzer.show_relevant_area()
+    # analyzer.fit_to_bessel(z=0)
+    # analyzer.show_relevant_area()
+    # analyzer.save_images()
+    analyzer.save_slm2_masks()
     plt.show()
 
 
