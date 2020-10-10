@@ -2,18 +2,23 @@ import numpy as np
 from matplotlib import pyplot as plt
 
 from opticalsimulator import Borders
-from opticalsimulator.simulations.alon.slm.monitordevice import MonitorSLMDevice
+from opticalsimulator.simulations.alon.slm.lcosdevice import LCoSSLMDevice
+from opticalsimulator.simulations.alon.slm.monitorimagewriter import MonitorImageWriter
 from opticalsimulator.simulations.alon.slm.sizeadapterdevice import SizeAdapterDevice
 
 
 def test_monitor_device():
-    device = MonitorSLMDevice(200, 400, 3, 3, 100, 40, 400, 'slm1')
+    image_writer = MonitorImageWriter(200, 400, 40, 400, 'slm1')
+    device = LCoSSLMDevice(image_writer, 3, 3, 100,
+                           allow_wavelength_overflow=False)
     device.phase_grid = (np.pi * 2) / 10 * device.x_pixel_indexes
     device.update()
 
 
 def test_size_adapter_same_size():
-    outer_device = MonitorSLMDevice(800, 600, 3, 3, 100, 40, 400, 'slm1')
+    image_writer = MonitorImageWriter(800, 600, 40, 400, 'slm1')
+    outer_device = LCoSSLMDevice(image_writer, 3, 3, 100,
+                                 allow_wavelength_overflow=False)
 
     # device.phase_grid = (np.pi * 2) / 10 * device.x_pixel_indexes
     device = SizeAdapterDevice(outer_device, Borders(10, 20, 200, 300))
@@ -22,7 +27,9 @@ def test_size_adapter_same_size():
 
 
 def test_size_adapter_macro_pixels():
-    outer_device = MonitorSLMDevice(800, 600, 3, 3, 100, 40, 400, 'slm1')
+    image_writer = MonitorImageWriter(800, 600, 40, 400, 'slm1')
+    outer_device = LCoSSLMDevice(image_writer, 3, 3, 100,
+                                 allow_wavelength_overflow=False)
     # device.phase_grid = (np.pi * 2) / 10 * device.x_pixel_indexes
     device = SizeAdapterDevice(outer_device, Borders(10, 20, 10 + 200, 20 + 300), 30, 10)
     device.phase_grid = (np.pi * 2) / 10 * device.x_pixel_indexes
@@ -30,16 +37,20 @@ def test_size_adapter_macro_pixels():
 
 
 def test_close():
-    device = MonitorSLMDevice(200, 400, 3, 3, 100, 40, 400, 'slm1')
+    image_writer = MonitorImageWriter(200, 400, 40, 400, 'slm1')
+    device = LCoSSLMDevice(image_writer, 3, 3, 100,
+                           allow_wavelength_overflow=False)
     device.phase_grid = (np.pi * 2) / 10 * device.x_pixel_indexes
     device.update()
     plt.pause(1)
-    device.close()
+    image_writer.close()
 
 
 def test_wavelength_overflow():
-    device1 = MonitorSLMDevice(800, 600, 3, 3, 100, 40, 400, 'slm1 - NO overflow')
-    device2 = MonitorSLMDevice(800, 600, 3, 3, 100, 40, 400, 'slm2 - WITH overflow', allow_wavelength_overflow=True)
+    image_writer1 = MonitorImageWriter(800, 600, 40, 400, 'slm1 - NO overflow')
+    image_writer2 = MonitorImageWriter(800, 600, 40, 400, 'slm2 - WITH overflow')
+    device1 = LCoSSLMDevice(image_writer1, 3, 3, 100)
+    device2 = LCoSSLMDevice(image_writer2, 3, 3, 100, allow_wavelength_overflow=True)
     device1.phase_grid = (np.pi * 2) / 10 * device1.x_pixel_indexes
     device2.phase_grid = (np.pi * 2) / 10 * device2.x_pixel_indexes
     device1.update()
