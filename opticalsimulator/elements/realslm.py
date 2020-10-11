@@ -25,6 +25,13 @@ configs = {
         'geometry': '1272x1024+3193+-30',
         'monitor': 2,  # If using slmpy
         'active_mask_slice': np.index_exp[312:582, 323:473]
+    },
+    10: {  # SLM for playing at home
+        'correction_path': r'C:\Temp\2020.09.21\fix_test_slm.bmp',
+        'alpha': 270,  # for 808nm, extrapolated from the data sheet.
+        'geometry': '636x512+0+0',
+        'monitor': 2,  # If using slmpy
+        'active_mask_slice': np.index_exp[312:582, 323:473]
     }
 }
 
