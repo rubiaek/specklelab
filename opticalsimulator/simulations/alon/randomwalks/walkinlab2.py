@@ -14,7 +14,7 @@ from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 
 f = 300
 wavelength = 400e-6
-encoding_method = 0
+encoding_method = 1
 
 RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
 
@@ -32,9 +32,12 @@ def initialize():
     controller1, inner_controller1 = SLMController(grating1), SLMController(inner_slm1)
     controller2, inner_controller2 = SLMController(grating2), SLMController(inner_slm2)
 
-    plt.pause(0.5)
-    slm1.restore_position()
-    slm2.restore_position()
+    controller1.normal()
+    controller2.normal()
+    # plt.pause(0.1)
+    # slm1.restore_position()
+    # slm2.restore_position()
+    # plt.pause(0.1)
 
 
 def put_bessel_on_slm(slm_device, alpha=20, sigma=0.3, d=130e-3, diffraction_angle=np.pi * 3 / 4, general_d=0,
@@ -83,36 +86,45 @@ def plot_phase_masks():
 
 def propagate_bessel():
     global encoding_method
+    assert isinstance(slm1, MonitorSLMDevice)
+    assert isinstance(slm2, MonitorSLMDevice)
+
     # From what I found, grating doesn't help...
 
     # Units in mm, as always
-    max_distance = 300
-    dz = 10
+    max_distance = 80
+    dz = 0.2
     encoding_method = 1
 
-    exposure_time = 400000  # In micro-sec, which is a lot...
+    exposure_time = 50e3  # In micro-sec, which is a lot...
+
+    put_bessel_on_slm(inner_slm1, sigma=0.2, alpha=75, d=80e-3, diffraction_angle=np.pi * 4 / 5, global_phase=2.1)
+    slm2.allow_wavelength_overflow = False
 
     timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
     results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
     os.mkdir(results_dir)
 
-    with VimbaCamera(0, exposure_time) as cam:
-        # Put the bessel:
-        put_bessel_on_slm(inner_slm1, sigma=0.4, alpha=30, d=80e-3, diffraction_angle=np.pi * 4 / 5, global_phase=0)
-        assert isinstance(slm1, MonitorSLMDevice)
-        assert isinstance(slm2, MonitorSLMDevice)
-        phase_mask = slm1.get_lcos_phase_mask()
-        phase_mask.save_phase_mask(os.path.join(results_dir, 'slm1_bessel.npz'))
+    # Put the bessel:
+    # About the parameters:
+    # bigger alpha means that the bessel's lines would be more dense. Obviously, the lines shouldn't be smaller than the resolution of the camera
+    # In addition, having dense lines would make the bessel spread more quickly, meaning that the propagation pattern can be of a less distance
+    # (and therefore, more flat)
+    # sigma is important to make the diffraction pattern shown. Having small sigma means that the bessel would be wider in general (which is good)
+    # but the diffraction grating wouldn't appear.
+    phase_mask = slm1.get_lcos_phase_mask()
+    phase_mask.save_phase_mask(os.path.join(results_dir, 'slm1_bessel.npz'))
 
+    with VimbaCamera(0, exposure_time) as cam:
         for z in np.arange(0, max_distance, dz):
             print(f'Propagating z={z}')
             put_propagation_pattern(inner_slm2, z)
             phase_mask = slm2.get_lcos_phase_mask()
-            mask_name = f'slm2_prop={int(z)}.npz'
+            mask_name = f'slm2_prop={z:.3f}.npz'
             phase_mask.save_phase_mask(os.path.join(results_dir, mask_name))
 
             plt.pause(0.5)
-            pic_name = f'z={int(z)}.npz'
+            pic_name = f'z={z:.3f}.npz'
             cam.save_image(os.path.join(results_dir, pic_name))
 
 

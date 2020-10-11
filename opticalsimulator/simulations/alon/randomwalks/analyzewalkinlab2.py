@@ -10,6 +10,11 @@ from opticalsimulator.simulations.alon.randomwalks import walkinlab2, fitter
 from opticalsimulator.simulations.alon.randomwalks.utils import BesselInitialLight
 from opticalsimulator.simulations.alon.slm import labslm, lcosphasemask
 
+results_base_dir = r"C:\Users\Owner\Google Drive\People\Alon"
+
+
+# results_base_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results')
+
 
 class Analyzer(object):
     PIXEL_TO_MILLIMETER = 4.8e-3
@@ -24,7 +29,7 @@ class Analyzer(object):
         mask = labslm.configs[2]['active_mask_slice']
         self.slm2_borders = Borders(mask[1].start, mask[0].start, mask[1].stop, mask[0].stop)
 
-        results_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results', self.dir)
+        results_dir = os.path.join(results_base_dir, self.dir)
         # results_dir = '/run/user/1000/gvfs/google-drive:host=mail.huji.ac.il,user=complexphoton,prefix=%2F1seHVFR3jDlEaksVLq3uPrJq5Tt4pOYdm%2F1iiMca-5cVEqOBBjL22c4mG17G8S6_J_n%2F1Rc3u2U90XTQKAloHU9xBL2qnPKL-TKPH%2F17qS3w2YcnsDWlPgbf_Bqv98GJ7mGrgaR/1seHVFR3jDlEaksVLq3uPrJq5Tt4pOYdm/1iiMca-5cVEqOBBjL22c4mG17G8S6_J_n/1uGR-pgBr0Gf-a_ECHhLsjfesKdPRrGlz'
 
         self.results_dir = os.path.abspath(results_dir)
@@ -159,7 +164,7 @@ class Analyzer(object):
         fig.savefig(os.path.join(self.output_dir, 'relevant_area.png'))
 
     def _get_relevant_image(self, z) -> np.ndarray:
-        image_name = f'z={int(z)}.npz'
+        image_name = f'z={z:.3f}.npz'
         image = np.load(os.path.join(self.results_dir, image_name), allow_pickle=True)['image']
         return image[self.relevant_borders.min_y:self.relevant_borders.max_y,
                self.relevant_borders.min_x:self.relevant_borders.max_x]
@@ -188,17 +193,18 @@ dir5 = '2020_10_09_16_20_10'
 dir6 = '2020_10_09_19_30_50'
 dir7 = '2020_10_09_20_09_27'
 dir8 = '2020_10_09_20_24_05'
+dir9 = '2020_10_09_21_40_27'
 
 
 def main():
     # relevant_borders = Borders(185, 81, 196, 293)
-    analyzer = Analyzer(dir4, 80, 1, bessel_alpha=75, bessel_sigma=0.2)
-    # analyzer.show_propagation()
-    # analyzer.show_theoretical()
-    # analyzer.fit_to_bessel(z=0)
-    # analyzer.show_relevant_area()
+    analyzer = Analyzer(dir9, 80, 0.2, bessel_alpha=75, bessel_sigma=0.2)
+    analyzer.show_propagation()
+    analyzer.show_theoretical()
+    analyzer.fit_to_bessel(z=0)
+    analyzer.show_relevant_area()
     # analyzer.save_images()
-    analyzer.save_slm2_masks()
+    # analyzer.save_slm2_masks()
     plt.show()
 
 

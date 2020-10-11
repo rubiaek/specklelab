@@ -55,6 +55,8 @@ class RealSLMDevice(object):
             self.fig = plt.figure(f'SLM{self.config_num}-Figure', frameon=False)
             self.axes = self.fig.add_axes([0., 0., 1., 1., ])
             self.fig.canvas.toolbar.pack_forget()
+            # This pause is necessary to make sure the location of the windows is actually changed when using TeamViewer
+            plt.pause(0.1)
             self.fig.canvas.manager.window.geometry(self.config['geometry'])
             self.axes.set_axis_off()
             self.image = self.axes.imshow(self.phase_grid, cmap='gray', vmin=0, vmax=255)
