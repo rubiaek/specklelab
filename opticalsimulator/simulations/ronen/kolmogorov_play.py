@@ -39,5 +39,17 @@ def FT2(X, Y, g):
     ifft = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(rand_spectrum), norm='ortho'))
     slm_device.phase_grid = np.angle(ifft)
 
+'''
+
+'''
+# Random # 
+# Matlab 
+rand('twister', 1337)
+A = rand(5, 5)
+
+# Python
+np.random.seed(1337)
+A = np.random.random((5, 5))
+A = A.T.copy()
 
 '''

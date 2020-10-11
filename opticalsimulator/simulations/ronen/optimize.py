@@ -164,7 +164,7 @@ class Optimizer(object):
 
         self.result.powers = powers
         self._save_result(final=True)
-        self.plot_powers(powers)
+        # self.plot_powers(powers)
 
     def _continuous(self):
         while True:
@@ -342,7 +342,6 @@ if __name__ == '__main__':
         exposure_time = 400
         diffuser_macro_pixels = 5
         slm_macro_pixels = 10
-        active_mask_slice = True
 
         sleep_period = 0.1
         a = 334
@@ -351,7 +350,6 @@ if __name__ == '__main__':
         # path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-10-5\speckles\diffuser.phase"
         diffuser_mask = None  # np.load(path)['phase_grid']
 
-        D = 3
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       diffuser_mask=diffuser_mask,
