@@ -1,3 +1,4 @@
+import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 import cv2
@@ -68,6 +69,10 @@ class RealSLMDevice(object):
             self.slm = slmpy.SLMdisplay(monitor=self.config['monitor'])
 
         self.normal()
+
+    def restore_position(self):
+        if matplotlib.get_backend() == 'TkAgg':
+            self.fig.canvas.manager.window.geometry(self.config['geometry'])
 
     def save_phase(self, path):
         """ takes whole phase and saves it as is """
