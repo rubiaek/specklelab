@@ -136,10 +136,10 @@ class OptimizerResult(object):
         fig, axes = plt.subplots(2, 2)
         fig.suptitle('Results Of Optimization')
 
-        axes[0, 0].pcolormesh(self.original_speckle_pattern, shading='nearest', vmin=0)
+        axes[0, 0].imshow(self.original_speckle_pattern)
         axes[0, 0].set_title('Original Speckle Pattern')
 
-        axes[0, 1].pcolormesh(self.best_result, shading='nearest', vmin=0)
+        axes[0, 1].imshow(self.best_result)
         axes[0, 1].set_title('Best Result')
 
         axes[1, 0].imshow(self.slm_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
@@ -170,11 +170,16 @@ class OptimizerResult(object):
 
     def loadfrom(self, path=None):
         if path is None:
-            paths = glob.glob(f"{LOGS_DIR}\\*.npz")
+            paths = glob.glob(f"{LOGS_DIR}\\*scan*.npz*")
             for i, path in enumerate(paths):
                 print(f'{i}: {path}')
             choice = int(input('which one?'))
             path = paths[choice]
+        elif path == 0:
+            path = pyperclip.paste()
+
+        path = path.strip('"')
+        path = path.strip("'")
 
         f = open(path, 'rb')
         data = np.load(f, allow_pickle=True)
