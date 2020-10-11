@@ -3,6 +3,10 @@ import os
 
 import numpy as np
 import scipy.special
+
+import matplotlib
+# matplotlib.use('TkAgg')
+
 from matplotlib import pyplot as plt
 
 from opticalsimulator import Borders, VimbaCamera
