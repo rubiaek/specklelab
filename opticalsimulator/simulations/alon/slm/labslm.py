@@ -15,7 +15,7 @@ configs = {
         'pixel_size': 12.5e-3,
         'monitor_position': (1913, -30),
         'monitor': 0,  # If using slmpy
-        'active_mask_slice': np.index_exp[240:510, 640:740]
+        'active_mask_slice': np.index_exp[240:510, 630:780]
     },
     2: {  # SLM no. 2 with 404nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_400nm.bmp',
@@ -24,7 +24,7 @@ configs = {
         'pixel_size': 12.5e-3,
         'monitor_position': (3193, -30),
         'monitor': 2,  # If using slmpy
-        'active_mask_slice': np.index_exp[312:582, 363:463]
+        'active_mask_slice': np.index_exp[312:582, 323:473]
     },
     3: {  # SLM no. 2 with 808nm
         'correction_path': r'F:\SLM-x13138-01\deformation_correction_pattern\CAL_LSH0801676_700nm.bmp',
@@ -33,7 +33,7 @@ configs = {
         'pixel_size': 12.5e-3,
         'monitor_position': (3193, -30),
         'monitor': 2,  # If using slmpy
-        'active_mask_slice': np.index_exp[312:582, 363:463]
+        'active_mask_slice': np.index_exp[312:582, 323:473]
     }
 }
 

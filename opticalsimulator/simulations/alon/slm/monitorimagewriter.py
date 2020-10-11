@@ -26,17 +26,16 @@ class MonitorImageWriter(ImageWriter):
         else:
             self.fig.canvas.toolbar.pack_forget()
 
-        self.axes.set_axis_off()
-        self.ax_image = self.axes.imshow(np.zeros(pixels_y, pixels_x), cmap='gray', vmin=0, vmax=255)
-        self.fig.canvas.draw()
-        self.fig.show()
-
         # Move the figure to the desired monitor
-        # Note: It seems that it must be AFTER calling fig.show() otherwise, it is ignored
-        # This bug only happened when using TeamViewer (for some reason...)
         # Geometry for example: '1272x1024+1913+-30'
         self._monitor_geometry = f'{pixels_x}x{pixels_y}+{monitor_position_x}+{monitor_position_y}'
+        # This pause is necessary to make sure the location of the windows is actually changed when using TeamViewer
+        plt.pause(0.1)
         self.restore_position()
+        self.axes.set_axis_off()
+        self.ax_image = self.axes.imshow(np.zeros((pixels_y, pixels_x)), cmap='gray', vmin=0, vmax=255)
+        self.fig.canvas.draw()
+        self.fig.show()
 
         self.background = self.fig.canvas.copy_from_bbox(self.axes.bbox)
 
