@@ -49,9 +49,15 @@ class RealSLMDevice(object):
         self.config_num = config_num
         self.config = configs[config_num]
         self.alpha = alpha or self.config['alpha']
+        self.active_mask_slice = self.config['active_mask_slice']
         self.correction: np.ndarray = plt.imread(self.config['correction_path'])
 
         self.pixels_y, self.pixels_x = self.correction.shape
+        self.pixel_size_x = 12.5e-6
+        self.pixel_size_y = 12.5e-6
+        self.active_x_pixels = self.active_mask_slice[1].stop - self.active_mask_slice[1].start
+        self.active_y_pixels = self.active_mask_slice[0].stop - self.active_mask_slice[0].start
+
         self.phase_grid = np.zeros(self.correction.shape)
         x = np.arange(0, self.pixels_x)
         y = np.arange(0, self.pixels_y)
@@ -109,7 +115,7 @@ class RealSLMDevice(object):
         return A
 
     def update_phase_in_active(self, phase, active_mask_slice=None):
-        active_mask_slice = active_mask_slice or self.config['active_mask_slice']
+        active_mask_slice = active_mask_slice or self.active_mask_slice
 
         active_x_pixels = active_mask_slice[1].stop - active_mask_slice[1].start
         active_y_pixels = active_mask_slice[0].stop - active_mask_slice[0].start
@@ -202,10 +208,7 @@ class RealSLMDevice(object):
         active_mask_slice = active_mask_slice or self.config['active_mask_slice']
         orig_mask = 2 * np.pi * np.random.rand(macro_pixels, macro_pixels)
 
-        active_x_pixels = active_mask_slice[1].stop - active_mask_slice[1].start
-        active_y_pixels = active_mask_slice[0].stop - active_mask_slice[0].start
-
-        phase_mask = cv2.resize(orig_mask, (active_x_pixels, active_y_pixels), interpolation=cv2.INTER_AREA)
+        phase_mask = cv2.resize(orig_mask, (self.active_x_pixels, self.active_y_pixels), interpolation=cv2.INTER_AREA)
         final_mask = np.zeros(self.correction.shape)
         final_mask[active_mask_slice] = phase_mask
         self.update_phase(final_mask)
@@ -220,10 +223,8 @@ class RealSLMDevice(object):
         """
         N_x = self.pixels_x
         N_y = self.pixels_y
-        # dx = slm_device.pixel_size_x
-        # dy = slm_device.pixel_size_y
-        dx = 12.5e-3
-        dy = 12.5e-3
+        dx = self.pixel_size_x
+        dy = self.pixel_size_x
         # The spacing between neighboring cells in the frequency grid
         # df_x = 1/(N_x*dx)
         # df_y = 1/(N_y*dy)
@@ -238,6 +239,41 @@ class RealSLMDevice(object):
         rand_spectrum = (np.random.randn(N_y, N_x) + 1j * np.random.randn(N_y, N_x)) * np.sqrt(PSD)
         ifft = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(rand_spectrum), norm='ortho'))
         self.update_phase(np.angle(ifft))
+
+    def set_kolmogorov(self, cn2=1e-16, L=100, l_o=10, l_i=0.5e-2):
+        k_spdc = 2*np.pi/808e-9
+        # L = 100  # m
+        # cn2 = 1e-16  # 1e-17, 1e-16, 1e-15 for easy, moderate and hard torbulence
+        r0 = (0.4229 * (k_spdc**2) * L * cn2)**(-3/5)  # m, for the SPDC wavelength
+
+        N_x = self.active_x_pixels
+        N_y = self.active_y_pixels
+        dx = self.pixel_size_x
+        dy = self.pixel_size_x
+
+        # The spacing between neighboring cells in the frequency grid
+        df_x = 1/(N_x*dx)
+        df_y = 1/(N_y*dy)
+
+        f_x = np.fft.fftshift(np.fft.fftfreq(N_x, dx))
+        f_y = np.fft.fftshift(np.fft.fftfreq(N_y, dy))
+        f_Xs, f_Ys = np.meshgrid(f_x, f_y)
+
+        # Power spectrum (von Karman)
+        fm = (5.92/l_i) / (2*np.pi) # inner scale frequency[1 / m]
+        fo = 1 / l_o  # outer scale frequency[1 / m]
+        PSD = 0.023*(r0**(-5/3)) * np.exp(-((f_Xs**2 + f_Ys**2) / fm**2)) * (f_Xs**2 + f_Ys**2 + fo**2)**(-11/6)
+        PSD[N_y//2, N_x//2] = 0  # removing the zero freq term
+
+        rand_spectrum = (np.random.randn(N_y, N_x) + 1j * np.random.randn(N_y, N_x)) * np.sqrt(PSD) / df_x
+        phase_screen = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(rand_spectrum))) * df_x*df_y * N_x*N_y
+        phase_screen = self._add_subharms(phase_screen)
+
+        self.update_phase_in_active(np.real(phase_screen))
+
+    def _add_subharms(self, phase_screen):
+        # TODO: this
+        return phase_screen
 
     def set_mirror(self, m, angle=0):
         """
