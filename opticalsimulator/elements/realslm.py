@@ -245,8 +245,8 @@ class RealSLMDevice(object):
         """
         is_test is for comparing phase generation to matlab. use also:
         phase = np.round(slm1.set_kolmogorov(cn2=1e-16, L=3800, is_test=True), 4)
-        mat_phase = np.round(loadmat(r"C:\Users\Owner\Google Drive\People\Ronen\kolmogorov\Kolmogorov_code\phase.mat")['phase'], 4).T
-         """
+        mat_phase = np.round(loadmat("C:\\Users\\Owner\\Google Drive\\People\\Ronen\\kolmogorov\\Kolmogorov_code\\phase.mat")['phase'], 4).T
+        """
         k_spdc = 2*np.pi/808e-9
         # L = 100  # m
         # cn2 = 1e-16  # 1e-17, 1e-16, 1e-15 for easy, moderate and hard torbulence
