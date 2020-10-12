@@ -246,14 +246,14 @@ class RealSLMDevice(object):
         # cn2 = 1e-16  # 1e-17, 1e-16, 1e-15 for easy, moderate and hard torbulence
         r0 = (0.4229 * (k_spdc**2) * L * cn2)**(-3/5)  # m, for the SPDC wavelength
 
-        l_o *= 1e-2
-        l_i *= 1e-2
-        r0 *= 1e-2
+        l_o *= 1e-3
+        l_i *= 1e-3
+        r0 *= 1e-3
 
-        N_x = self.active_x_pixels
-        N_y = self.active_y_pixels
+        N_x = 128  # self.active_x_pixels
+        N_y = 128  # self.active_y_pixels
         dx = self.pixel_size_x
-        dy = self.pixel_size_x
+        dy = self.pixel_size_y
 
         # The spacing between neighboring cells in the frequency grid
         df_x = 1/(N_x*dx)
@@ -269,11 +269,18 @@ class RealSLMDevice(object):
         PSD = 0.023*(r0**(-5/3)) * np.exp(-((f_Xs**2 + f_Ys**2) / fm**2)) * (f_Xs**2 + f_Ys**2 + fo**2)**(-11/6)
         PSD[N_y//2, N_x//2] = 0  # removing the zero freq term
 
-        rand_spectrum = (np.random.randn(N_y, N_x) + 1j * np.random.randn(N_y, N_x)) * np.sqrt(PSD) / df_x  # TODO: why once by Ohad?
+        # To compare to matlab - use the seed(1) and use rand instead of randn
+        # np.random.seed(1)
+        A = np.random.randn(N_y, N_x)
+        B = np.random.randn(N_y, N_x)
+        rand_spectrum = (A + 1j * B) * np.sqrt(PSD) / df_x
         phase_screen = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(rand_spectrum))) * df_x*df_y * N_x*N_y
         phase_screen = self._add_subharms(phase_screen)
 
-        self.update_phase_in_active(np.real(phase_screen))
+        phase_screen = np.real(phase_screen)
+
+        self.update_phase_in_active(phase_screen)
+        return phase_screen
 
     def _add_subharms(self, phase_screen):
         # TODO: this

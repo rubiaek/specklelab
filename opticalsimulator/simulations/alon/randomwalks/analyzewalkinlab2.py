@@ -10,8 +10,10 @@ from opticalsimulator.simulations.alon.randomwalks import walkinlab2, fitter
 from opticalsimulator.simulations.alon.randomwalks.utils import BesselInitialLight
 from opticalsimulator.simulations.alon.slm import labslm, lcosphasemask
 
-# results_base_dir = r"C:\Users\Owner\Google Drive\People\Alon"
-results_base_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results')
+results_base_dir = r"C:\Users\Owner\Google Drive\People\Alon"
+
+
+# results_base_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results')
 
 
 class Analyzer(object):
@@ -53,7 +55,7 @@ class Analyzer(object):
 
     def save_slm2_masks(self):
         for z in self.zs:
-            mask_name = f'slm2_prop={int(z)}.npz'
+            mask_name = f'slm2_prop={z:.3f}.npz'
             mask = lcosphasemask.load(os.path.join(self.results_dir, mask_name))
             fig, ax = mask.plot()
             # fig.savefig(os.path.join(self.output_dir, f'slm2_prop={int(z)}.png'))
@@ -103,9 +105,6 @@ class Analyzer(object):
         ax.set_xlabel('mm')
         width = self.relevant_borders.height * self.PIXEL_TO_MILLIMETER
         im.set_extent((-width / 2, width / 2, self.zs[0], self.zs[-1] + self.dz))
-        fig.savefig(os.path.join(self.output_dir, 'propagation-no-colorbar.png'))
-
-        fig.colorbar(im, ax=ax)
         fig.savefig(os.path.join(self.output_dir, 'propagation.png'))
 
     def show_theoretical(self):
@@ -165,8 +164,8 @@ class Analyzer(object):
         fig.savefig(os.path.join(self.output_dir, 'relevant_area.png'))
 
     def _get_relevant_image(self, z) -> np.ndarray:
-        # image_name = f'z={z:.3f}.npz'
-        image_name = f'z={int(z)}.npz'
+        image_name = f'z={z:.3f}.npz'
+        # image_name = f'z={int(z)}.npz'
         image = np.load(os.path.join(self.results_dir, image_name), allow_pickle=True)['image']
         return image[self.relevant_borders.min_y:self.relevant_borders.max_y,
                self.relevant_borders.min_x:self.relevant_borders.max_x]
@@ -196,19 +195,18 @@ dir6 = '2020_10_09_19_30_50'
 dir7 = '2020_10_09_20_09_27'
 dir8 = '2020_10_09_20_24_05'
 dir9 = '2020_10_09_21_40_27'
+dir10 = '2020_10_12_12_03_30'
 
 
 def main():
     # relevant_borders = Borders(185, 81, 196, 293)
-    # analyzer = Analyzer(dir3, 80, 0.2, bessel_alpha=75, bessel_sigma=0.2)
-    analyzer = Analyzer(dir8, 400, 2, bessel_alpha=75, bessel_sigma=0.2)
-    # analyzer.show_propagation()
-    # analyzer.show_theoretical()
-    # analyzer.fit_to_bessel(z=0)
-    # analyzer.show_relevant_area()
+    analyzer = Analyzer(dir10, 80, 0.2, bessel_alpha=75, bessel_sigma=0.2)
+    analyzer.show_propagation()
+    analyzer.show_theoretical()
+    analyzer.fit_to_bessel(z=0)
+    analyzer.show_relevant_area()
     # analyzer.save_images()
-    # analyzer.save_slm2_masks()
-    analyzer.save_slm1_bessel()
+    analyzer.save_slm2_masks()
     plt.show()
 
 
