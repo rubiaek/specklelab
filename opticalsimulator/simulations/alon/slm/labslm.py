@@ -3,9 +3,9 @@ from matplotlib import pyplot as plt
 
 from opticalsimulator import Borders
 from opticalsimulator.simulations.alon.slm.gratingdevice import GratingDevice
-from opticalsimulator.simulations.alon.slm.monitordevice import MonitorSLMDevice
+from opticalsimulator.simulations.alon.slm.lcosdevice import LCoSSLMDevice
+from opticalsimulator.simulations.alon.slm.monitorimagewriter import MonitorImageWriter
 from opticalsimulator.simulations.alon.slm.sizeadapterdevice import SizeAdapterDevice
-from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 
 configs = {
     1: {  # SLM no. 1 with 404nm
@@ -38,7 +38,7 @@ configs = {
 }
 
 
-def get_slm_device(config_num) -> (MonitorSLMDevice, GratingDevice, SizeAdapterDevice):
+def get_slm_device(config_num) -> (MonitorImageWriter, LCoSSLMDevice, GratingDevice, SizeAdapterDevice):
     config = configs[config_num]
     correction_pattern = load_correction_pattern(config['correction_path'])
 
@@ -46,9 +46,8 @@ def get_slm_device(config_num) -> (MonitorSLMDevice, GratingDevice, SizeAdapterD
     pixel_size = config['pixel_size']
     alpha = config['alpha']
     monitor_position_x, monitor_position_y = config['monitor_position']
-    device = MonitorSLMDevice(pixels_x, pixels_y, pixel_size, pixel_size, alpha,
-                              monitor_position_x, monitor_position_y, f'SLM{config_num}',
-                              correction_pattern)
+    image_writer = MonitorImageWriter(pixels_x, pixels_y, monitor_position_x, monitor_position_y, f'SLM{config_num}')
+    device = LCoSSLMDevice(image_writer, pixel_size, pixel_size, alpha, correction_pattern)
 
     grating_device = GratingDevice(device)
 
@@ -56,13 +55,6 @@ def get_slm_device(config_num) -> (MonitorSLMDevice, GratingDevice, SizeAdapterD
     borders = Borders(mask[1].start, mask[0].start, mask[1].stop, mask[0].stop)
     inner_device = SizeAdapterDevice(grating_device, borders)
     return device, grating_device, inner_device
-
-
-"""
-def get_slm_controller(config_num) -> (SLMController, SLMController):
-    device, inner_device = get_slm_device(config_num)
-    return SLMController(device), SLMController(inner_device)
-"""
 
 
 def load_correction_pattern(path):

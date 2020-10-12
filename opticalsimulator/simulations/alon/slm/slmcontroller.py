@@ -15,7 +15,7 @@ class SLMController(object):
         self.device.phase_grid.fill(0)
         self._update()
 
-    def put_angular_spectrum_method(self, distance, wavelength, f):
+    def put_angular_spectrum_method(self, distance, wavelength, f, keep_center_fixed=False):
         light_k = 2 * np.pi / wavelength
 
         xs = self.device.x_pixel_indexes * self.device.pixel_size_x - self.device.width / 2
@@ -30,6 +30,13 @@ class SLMController(object):
         k_z = np.sqrt(k_z_sqr)
 
         self.device.phase_grid = distance * k_z
+
+        if keep_center_fixed:
+            center_x, center_y = int(self.device.pixels_x / 2), int(self.device.pixels_y / 2)
+            center_phase = self.device.phase_grid[center_y, center_x]
+            self.device.phase_grid -= center_phase
+            self.device.phase_grid += 0.95 * 2 * np.pi
+
         self._update()
 
     def plot_phase_mask(self, allow_wavelength_overflow=False):

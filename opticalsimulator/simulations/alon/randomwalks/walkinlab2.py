@@ -8,7 +8,7 @@ from matplotlib import pyplot as plt
 from opticalsimulator import Borders, VimbaCamera
 from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import Encoder
 from opticalsimulator.simulations.alon.slm.labslm import get_slm_device
-from opticalsimulator.simulations.alon.slm.monitordevice import MonitorSLMDevice
+from opticalsimulator.simulations.alon.slm.lcosdevice import LCoSSLMDevice
 from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLMDevice
 from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 
@@ -27,17 +27,13 @@ controller2, inner_controller2 = None, None
 def initialize():
     global slm1, grating1, inner_slm1, slm2, grating2, inner_slm2, \
         controller1, inner_controller1, controller2, inner_controller2
-    slm1, grating1, inner_slm1 = get_slm_device(1)
-    slm2, grating2, inner_slm2 = get_slm_device(2)
+    image_writer1, slm1, grating1, inner_slm1 = get_slm_device(1)
+    image_writer2, slm2, grating2, inner_slm2 = get_slm_device(2)
     controller1, inner_controller1 = SLMController(grating1), SLMController(inner_slm1)
     controller2, inner_controller2 = SLMController(grating2), SLMController(inner_slm2)
 
     controller1.normal()
     controller2.normal()
-    # plt.pause(0.1)
-    # slm1.restore_position()
-    # slm2.restore_position()
-    # plt.pause(0.1)
 
 
 def put_bessel_on_slm(slm_device, alpha=20, sigma=0.3, d=130e-3, diffraction_angle=np.pi * 3 / 4, general_d=0,
@@ -86,8 +82,8 @@ def plot_phase_masks():
 
 def propagate_bessel():
     global encoding_method
-    assert isinstance(slm1, MonitorSLMDevice)
-    assert isinstance(slm2, MonitorSLMDevice)
+    assert isinstance(slm1, LCoSSLMDevice)
+    assert isinstance(slm2, LCoSSLMDevice)
 
     # From what I found, grating doesn't help...
 
