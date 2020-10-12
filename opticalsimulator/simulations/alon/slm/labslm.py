@@ -54,7 +54,7 @@ def get_slm_device(config_num) -> (MonitorImageWriter, LCoSSLMDevice, GratingDev
     mask = config['active_mask_slice']
     borders = Borders(mask[1].start, mask[0].start, mask[1].stop, mask[0].stop)
     inner_device = SizeAdapterDevice(grating_device, borders)
-    return device, grating_device, inner_device
+    return image_writer, device, grating_device, inner_device
 
 
 def load_correction_pattern(path):

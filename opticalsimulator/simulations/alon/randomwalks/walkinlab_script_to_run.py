@@ -94,12 +94,12 @@ def propagate_bessel():
     dz = 0.2
     encoding_method = 1
 
-    exposure_time = 50e3
+    exposure_time = 500e3
 
-    put_bessel_on_slm(inner_slm1, sigma=0.2, alpha=75, d=80e-3, diffraction_angle=np.pi * 4 / 5, global_phase=2.1)
+    put_bessel_on_slm(inner_slm1, sigma=0.4, alpha=75, d=80e-3, diffraction_angle=np.pi * 4 / 5, global_phase=1)
     slm2.allow_wavelength_overflow = False
 
-    timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
+    timestamp = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
     results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
     os.mkdir(results_dir)
 

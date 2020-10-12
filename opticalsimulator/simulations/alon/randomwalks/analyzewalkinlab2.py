@@ -55,7 +55,7 @@ class Analyzer(object):
 
     def save_slm2_masks(self):
         for z in self.zs:
-            mask_name = f'slm2_prop={int(z)}.npz'
+            mask_name = f'slm2_prop={z:.3f}.npz'
             mask = lcosphasemask.load(os.path.join(self.results_dir, mask_name))
             fig, ax = mask.plot()
             # fig.savefig(os.path.join(self.output_dir, f'slm2_prop={int(z)}.png'))
@@ -194,17 +194,18 @@ dir6 = '2020_10_09_19_30_50'
 dir7 = '2020_10_09_20_09_27'
 dir8 = '2020_10_09_20_24_05'
 dir9 = '2020_10_09_21_40_27'
+dir10 = '2020_10_12_12_03_30'
 
 
 def main():
     # relevant_borders = Borders(185, 81, 196, 293)
-    analyzer = Analyzer(dir9, 80, 0.2, bessel_alpha=75, bessel_sigma=0.2)
+    analyzer = Analyzer(dir10, 80, 0.2, bessel_alpha=75, bessel_sigma=0.2)
     analyzer.show_propagation()
     analyzer.show_theoretical()
     analyzer.fit_to_bessel(z=0)
     analyzer.show_relevant_area()
     # analyzer.save_images()
-    # analyzer.save_slm2_masks()
+    analyzer.save_slm2_masks()
     plt.show()
 
 
