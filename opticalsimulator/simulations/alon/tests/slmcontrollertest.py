@@ -6,7 +6,8 @@ from uncertainties import unumpy as unp
 from opticalsimulator import Borders, BasicCamera, GaussianLightSource, get_borders_around_center, OpticalSystem, \
     FourierLens
 from opticalsimulator.simulations.alon.randomwalks import fitter
-from opticalsimulator.simulations.alon.slm.monitordevice import MonitorSLMDevice
+from opticalsimulator.simulations.alon.slm.lcosdevice import LCoSSLMDevice
+from opticalsimulator.simulations.alon.slm.monitorimagewriter import MonitorImageWriter
 from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLMDevice
 from opticalsimulator.simulations.alon.slm.sizeadapterdevice import SizeAdapterDevice
 from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
@@ -99,8 +100,9 @@ def test_propagation_with_gaussian():
 
 def test_plot_phases():
     pixel_size = 12.5e-3
-    outer_device = MonitorSLMDevice(800, 600, pixel_size, pixel_size, 100, 40, 400, 'slm1',
-                                    allow_wavelength_overflow=False)
+    image_writer = MonitorImageWriter(800, 600, 40, 400, 'slm1')
+    outer_device = LCoSSLMDevice(image_writer, pixel_size, pixel_size, 100,
+                                 allow_wavelength_overflow=False)
 
     # device.phase_grid = (np.pi * 2) / 10 * device.x_pixel_indexes
     device = SizeAdapterDevice(outer_device, Borders(10, 20, 700, 500))
@@ -110,8 +112,10 @@ def test_plot_phases():
 
 def test_resize():
     pixel_size = 12.5e-3
-    outer_device = MonitorSLMDevice(800, 600, pixel_size, pixel_size, 100, 40, 400, 'slm1',
-                                    allow_wavelength_overflow=False)
+
+    image_writer = MonitorImageWriter(800, 600, 40, 400, 'slm1')
+    outer_device = LCoSSLMDevice(image_writer, pixel_size, pixel_size, 100,
+                                 allow_wavelength_overflow=False)
 
     device = SizeAdapterDevice(outer_device, Borders(10, 20, 700, 500))
     controller = SLMController(device)
