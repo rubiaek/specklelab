@@ -61,25 +61,28 @@ class OptimizingExperiment(object):
         self.result.red_Y = self.red_Y
 
     def run(self):
-        self.pre_measurements()
-        self.speckle_measurements()
+        self.pre_measurements(with_red=False)
+        self.speckle_measurements(with_red=False)
         self.fix()
         self.post_measurements()
 
-    def pre_measurements(self):
+    def pre_measurements(self, with_red=True):
         print('--> Pre measurments <--')
         self.slm2.alpha = 95
         self.slm2.normal()
+        self.slm1.normal()
         self.result.blue_orig = self.take_picture(name='blue_before.cam')
         self._save_result()
 
-        self.slm2.alpha = 135
-        self.slm2.update()
-        self.result.red_orig = self.scan(name='red_before.scan', integration_time=1, quick=True)
-        self._save_result()
+        if with_red:
+            self.slm2.alpha = 135
+            self.slm2.normal()
+            self.result.red_orig = self.scan(name='red_before.scan', integration_time=1, quick=False)
+            self._save_result()
 
-    def speckle_measurements(self):
+    def speckle_measurements(self, with_red=True):
         print('--> Speckle Measurements <--')
+        self.slm1.normal()
         self.slm2.alpha = 95
         self.slm2.update_phase_in_active(self.diffuser_mask_A)
         self.result.blue_speckles = self.take_picture(name='blue_speckles_alpha=95.cam')
@@ -88,21 +91,22 @@ class OptimizingExperiment(object):
         self.slm2.alpha = 135
         self.slm2.update()
         self.take_picture(name='blue_speckles_alpha=135.cam')
-        self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=1, quick=True)
-        self._save_result()
+        if with_red:
+            self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=8, quick=False)
+            self._save_result()
 
     def fix(self):
         print('--> Getting Fixer Phase <--')
         self.slm2.alpha = 95
         self.slm2.update()
-        self.fixing_phase = self.get_fixing_phase(do_optimize=False)
+        self.fixing_phase = self.get_fixing_phase(do_optimize=True)
         self.result.fixer = self.fixing_phase
         self._save_result()
 
     def post_measurements(self):
         print('--> Post Measurements <--')
         self.slm2.alpha = 95
-        self.slm2.update()
+        self.slm2.update_phase_in_active(self.diffuser_mask_A)
         self.slm1.update_phase_in_active(self.fixing_phase)
         self.result.blue_fixed = self.take_picture(name='blue_after_optimize_alpha=95.cam')
         self._save_result()
@@ -110,7 +114,7 @@ class OptimizingExperiment(object):
         self.slm2.alpha = 135
         self.slm2.update()
         self.take_picture(name='blue_after_optimize_alpha=135.cam')
-        self.result.red_fixed = self.scan(name='red_after_optimize_alpha=135.scan', integration_time=1, quick=False)
+        self.result.red_fixed = self.scan(name='red_after_optimize_alpha=135.scan', integration_time=3, quick=False)
         self._save_result()
 
     def _save_result(self):
@@ -150,7 +154,11 @@ class OptimizingExperiment(object):
 
     def get_fixing_phase(self, do_optimize=False):
         if do_optimize:
-            return self.optimize()
+            self.slm1.close()
+            self.slm2.close()
+            fixer = self.optimize()
+            self._init_slms()
+            return fixer
         else:
             # Flipping because SLMs stand opposite each other
             return 2*np.pi - np.fliplr(self.diffuser_mask_A)
@@ -159,8 +167,8 @@ class OptimizingExperiment(object):
         print("Optimizing...")
 
         exposure_time = 400
-        diffuser_macro_pixels = 5
-        slm_macro_pixels = 5
+        diffuser_macro_pixels = 8
+        slm_macro_pixels = 8
 
         sleep_period = 0.1
         a = 334
@@ -181,7 +189,6 @@ class OptimizingExperiment(object):
 
         o.slm.close()
         o.diffuser.close()
-        self._init_slms()
 
         return o.result.slm_phase_grid
 
