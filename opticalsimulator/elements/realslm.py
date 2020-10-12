@@ -246,9 +246,9 @@ class RealSLMDevice(object):
         # cn2 = 1e-16  # 1e-17, 1e-16, 1e-15 for easy, moderate and hard torbulence
         r0 = (0.4229 * (k_spdc**2) * L * cn2)**(-3/5)  # m, for the SPDC wavelength
 
-        l_o *= 1e-2
-        l_i *= 1e-2
-        r0 *= 1e-2
+        l_o *= 1e-3
+        l_i *= 1e-3
+        r0 *= 1e-3
 
         N_x = self.active_x_pixels
         N_y = self.active_y_pixels

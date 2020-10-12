@@ -49,12 +49,14 @@ class VimbaCamera(OpticalDevice):
         im = frame.as_numpy_ndarray()[:, :, 0]
         return im
 
-    def show_image(self, im=None):
+    def show_image(self, im=None, title=None):
         if im is None:
             im = self.get_image()
         fig, axes = plt.subplots()
         im = axes.imshow(im)
         fig.colorbar(im, ax=axes)
+        if title:
+            axes.set_title(title)
         fig.show()
         return fig, axes
 
