@@ -238,7 +238,7 @@ class Optimizer(object):
             self.result.slm_phase_grid = phase_mask
 
             mx = powers[self.slices_of_interest[0]].max()
-            if mx > 210:
+            if mx > 220:
                 print('Halving Exposure time!')
                 exp_time = self.camera.get_exposure_time()
                 if exp_time * 0.5 > 45:
@@ -338,25 +338,25 @@ class Optimizer(object):
 
 if __name__ == '__main__':
     if True:  # Lab
-
-        exposure_time = 400
+        exposure_time = 200
         diffuser_macro_pixels = 5
-        slm_macro_pixels = 10
+        slm_macro_pixels = 20
 
         sleep_period = 0.1
         a = 334
         b = 460
 
-        # path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-10-5\speckles\diffuser.phase"
-        diffuser_mask = None  # np.load(path)['phase_grid']
+        path = r"C:\temp\6.clouds"  # (cn2=1e-15, L=1500)
+        diffuser_mask = np.load(path)['diffuser']
+        # diffuser_mask = None
 
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
                       macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       diffuser_mask=diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
-                      run_name='real3_diffuser_whole20_fixer')
-        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=1500)
+                      run_name='kolmogorov_fixer')
+        g = o.optimize(method=Optimizer.PARTITIONING, iterations=(slm_macro_pixels**2)*4)
 
         for i in g:
             if i == 5:  # Just so there will be lines of code to break from while debugging
