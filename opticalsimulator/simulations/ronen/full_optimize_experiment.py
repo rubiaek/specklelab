@@ -61,9 +61,9 @@ class OptimizingExperiment(object):
         self.result.red_Y = self.red_Y
 
     def run(self):
-        self.pre_measurements(with_red=False)
-        self.speckle_measurements(with_red=False)
-        self.fix()
+        self.pre_measurements(with_red=True)
+        self.speckle_measurements(with_red=True)
+        self.fix(do_optimize=False)
         self.post_measurements()
 
     def pre_measurements(self, with_red=True):
@@ -92,14 +92,14 @@ class OptimizingExperiment(object):
         self.slm2.update()
         self.take_picture(name='blue_speckles_alpha=135.cam')
         if with_red:
-            self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=8, quick=False)
+            self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=7, quick=False)
             self._save_result()
 
-    def fix(self):
+    def fix(self, do_optimize):
         print('--> Getting Fixer Phase <--')
         self.slm2.alpha = 95
         self.slm2.update()
-        self.fixing_phase = self.get_fixing_phase(do_optimize=True)
+        self.fixing_phase = self.get_fixing_phase(do_optimize=do_optimize)
         self.result.fixer = self.fixing_phase
         self._save_result()
 
@@ -114,7 +114,7 @@ class OptimizingExperiment(object):
         self.slm2.alpha = 135
         self.slm2.update()
         self.take_picture(name='blue_after_optimize_alpha=135.cam')
-        self.result.red_fixed = self.scan(name='red_after_optimize_alpha=135.scan', integration_time=3, quick=False)
+        self.result.red_fixed = self.scan(name='red_after_optimize_alpha=135.scan', integration_time=2, quick=False)
         self._save_result()
 
     def _save_result(self):
@@ -194,6 +194,6 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = 'C:\\temp\\7.diffuser'
+    diffuser_path = 'C:\\temp\\4.clouds'  # cn2=1e-16, L=10000
     oe = OptimizingExperiment(diffuser_path)
     oe.run()
