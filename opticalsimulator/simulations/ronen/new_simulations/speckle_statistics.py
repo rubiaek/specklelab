@@ -46,10 +46,10 @@ def ift2(G, f_x, f_y):
 
 def prop_angular_spectrum_paraxial(g, x, y, k, L):
     """ This uses paraxial approximation, and excludes the global L*k phase """
-    G, fx, fy = ft2(x, y, g)
+    G, fx, fy = ft2(g, x, y)
     Fx, Fy = np.meshgrid(fx, fy)
     G2 = G * np.exp(-1j * ((2*np.pi*Fx)**2 + (2*np.pi*Fy)**2) * L / (2 * k))
-    g2 = ift2(G2, fx, fy)
+    g2, _, _ = ift2(G2, fx, fy)
     return g2
 
 
@@ -88,8 +88,11 @@ def prop_phase_mask(g, phase_mask):
     return g * np.exp(1j * phase_mask)
 
 
-def prop_farfield():
-    pass
+def prop_lense_mask(g, x, y, k, f):
+    X, Y = np.meshgrid(x, y)
+    # TODO: why -1j? (and not +1j)
+    g2 = g*np.exp(-1j*(X**2+Y**2)*k/(2*f))
+    return g2
 
 
 def main():
@@ -112,10 +115,14 @@ def main():
 
     clim = None  # 0, 1e-34
     show_field(G_pump, x, y, title="Start", clim=clim)
+    g2 = prop_lense_mask(G_pump, x, y, k, 0.030)
+    g3 = prop_angular_spectrum_paraxial(g2, x, y, k, 0.030)
+    show_field(g3, x, y, title="at focus", clim=clim)  # Not working well
+
+    # g2 = prop_angular_spectrum_paraxial(G_pump, x, y, k, 1000)
     print((np.abs(G_pump)**2).sum())
-    g2 = prop_angular_spectrum(G_pump, x, y, k, 1000)
-    show_field(g2, x, y, title="after 1km", clim=clim)
     print((np.abs(g2) ** 2).sum())
+    print((np.abs(g3) ** 2).sum())
 
     plt.show()
 
