@@ -44,13 +44,15 @@ def test_spiral():
         print(A, '\n')
 
 
-def my_mesh(X, Y, C, ax=None):
+def my_mesh(X, Y, C, ax=None, clim=None):
     if ax is None:
         fig, ax = plt.subplots()
     dx = (X[1] - X[0]) / 2
     dy = (Y[1] - Y[0]) / 2
     extent = (X[0]-dx, X[-1]+dx, Y[0]-dy, Y[-1]+dy)
     im = ax.imshow(C, extent=extent)
+    if clim:
+        im.set_clim(*clim)
     ax.figure.colorbar(im, ax=ax)
     return im
 

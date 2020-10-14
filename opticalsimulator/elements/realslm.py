@@ -288,7 +288,7 @@ class RealSLMDevice(object):
             A = np.random.randn(N_y, N_x)
             B = np.random.randn(N_y, N_x)
 
-        rand_spectrum = (A + 1j * B) * np.sqrt(PSD) / df_x
+        rand_spectrum = (A + 1j * B) * np.sqrt(PSD / (df_x*df_y))
         phase_screen = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(rand_spectrum))) * df_x*df_y * N_x*N_y
         phase_screen = self._add_subharms(phase_screen)
 
