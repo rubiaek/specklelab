@@ -93,6 +93,8 @@ class PhotonScanner(object):
         except Exception as e:
             print('Exception occurred')
             print(e)
+            import traceback
+            traceback.print_exc()
         ms.close()
         ph.close()
 
