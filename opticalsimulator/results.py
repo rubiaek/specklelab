@@ -10,7 +10,7 @@ LOGS_DIR = "C:\\temp"
 
 
 class FullOptimizerExperimentResult(object):
-    def __init__(self):
+    def __init__(self, title=None):
         self.diffuser = None
         self.fixer = None
 
@@ -24,8 +24,13 @@ class FullOptimizerExperimentResult(object):
         self.red_speckles = np.zeros((2, 2))
         self.red_fixed = np.zeros((2, 2))
 
-    def show(self):
+        self.title = title
+
+    def show(self, title=None):
         fig, axes = plt.subplots(3, 2, constrained_layout=True)
+        title = title or self.title
+        if title:
+            fig.suptitle(title)
 
         im = axes[0, 1].imshow(self.blue_orig)
         fig.colorbar(im, ax=axes[0, 1])
