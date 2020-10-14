@@ -99,8 +99,7 @@ class Analyzer(object):
         im = ax.imshow(propagation, origin='lower', aspect='auto',
                        extent=(
                            self.relevant_borders.min_x, self.relevant_borders.max_x, self.zs[0], self.zs[-1] + self.dz))
-        fig.colorbar(im, ax=ax)
-        fig.savefig(os.path.join(self.output_dir, 'propagation-pixels.png'))
+        fig.savefig(os.path.join(self.output_dir, 'propagation-pixels-no-colorbar.png'))
 
         # Now with fixed units
         ax.set_xlabel('mm')
@@ -145,6 +144,7 @@ class Analyzer(object):
         fit_params.bounds = ((5, 0.1, -0.5), (60, 2, 0.5))
         fit = fitter.FuncFit(fit_params)
         fit.print_results()
+        fit.print_results_latex()
 
         fig, ax = plt.subplots()
         data_line = fit.plot_data(ax, 'intensity')
@@ -153,7 +153,7 @@ class Analyzer(object):
         ax.legend()
         ax.set_xlabel('x mm')
         ax.set_ylabel('normalized intensity')
-        fig.savefig(os.path.join(self.output_dir, 'fit_to_bessel.png'))
+        fig.savefig(os.path.join(self.output_dir, f'fit_to_bessel-z={z:.3f}.png'))
 
     def show_relevant_area(self, z=0):
         relevant = self._get_relevant_image(z)
@@ -165,6 +165,7 @@ class Analyzer(object):
 
     def _get_relevant_image(self, z) -> np.ndarray:
         image_name = f'z={z:.3f}.npz'
+        # image_name = f'z={int(z)}.npz'
         image = np.load(os.path.join(self.results_dir, image_name), allow_pickle=True)['image']
         return image[self.relevant_borders.min_y:self.relevant_borders.max_y,
                self.relevant_borders.min_x:self.relevant_borders.max_x]
@@ -187,7 +188,7 @@ class Analyzer(object):
 
 dir1 = '2020_10_08_01_06_29'
 dir2 = '2020_10_08_01_18_35'
-dir3 = '2020_10_08_02_51_04'
+dir3 = '2020_10_08_02_51_04-bessel-ver1'
 dir4 = '2020_10_09_16_04_00'
 dir5 = '2020_10_09_16_20_10'
 dir6 = '2020_10_09_19_30_50'

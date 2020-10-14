@@ -15,7 +15,7 @@ class SLMController(object):
         self.device.phase_grid.fill(0)
         self._update()
 
-    def put_angular_spectrum_method(self, distance, wavelength, f, keep_center_fixed=False):
+    def put_angular_spectrum_method(self, distance, wavelength, f, axis='xy', keep_center_fixed=True):
         light_k = 2 * np.pi / wavelength
 
         xs = self.device.x_pixel_indexes * self.device.pixel_size_x - self.device.width / 2
@@ -23,7 +23,16 @@ class SLMController(object):
 
         k_x = xs / f * light_k
         k_y = ys / f * light_k
-        k_z_sqr = light_k ** 2 - (k_x ** 2 + k_y ** 2)
+
+        if axis == 'xy':
+            k_z_sqr = light_k ** 2 - (k_x ** 2 + k_y ** 2)
+        elif axis == 'x':
+            k_z_sqr = light_k ** 2 - k_x ** 2
+        elif axis == 'y':
+            k_z_sqr = light_k ** 2 - k_y ** 2
+        else:
+            raise ValueError(f'Unknown axis option {axis}')
+
         # Remove all the negative component, as they represent evanescent waves,
         # See Fourier Optics page 58
         np.maximum(k_z_sqr, 0, out=k_z_sqr)
