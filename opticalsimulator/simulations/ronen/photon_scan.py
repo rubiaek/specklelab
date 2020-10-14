@@ -99,7 +99,7 @@ class PhotonScanner(object):
         return self.single1s, self.single2s, self.coincidences
 
     def _save_result(self, final=False):
-        BAK = '' if final else '.BAK'
+        BAK = ''  # if final else '.BAK'
         saveto_path = self.saveto_path or f"{LOGS_DIR}\\{self.timestamp}_scan{self.run_name}{BAK}.scan"
         print(f'saving result final={final}, path = {saveto_path}')
         self.result.saveto(saveto_path)
@@ -171,7 +171,7 @@ def normal_area_scan(name='normal_area', integration_time=1):
     scanner.plot_coincidence(name)
 
 
-def only_beam_scan(name='only_beam', integration_time=1):
+def only_beam_scan(name='only_beam', integration_time=1, saveto_path=None):
     start_x = 5.7
     start_y = 9.25
     x_pixels = 12
@@ -180,9 +180,9 @@ def only_beam_scan(name='only_beam', integration_time=1):
     pixel_size_y = 0.025
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name=name)
+                            run_name=name, saveto_path=saveto_path)
     single1s, single2s, coincidences = scanner.scan()
-    scanner.plot_coincidence(name)
+    # scanner.plot_coincidence(name)
 
 
 def minimal_beam_center_scan(name='minimal', integration_time=1):
@@ -203,7 +203,7 @@ if __name__ == '__main__':
     best_x = 5.85
     best_y = 9.75
     best_z = 10  # Not very accurate, but seems OK
-    normal_area_scan()
 
+    only_beam_scan('red_with_blue_fix')
 
     plt.show()

@@ -338,7 +338,7 @@ class Optimizer(object):
 
 if __name__ == '__main__':
     if True:  # Lab
-        exposure_time = 200
+        exposure_time = 500
         diffuser_macro_pixels = 5
         slm_macro_pixels = 20
 
