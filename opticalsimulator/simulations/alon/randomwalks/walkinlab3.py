@@ -30,8 +30,8 @@ encoding_method = 1
 
 RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
 
-slm1, grating1, inner_slm1 = None, None, None
-slm2, grating2, inner_slm2 = None, None, None
+image_writer1, slm1, grating1, inner_slm1 = None, None, None
+image_writer2, slm2, grating2, inner_slm2 = None, None, None
 controller1, inner_controller1 = None, None
 controller2, inner_controller2 = None, None
 
@@ -39,7 +39,7 @@ controller2, inner_controller2 = None, None
 def initialize():
     print('Initializing SLMs')
 
-    global slm1, grating1, inner_slm1, slm2, grating2, inner_slm2, \
+    global image_writer1, slm1, grating1, inner_slm1, image_writer2, slm2, grating2, inner_slm2, \
         controller1, inner_controller1, controller2, inner_controller2
     image_writer1, slm1, grating1, inner_slm1 = get_slm_device(1)
     image_writer2, slm2, grating2, inner_slm2 = get_slm_device(2)
