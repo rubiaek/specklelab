@@ -99,7 +99,7 @@ class PhotonScanner(object):
         return self.single1s, self.single2s, self.coincidences
 
     def _save_result(self, final=False):
-        BAK = '' if final else '.BAK'
+        BAK = ''  # if final else '.BAK'
         saveto_path = self.saveto_path or f"{LOGS_DIR}\\{self.timestamp}_scan{self.run_name}{BAK}.scan"
         print(f'saving result final={final}, path = {saveto_path}')
         self.result.saveto(saveto_path)
@@ -157,12 +157,7 @@ def scan_alphas_pi_step():
     plt.show()
 
 
-if __name__ == '__main__':
-    best_x = 5.85
-    best_y = 9.75
-    best_z = 10  # Not very accurate, but seems OK
-
-    integration_time = 11
+def normal_area_scan(name='normal_area', integration_time=1):
     start_x = 5.5
     start_y = 9
     x_pixels = 28
@@ -171,8 +166,44 @@ if __name__ == '__main__':
     pixel_size_y = 0.025
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name=f'_pi_step+mirror_alpha=135')
+                            run_name=name)
     single1s, single2s, coincidences = scanner.scan()
-    scanner.plot_coincidence(f'_pi_step+mirror_alpha=135')
+    scanner.plot_coincidence(name)
+
+
+def only_beam_scan(name='only_beam', integration_time=1, saveto_path=None):
+    start_x = 5.7
+    start_y = 9.25
+    x_pixels = 12
+    y_pixels = 8
+    pixel_size_x = 0.025
+    pixel_size_y = 0.025
+
+    scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
+                            run_name=name, saveto_path=saveto_path)
+    single1s, single2s, coincidences = scanner.scan()
+    # scanner.plot_coincidence(name)
+
+
+def minimal_beam_center_scan(name='minimal', integration_time=1):
+    start_x = 5.8
+    start_y = 9.325
+    x_pixels = 5
+    y_pixels = 3
+    pixel_size_x = 0.025
+    pixel_size_y = 0.025
+
+    scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
+                            run_name=name)
+    single1s, single2s, coincidences = scanner.scan()
+    scanner.plot_coincidence(name)
+
+
+if __name__ == '__main__':
+    best_x = 5.85
+    best_y = 9.75
+    best_z = 10  # Not very accurate, but seems OK
+
+    only_beam_scan('red_with_blue_fix')
 
     plt.show()

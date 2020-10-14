@@ -63,7 +63,7 @@ class OptimizingExperiment(object):
     def run(self):
         self.pre_measurements(with_red=True)
         self.speckle_measurements(with_red=True)
-        self.fix(do_optimize=False)
+        self.fix(do_optimize=True)
         self.post_measurements()
 
     def pre_measurements(self, with_red=True):
@@ -92,7 +92,7 @@ class OptimizingExperiment(object):
         self.slm2.update()
         self.take_picture(name='blue_speckles_alpha=135.cam')
         if with_red:
-            self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=7, quick=False)
+            self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=5, quick=False)
             self._save_result()
 
     def fix(self, do_optimize):
@@ -167,8 +167,8 @@ class OptimizingExperiment(object):
         print("Optimizing...")
 
         exposure_time = 400
-        diffuser_macro_pixels = 8
-        slm_macro_pixels = 8
+        diffuser_macro_pixels = 20
+        slm_macro_pixels = 20
 
         sleep_period = 0.1
         a = 334
@@ -194,6 +194,6 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = 'C:\\temp\\4.clouds'  # cn2=1e-16, L=10000
+    diffuser_path = 'C:\\temp\\5.clouds'  # cn2=2e-15, L=500
     oe = OptimizingExperiment(diffuser_path)
     oe.run()
