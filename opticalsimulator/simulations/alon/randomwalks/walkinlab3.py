@@ -148,10 +148,10 @@ def propagate_bessel_photons():
     best_x = 7.025
     best_y = 8.6
 
-    x_pixels, y_pixels = 1, 70
+    x_pixels, y_pixels = 1, 60
     pixel_size_x, pixel_size_y = 0.025, 0.025
 
-    integration_time = 9
+    integration_time = 18
 
     start_x = best_x - pixel_size_x * x_pixels / 2
     start_y = best_y - pixel_size_y * y_pixels / 2
@@ -159,7 +159,7 @@ def propagate_bessel_photons():
     # Bessel params propagation
     # Units in mm, as always
     max_distance = 500
-    dz = 40
+    dz = 50
     encoding_method = 1
 
     put_bessel_on_slm(inner_slm1, sigma_x=0.001, sigma_y=0.6, alpha=30, d=150e-3, diffraction_angle=np.pi * 3 / 4,
