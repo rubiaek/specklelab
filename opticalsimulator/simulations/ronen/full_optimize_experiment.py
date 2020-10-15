@@ -2,7 +2,6 @@ import os
 import shutil
 import datetime
 import numpy as np
-import matplotlib.pyplot as plt
 
 from opticalsimulator.elements.realslm import RealSLMDevice
 from opticalsimulator.elements.realcamera import VimbaCamera
@@ -14,10 +13,9 @@ LOGS_DIR = "C:\\temp"
 
 
 class OptimizingExperiment(object):
-    def __init__(self, diffuser_path, optimize_iterations=200):
+    def __init__(self, diffuser_path):
 
         self.diffuser_path = diffuser_path
-        self.optimize_iterations = optimize_iterations
         self.diffuser_mask_A = np.load(diffuser_path)['diffuser']
         self.fixing_phase = None
 
@@ -68,53 +66,40 @@ class OptimizingExperiment(object):
 
     def pre_measurements(self, with_red=True):
         print('--> Pre measurments <--')
-        self.slm2.alpha = 95
         self.slm2.normal()
         self.slm1.normal()
         self.result.blue_orig = self.take_picture(name='blue_before.cam')
         self._save_result()
 
         if with_red:
-            self.slm2.alpha = 135
-            self.slm2.normal()
             self.result.red_orig = self.scan(name='red_before.scan', integration_time=1, quick=False)
             self._save_result()
 
     def speckle_measurements(self, with_red=True):
         print('--> Speckle Measurements <--')
         self.slm1.normal()
-        self.slm2.alpha = 95
         self.slm2.update_phase_in_active(self.diffuser_mask_A)
-        self.result.blue_speckles = self.take_picture(name='blue_speckles_alpha=95.cam')
+        self.result.blue_speckles = self.take_picture(name='blue_speckles.cam')
         self._save_result()
 
-        self.slm2.alpha = 135
-        self.slm2.update()
-        self.take_picture(name='blue_speckles_alpha=135.cam')
         if with_red:
-            self.result.red_speckles = self.scan(name='red_speckles_alpha=135.scan', integration_time=5, quick=False)
+            self.result.red_speckles = self.scan(name='red_speckles.scan', integration_time=7, quick=False)
             self._save_result()
 
     def fix(self, do_optimize):
         print('--> Getting Fixer Phase <--')
-        self.slm2.alpha = 95
-        self.slm2.update()
         self.fixing_phase = self.get_fixing_phase(do_optimize=do_optimize)
         self.result.fixer = self.fixing_phase
         self._save_result()
 
     def post_measurements(self):
         print('--> Post Measurements <--')
-        self.slm2.alpha = 95
         self.slm2.update_phase_in_active(self.diffuser_mask_A)
         self.slm1.update_phase_in_active(self.fixing_phase)
-        self.result.blue_fixed = self.take_picture(name='blue_after_optimize_alpha=95.cam')
+        self.result.blue_fixed = self.take_picture(name='blue_fixed.cam')
         self._save_result()
 
-        self.slm2.alpha = 135
-        self.slm2.update()
-        self.take_picture(name='blue_after_optimize_alpha=135.cam')
-        self.result.red_fixed = self.scan(name='red_after_optimize_alpha=135.scan', integration_time=2, quick=False)
+        self.result.red_fixed = self.scan(name='red_fixed.scan', integration_time=2, quick=False)
         self._save_result()
 
     def _save_result(self):
@@ -144,7 +129,7 @@ class OptimizingExperiment(object):
         scanner.scan()
         return scanner.coincidences
 
-    def take_picture(self, name, exposure_time=150):
+    def take_picture(self, name, exposure_time=200):
         cam = VimbaCamera(0, exposure_time=exposure_time)
         saveto_path = os.path.join(self.dir_path, name)
         # TODO: make_save image make a label with the exposure time
@@ -166,9 +151,9 @@ class OptimizingExperiment(object):
     def optimize(self):
         print("Optimizing...")
 
-        exposure_time = 400
-        diffuser_macro_pixels = 20
-        slm_macro_pixels = 20
+        exposure_time = 1400
+        diffuser_macro_pixels = 25
+        slm_macro_pixels = 25
 
         sleep_period = 0.1
         a = 334
@@ -194,6 +179,6 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = 'C:\\temp\\5.clouds'  # cn2=2e-15, L=500
+    diffuser_path = 'C:\\temp\\10.clouds'  # cn2=5e-16, L=3000
     oe = OptimizingExperiment(diffuser_path)
     oe.run()
