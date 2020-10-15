@@ -13,7 +13,7 @@ LOGS_DIR = "C:\\temp"
 
 
 class OptimizingExperiment(object):
-    def __init__(self, diffuser_path):
+    def __init__(self, diffuser_path, config):
 
         self.diffuser_path = diffuser_path
         self.diffuser_mask_A = np.load(diffuser_path)['diffuser']
@@ -31,6 +31,14 @@ class OptimizingExperiment(object):
         diffuser_shape = self.diffuser_mask_A.shape
         shutil.copyfile(self.diffuser_path, os.path.join(self.dir_path,
                                                          f'diffuser_{diffuser_shape[0]}X{diffuser_shape[1]}.diffuser'))
+
+        self.do_pre_red = config['do_pre_red']
+        self.do_speckles_red = config['do_speckles_red']
+        self.integration_pre = config['integration_pre']
+        self.integration_speckles = config['integration_speckles']
+        self.integration_post = config['integration_post']
+        self.do_optimize = config['do_optimize']
+        self.slm_macro_pixels = config['slm_macro_pixels']
 
     def _init_results_dir(self):
         timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
@@ -59,20 +67,20 @@ class OptimizingExperiment(object):
         self.result.red_Y = self.red_Y
 
     def run(self):
-        self.pre_measurements(with_red=True)
-        self.speckle_measurements(with_red=True)
-        self.fix(do_optimize=True)
+        self.pre_measurements()
+        self.speckle_measurements()
+        self.fix()
         self.post_measurements()
 
-    def pre_measurements(self, with_red=True):
+    def pre_measurements(self):
         print('--> Pre measurments <--')
         self.slm2.normal()
         self.slm1.normal()
         self.result.blue_orig = self.take_picture(name='blue_before.cam')
         self._save_result()
 
-        if with_red:
-            self.result.red_orig = self.scan(name='red_before.scan', integration_time=1, quick=False)
+        if self.do_pre_red:
+            self.result.red_orig = self.scan(name='red_before.scan', integration_time=self.integration_pre, quick=False)
             self._save_result()
 
     def speckle_measurements(self, with_red=True):
@@ -82,13 +90,14 @@ class OptimizingExperiment(object):
         self.result.blue_speckles = self.take_picture(name='blue_speckles.cam')
         self._save_result()
 
-        if with_red:
-            self.result.red_speckles = self.scan(name='red_speckles.scan', integration_time=7, quick=False)
+        if self.do_speckles_red:
+            self.result.red_speckles = self.scan(name='red_speckles.scan', integration_time=self.integration_speckles,
+                                                 quick=False)
             self._save_result()
 
-    def fix(self, do_optimize):
+    def fix(self):
         print('--> Getting Fixer Phase <--')
-        self.fixing_phase = self.get_fixing_phase(do_optimize=do_optimize)
+        self.fixing_phase = self.get_fixing_phase()
         self.result.fixer = self.fixing_phase
         self._save_result()
 
@@ -99,7 +108,7 @@ class OptimizingExperiment(object):
         self.result.blue_fixed = self.take_picture(name='blue_fixed.cam')
         self._save_result()
 
-        self.result.red_fixed = self.scan(name='red_fixed.scan', integration_time=2, quick=False)
+        self.result.red_fixed = self.scan(name='red_fixed.scan', integration_time=self.integration_post, quick=False)
         self._save_result()
 
     def _save_result(self):
@@ -109,6 +118,17 @@ class OptimizingExperiment(object):
     def close_slms(self):
         self.slm1.close()
         self.slm2.close()
+
+    def get_fixing_phase(self):
+        if self.do_optimize:
+            self.slm1.close()
+            self.slm2.close()
+            fixer = self.optimize()
+            self._init_slms()
+            return fixer
+        else:
+            # Flipping because SLMs stand opposite each other
+            return 2*np.pi - np.fliplr(self.diffuser_mask_A)
 
     def scan(self, name, integration_time, quick=False):
         x_pixels = self.x_pixels
@@ -137,17 +157,6 @@ class OptimizingExperiment(object):
         cam.close()
         return im
 
-    def get_fixing_phase(self, do_optimize=False):
-        if do_optimize:
-            self.slm1.close()
-            self.slm2.close()
-            fixer = self.optimize()
-            self._init_slms()
-            return fixer
-        else:
-            # Flipping because SLMs stand opposite each other
-            return 2*np.pi - np.fliplr(self.diffuser_mask_A)
-
     def optimize(self):
         print("Optimizing...")
 
@@ -162,9 +171,8 @@ class OptimizingExperiment(object):
         saveto_path = os.path.join(self.dir_path, 'optimization.optimizer')
 
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
-                      macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       diffuser_mask=self.diffuser_mask_A,
-                      macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
+                      macro_pixels_x_slm=self.slm_macro_pixels, macro_pixels_y_slm=self.slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
                       run_name='foo', saveto_path=saveto_path)
         g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(slm_macro_pixels**2)*2)
@@ -179,6 +187,17 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = 'C:\\temp\\10.clouds'  # cn2=5e-16, L=3000
-    oe = OptimizingExperiment(diffuser_path)
+    diffuser_path = 'C:\\temp\\13.clouds'  # cn2=3e-16,L=1000
+
+    config = {
+        'do_pre_red': True,
+        'do_speckles_red': True,
+        'integration_pre': 1,
+        'integration_speckles': 1,
+        'integration_post': 1,
+        'do_optimize': False,
+        'slm_macro_pixels': 25
+    }
+
+    oe = OptimizingExperiment(diffuser_path, config=config)
     oe.run()
