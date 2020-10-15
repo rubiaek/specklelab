@@ -296,3 +296,11 @@ class RedOptimizerResult(object):
         self.red_powers = data['red_powers']
         self.blue_powers = data['blue_powers']
         f.close()
+
+
+def show_diffuser(A, title='diffuser'):
+    fig, ax = plt.subplots()
+    im = ax.imshow(A, cmap='gray')
+    fig.colorbar(im, ax=ax)
+    fig.suptitle(title)
+    fig.show()
