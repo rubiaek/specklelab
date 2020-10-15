@@ -12,13 +12,16 @@ About the parameters:
 """
 import datetime
 import os
+import time
 
 import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
 from opticalsimulator import Borders, VimbaCamera
+from opticalsimulator.simulations.alon.randomwalks import photon_scan
 from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import Encoder
+from opticalsimulator.simulations.alon.randomwalks.photon_scan import PhotonScanner
 from opticalsimulator.simulations.alon.slm.labslm import get_slm_device
 from opticalsimulator.simulations.alon.slm.lcosdevice import LCoSSLMDevice
 from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLMDevice
@@ -30,8 +33,8 @@ encoding_method = 1
 
 RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
 
-image_writer1, slm1, grating1, inner_slm1 = None, None, None
-image_writer2, slm2, grating2, inner_slm2 = None, None, None
+image_writer1, slm1, grating1, inner_slm1 = None, None, None, None
+image_writer2, slm2, grating2, inner_slm2 = None, None, None, None
 controller1, inner_controller1 = None, None
 controller2, inner_controller2 = None, None
 
@@ -103,19 +106,22 @@ def propagate_bessel():
     # From what I found, grating doesn't help...
 
     # Units in mm, as always
-    max_distance = 80
-    dz = 0.2
+    max_distance = 400
+    dz = 5
     encoding_method = 1
 
-    exposure_time = 500e3
+    exposure_time = 13e3
 
-    put_bessel_on_slm(inner_slm1, sigma_y=0.4, sigma_x=0.01, alpha=75, d=80e-3, diffraction_angle=np.pi * 4 / 5,
+    put_bessel_on_slm(inner_slm1, sigma_x=0.001, sigma_y=0.6, alpha=30, d=150e-3, diffraction_angle=np.pi * 3 / 4,
                       global_phase=1)
+
+    sleep_time = 0.3
     slm2.allow_wavelength_overflow = False
 
     timestamp = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
     results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
     os.mkdir(results_dir)
+    print(f'results dir: {results_dir}')
 
     # Put the bessel:
     phase_mask = slm1.get_lcos_phase_mask()
@@ -129,17 +135,73 @@ def propagate_bessel():
             mask_name = f'slm2_prop={z:.3f}.npz'
             phase_mask.save_phase_mask(os.path.join(results_dir, mask_name))
 
-            plt.pause(0.5)
+            plt.pause(sleep_time)
             pic_name = f'z={z:.3f}.npz'
             cam.save_image(os.path.join(results_dir, pic_name))
+
+
+def propagate_bessel_photons():
+    assert isinstance(slm2, LCoSSLMDevice)
+    global encoding_method
+
+    # Photon scan params
+    best_x = 7.025
+    best_y = 8.6
+
+    x_pixels, y_pixels = 1, 70
+    pixel_size_x, pixel_size_y = 0.025, 0.025
+
+    integration_time = 9
+
+    start_x = best_x - pixel_size_x * x_pixels / 2
+    start_y = best_y - pixel_size_y * y_pixels / 2
+
+    # Bessel params propagation
+    # Units in mm, as always
+    max_distance = 500
+    dz = 40
+    encoding_method = 1
+
+    put_bessel_on_slm(inner_slm1, sigma_x=0.001, sigma_y=0.6, alpha=30, d=150e-3, diffraction_angle=np.pi * 3 / 4,
+                      global_phase=1)
+
+    slm2.alpha = 135
+
+    zs = np.arange(0, max_distance, dz)
+
+    scan_time = x_pixels * y_pixels * integration_time
+    total_seconds = scan_time * len(zs)
+    total_time = datetime.timedelta(seconds=total_seconds)
+    print(f'Total running time will be ~ {total_time}')
+    print('You have 5 seconds to abort')
+    time.sleep(5)
+
+    timestamp = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+    results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
+    os.mkdir(results_dir)
+    print(f'results dir: {results_dir}')
+
+    photon_scan.LOGS_DIR = r"C:\temp\AlonBessel\long-run"
+
+    for z in zs:
+        print(f'Propagating z={z}')
+        put_propagation_pattern(inner_slm2, z)
+        phase_mask = slm2.get_lcos_phase_mask()
+        mask_name = f'slm2_prop={z:.3f}.npz'
+        phase_mask.save_phase_mask(os.path.join(results_dir, mask_name))
+
+        scan_path = os.path.join(results_dir, f'{z:.3f}.scan')
+        scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
+                                saveto_path=scan_path)
+        scanner.scan()
 
 
 def run_script():
     print('Start running')
     initialize()
-    propagate_bessel()
+    propagate_bessel_photons()
     print('!!!DONE!!!')
 
 
 if __name__ == '__main__':
-    plot_phase_masks()
+    run_script()
