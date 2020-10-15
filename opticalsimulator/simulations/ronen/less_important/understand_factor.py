@@ -2,7 +2,7 @@ import os
 import datetime
 import numpy as np
 from opticalsimulator import RealSLMDevice
-from opticalsimulator.simulations.ronen.photon_scan import only_beam_scan
+from opticalsimulator.simulations.ronen.photon_scan import only_beam_scan, PhotonScanner
 
 
 def different_methods(slm1, slm2, A):
@@ -75,8 +75,55 @@ def find_slm1_factor(slm1, slm2, A):
         only_beam_scan(saveto_path=os.path.join(dir_path, f"fix_factor={factor}.scan"), integration_time=5)
 
 
+def orig_beam_scan(name='only_beam', integration_time=1, saveto_path=None):
+    start_x = 5.65
+    start_y = 9.325
+    x_pixels = 16
+    y_pixels = 2
+    pixel_size_x = 0.025
+    pixel_size_y = 0.025
+
+    scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
+                            run_name=name, saveto_path=saveto_path)
+    single1s, single2s, coincidences = scanner.scan()
+
+
+def after_mirror_beam_scan(name='only_beam', integration_time=1, saveto_path=None):
+    start_x = 6.175
+    start_y = 9.325
+    x_pixels = 16
+    y_pixels = 2
+    pixel_size_x = 0.025
+    pixel_size_y = 0.025
+
+    scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
+                            run_name=name, saveto_path=saveto_path)
+    single1s, single2s, coincidences = scanner.scan()
+
+
+def find_factor_with_mirrors(slm1, slm2):
+    # Using mirrors since grating that isn't exactly 2*np.pi won't change the angle, would rather add diffraction orders
+    assert isinstance(slm1, RealSLMDevice)
+    mirror = slm1._get_mirror_phase(m=8, angle=np.pi/2)
+
+    slm2.alpha = 95  # Regular
+    # slm2.alpha = 135  # for red
+    slm2.update_phase_in_active(mirror)
+    # slm2.normal()
+    slm1.alpha = 215  # Regular
+    slm1.normal()
+    after_mirror_beam_scan(saveto_path=os.path.join(dir_path, f"mirror_m=8_alpha2=95.scan"), integration_time=1)
+
+    # slm2.alpha = 95  # Regular
+    slm2.alpha = 135  # for red
+    slm2.update_phase_in_active(mirror)
+    slm1.alpha = 215  # Regular
+    slm1.normal()
+    after_mirror_beam_scan(saveto_path=os.path.join(dir_path, f"mirror_m=8_alpha2=135.scan"), integration_time=1)
+
+
 timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
-dir_path = fr"C:\Users\Owner\Google Drive\People\Ronen\results\{timestamp}"
+dir_path = fr"C:\Users\Owner\Google Drive\People\Ronen\results\2020-10-14\mirrors\{timestamp}"
 os.mkdir(dir_path)
 
 slm1 = RealSLMDevice(1)
@@ -84,4 +131,7 @@ slm2 = RealSLMDevice(2, use_mirror=True)
 
 A = 2 * np.pi * np.random.rand(9, 9)
 # different_methods(slm1, slm2, A)
-find_slm1_factor(slm1, slm2, A)
+# find_slm1_factor(slm1, slm2, A)
+find_factor_with_mirrors(slm1, slm2)
+
+# slm1.update_phase_in_active(np.fliplr(-mirror))
