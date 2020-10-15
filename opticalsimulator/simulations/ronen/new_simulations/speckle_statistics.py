@@ -1,7 +1,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
+import cv2
 
-from simulations.ronen.misc_utils import my_mesh
+from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 
 
 def ft2(g, x, y):
@@ -75,6 +76,36 @@ def prop_angular_spectrum(g, x, y, k, L):
     return g2
 
 
+def prop_farfield_fft(g, x, y, k, f):
+    G, f_x, f_y = ft2(g, x, y)
+    k_x = f_x * 2*np.pi
+    k_y = f_y * 2*np.pi
+
+    new_x = k_x * (f/k)
+    new_y = k_y * (f/k)
+
+    return G, new_x, new_y
+
+
+def prop_phase_mask(g, phase_mask):
+    """ g is field, mask in radians """
+    return g * np.exp(1j * phase_mask)
+
+
+def get_mask_diffuser_macro(g, N, M=None):
+    M = M or N
+    A = 2*np.pi*np.random.rand(N, M)
+    A2 = cv2.resize(A, (g.shape[1], g.shape[0]), interpolation=cv2.INTER_NEAREST)
+
+    return A2
+
+
+def prop_lense_mask(g, x, y, k, f):
+    X, Y = np.meshgrid(x, y)
+    g2 = g * np.exp(1j * (X**2+Y**2) * k/(2*f))
+    return g2
+
+
 def show_field(g, x, y, title='', clim=None):
     fig, ax = plt.subplots()
     I = np.abs(g)**2
@@ -83,21 +114,16 @@ def show_field(g, x, y, title='', clim=None):
     fig.show()
 
 
-def prop_phase_mask(g, phase_mask):
-    """ g is field, mask in radians """
-    return g * np.exp(1j * phase_mask)
-
-
-def prop_lense_mask(g, x, y, k, f):
-    X, Y = np.meshgrid(x, y)
-    # TODO: why -1j? (and not +1j)
-    g2 = g*np.exp(-1j*(X**2+Y**2)*k/(2*f))
-    return g2
+def show_phase_mask(mask):
+    fig, ax = plt.subplots()
+    im = ax.imshow(mask, cmap='gray')
+    fig.colorbar(im, ax=ax)
+    fig.show()
 
 
 def main():
     # From culimator
-    sigma_0 = 7e-3
+    sigma_0 = 10e-3
     Nx = 512
     Ny = 512
     Dx = sigma_0 * 10
@@ -108,19 +134,20 @@ def main():
     y = np.arange(-Ny / 2, Ny / 2) * dy
     X, Y = np.meshgrid(x, y)
 
-    G_pump = np.exp(-(X ** 2 + Y ** 2) / sigma_0 ** 2)  # Pump beam
-    G_pump = G_pump / G_pump.sum() * (dx ** 2)  # normalization
+    g = np.exp(-(X ** 2 + Y ** 2) / sigma_0 ** 2)  # Pump beam
+    g = g / g.sum() * (dx ** 2)  # normalization
     wavelength = 404e-9  # [m]
     k = 2 * np.pi / wavelength  # [2pi/m] wavenumber
 
-    clim = None  # 0, 1e-34
-    show_field(G_pump, x, y, title="Start", clim=clim)
-    g2 = prop_lense_mask(G_pump, x, y, k, 0.030)
-    g3 = prop_angular_spectrum_paraxial(g2, x, y, k, 0.030)
-    show_field(g3, x, y, title="at focus", clim=clim)  # Not working well
+    # Propagation
+    A = get_mask_diffuser_macro(g, 50, 50)
+    g2 = prop_phase_mask(g, A)
+    g3, x3, y3 = prop_farfield_fft(g2, x, y, k, 0.020)
+    show_field(g, x, y, title='start')
+    show_phase_mask(A)
+    show_field(g3, x3, y3, title='farfield')
 
-    # g2 = prop_angular_spectrum_paraxial(G_pump, x, y, k, 1000)
-    print((np.abs(G_pump)**2).sum())
+    print((np.abs(g)**2).sum())
     print((np.abs(g2) ** 2).sum())
     print((np.abs(g3) ** 2).sum())
 
