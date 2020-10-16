@@ -223,6 +223,7 @@ class ScanResult(object):
             axes[0].set_title(f'Single counts 1 {title}')
             axes[1].set_title(f'Single counts 2 {title}')
             fig.show()
+        return fig, ax
 
     def saveto(self, path):
         f = open(path, 'wb')

@@ -41,7 +41,7 @@ class VimbaCamera(OpticalDevice):
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.close()
 
-    def get_image(self):
+    def get_image(self) -> np.ndarray:
         # takes ~42ms
         frame = self._cam.get_frame()
         # Make sure pixel format if mono8 (can be set through the VimbaViewer->all->ImageFormatControl.
