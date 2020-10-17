@@ -11,6 +11,7 @@ About the parameters:
     but the diffraction grating wouldn't appear.
 """
 import datetime
+import logging
 import os
 import time
 
@@ -19,9 +20,14 @@ import scipy.special
 from matplotlib import pyplot as plt
 
 from opticalsimulator import Borders, VimbaCamera
-from opticalsimulator.simulations.alon.randomwalks import photon_scan
 from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import Encoder
-from opticalsimulator.simulations.alon.randomwalks.photon_scan import PhotonScanner
+from opticalsimulator.simulations.alon.slm.basedevice import BaseSLMDevice
+
+try:
+    from opticalsimulator.simulations.alon.randomwalks.photon_scan import PhotonScanner
+except ImportError:
+    print("can't scan photons")
+
 from opticalsimulator.simulations.alon.slm.labslm import get_slm_device
 from opticalsimulator.simulations.alon.slm.lcosdevice import LCoSSLMDevice
 from opticalsimulator.simulations.alon.slm.monitorimagewriter import MonitorImageWriter
@@ -38,6 +44,20 @@ image_writer1, slm1, grating1, inner_slm1 = None, None, None, None
 image_writer2, slm2, grating2, inner_slm2 = None, None, None, None
 controller1, inner_controller1 = None, None
 controller2, inner_controller2 = None, None
+
+logger = logging.getLogger('lab')
+
+
+def initialize_logger(results_dir):
+    formatter = logging.Formatter('%(asctime)s-%(name)s-%(levelname)s: %(message)s', datefmt='%H:%M:%S')
+    stream_handler = logging.StreamHandler()
+    stream_handler.setFormatter(formatter)
+    file_handler = logging.FileHandler(os.path.join(results_dir, 'log.txt'))
+    file_handler.setFormatter(formatter)
+
+    stream_handler.setLevel('DEBUG')
+    file_handler.setLevel('DEBUG')
+    logger.setLevel('DEBUG')
 
 
 def initialize():
@@ -92,7 +112,7 @@ def plot_phase_masks():
     encoding_method = 1
     borders = Borders(0, 0, pixels_x * pixel_size_x, pixels_y * pixel_size_y)
     slm = SimulationSLMDevice(borders, pixels_x, pixels_y)
-    put_propagation_pattern(slm, 30)
+    put_propagation_pattern(slm, 600)
     controller = SLMController(slm)
     fig, ax = controller.plot_phase_mask()
     ax.set_title('slm2 phase mask - Angular Spectrum Propagation')
@@ -101,6 +121,7 @@ def plot_phase_masks():
 
 def propagate_bessel():
     global encoding_method
+    assert isinstance(inner_slm1, BaseSLMDevice)
     assert isinstance(slm1, LCoSSLMDevice)
     assert isinstance(slm2, LCoSSLMDevice)
 
@@ -142,6 +163,7 @@ def propagate_bessel():
 
 
 def propagate_bessel_photons():
+    assert isinstance(inner_slm1, BaseSLMDevice)
     assert isinstance(slm2, LCoSSLMDevice)
     assert isinstance(image_writer1, MonitorImageWriter)
     assert isinstance(image_writer2, MonitorImageWriter)
@@ -151,10 +173,10 @@ def propagate_bessel_photons():
     best_x = 7.025
     best_y = 8.6
 
-    x_pixels, y_pixels = 1, 80
+    x_pixels, y_pixels = 1, 40
     pixel_size_x, pixel_size_y = 0.05, 0.05
 
-    integration_time = 40
+    integration_time = 50
 
     # start_x = best_x - pixel_size_x * x_pixels / 2
     start_x = best_x
@@ -185,8 +207,10 @@ def propagate_bessel_photons():
     os.mkdir(results_dir)
     print(f'results dir: {results_dir}')
 
+    initialize_logger(results_dir)
+
     for z in zs:
-        print(f'Propagating z={z}')
+        logger.info(f'Propagating z={z}')
         put_propagation_pattern(inner_slm2, z)
         phase_mask = slm2.get_lcos_phase_mask()
         mask_name = f'slm2_prop={z:.3f}.npz'
@@ -198,6 +222,20 @@ def propagate_bessel_photons():
         scanner.scan()
         image_writer1.restore_position()
         image_writer2.restore_position()
+    logger.info('DONE')
+
+
+def calc_location_of_red():
+    beam_center_x, beam_center_y = 460, 370
+    bessel_center_x, bessel_center_y = 335, 252
+
+    d = np.sqrt((beam_center_x - bessel_center_x) ** 2 + (beam_center_y - bessel_center_y) ** 2)
+    PIXEL_TO_MILLIMETER = 4.8e-3
+    mm_d = d * PIXEL_TO_MILLIMETER
+    bx, by = 5.75, 9.75
+    red_x = bx + mm_d * np.sqrt(2)
+    red_y = by - mm_d * np.sqrt(2)
+    print(f'{red_x}, {red_y}')
 
 
 def run_script():
@@ -209,3 +247,4 @@ def run_script():
 
 if __name__ == '__main__':
     run_script()
+    # plot_phase_masks()

@@ -10,10 +10,10 @@ from opticalsimulator.simulations.alon.randomwalks import walkinlab2, fitter
 from opticalsimulator.simulations.alon.randomwalks.utils import BesselInitialLight
 from opticalsimulator.simulations.alon.slm import labslm, lcosphasemask
 
-results_base_dir = r"C:\Users\Owner\Google Drive\People\Alon"
+# results_base_dir = r"C:\Users\Owner\Google Drive\People\Alon"
 
 
-# results_base_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results')
+results_base_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results')
 
 
 class Analyzer(object):
@@ -62,7 +62,7 @@ class Analyzer(object):
             plt.close(fig)
             mask.crop(self.slm2_borders)
             fig, ax = mask.plot()
-            fig.savefig(os.path.join(self.output_dir, f'slm2_prop={int(z)}-cropped.png'))
+            fig.savefig(os.path.join(self.output_dir, f'slm2_prop={z:.3f}-cropped.png'))
             plt.close(fig)
 
     def save_images(self):
@@ -70,17 +70,23 @@ class Analyzer(object):
         if not os.path.exists(image_dir):
             os.mkdir(image_dir)
         for z in self.zs:
-            image_name = f'z={int(z)}.npz'
+            output_img_path = os.path.join(image_dir, f'z={z:.3f}.png')
+            if os.path.exists(output_img_path):
+                print(f'image {output_img_path} found')
+                continue
+
+            image_name = f'z={z:.3f}.npz'
+
             image = np.load(os.path.join(self.results_dir, image_name))['image']
             fig, ax = plt.subplots()
             im = ax.imshow(image)
-            ax.set_title(f'z={int(z)}')
+            ax.set_title(f'z={z:.3f}')
             fig.colorbar(im, ax=ax)
-            fig.savefig(os.path.join(image_dir, f'z={int(z)}.png'))
+            fig.savefig(output_img_path)
             plt.close(fig)
 
-    def show_example_image(self):
-        image = np.load(os.path.join(self.results_dir, 'z=0.npz'))['image']
+    def show_example_image(self, z=0):
+        image = np.load(os.path.join(self.results_dir, f'z={z:.3f}.npz'))['image']
         fig, ax = plt.subplots()
         im = ax.imshow(image)
         fig.colorbar(im, ax=ax)
@@ -140,8 +146,13 @@ class Analyzer(object):
         def func(x, alpha, sigma, center): return (scipy.special.jv(0, alpha * (x - center)) * np.exp(
             -x ** 2 / (2 * sigma ** 2))) ** 2
 
+        relevant_xs = np.logical_and(xs > 0.01, xs<0.4)
+        # relevant_xs = np.logical_and(relevant_xs, intensity < 0.4)  # To avoid taking values where the intensity is in saturation
+        # xs = xs[relevant_xs]
+        # intensity = intensity[relevant_xs]
         fit_params = fitter.FitParams(func, xs, intensity)
-        fit_params.bounds = ((5, 0.1, -0.5), (60, 2, 0.5))
+        # fit_params.bounds = ((5, 0.1, -0.5), (60, 2, 0.5))
+        fit_params.bounds = ((5, 0.1, -0.5), (100, 2, 0.5))
         fit = fitter.FuncFit(fit_params)
         fit.print_results()
         fit.print_results_latex()
@@ -196,17 +207,23 @@ dir7 = '2020_10_09_20_09_27'
 dir8 = '2020_10_09_20_24_05'
 dir9 = '2020_10_09_21_40_27'
 dir10 = '2020_10_12_12_03_30'
+dir11 = '2020-10-12_12-30-17'
+dir12 = '2020-10-14_23-10-44'
+dir13 = '2020-10-15_02-09-05'
 
 
 def main():
     # relevant_borders = Borders(185, 81, 196, 293)
-    analyzer = Analyzer(dir10, 80, 0.2, bessel_alpha=75, bessel_sigma=0.2)
-    analyzer.show_propagation()
-    analyzer.show_theoretical()
-    analyzer.fit_to_bessel(z=0)
-    analyzer.show_relevant_area()
+    relevant_borders = Borders(329, 21, 343, 506)
+    analyzer = Analyzer(dir13, 400, 5, bessel_alpha=30, bessel_sigma=0.6, relevant_borders=relevant_borders)
+    # analyzer.show_propagation()
+    # analyzer.show_theoretical()
+    # analyzer.fit_to_bessel(z=0)
+    # analyzer.show_relevant_area(z=0)
+    analyzer.show_example_image(z=80)
     # analyzer.save_images()
-    analyzer.save_slm2_masks()
+    # analyzer.save_slm2_masks()
+    # analyzer.save_slm1_bessel()
     plt.show()
 
 

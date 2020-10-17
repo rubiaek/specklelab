@@ -1,17 +1,31 @@
-import time
 import datetime
+import logging
+import os
+import time
 
-from opticalsimulator import RealSLMDevice
+import matplotlib.pyplot as plt
+import numpy as np
+
 from opticalsimulator.lab_games.motor import ThorLabsMotors
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
-
-import numpy as np
-import matplotlib.pyplot as plt
-
 from opticalsimulator.results import ScanResult
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 
 LOGS_DIR = "C:\\temp"
+
+logger = logging.getLogger('lab.photon_scanner')
+
+
+def initialize_logger(results_dir):
+    formatter = logging.Formatter('%(asctime)s-%(name)s-%(levelname)s: %(message)s', datefmt='%H:%M:%S')
+    stream_handler = logging.StreamHandler()
+    stream_handler.setFormatter(formatter)
+    file_handler = logging.FileHandler(os.path.join(results_dir, 'log.txt'))
+    file_handler.setFormatter(formatter)
+
+    stream_handler.setLevel('DEBUG')
+    file_handler.setLevel('DEBUG')
+    logger.setLevel('DEBUG')
 
 
 class PhotonScanner(object):
@@ -19,7 +33,7 @@ class PhotonScanner(object):
     best_y = 9.75
 
     def __init__(self, integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                 run_name='_scan', saveto_path=None):
+                 run_name='_scan', results_dir=None):
         self.start_x = start_x or self.best_x - ((x_pixels - 1) * pixel_size_x) / 2
         self.start_y = start_y or self.best_y - ((y_pixels - 1) * pixel_size_y) / 2
 
@@ -29,8 +43,6 @@ class PhotonScanner(object):
         self.pixel_size_y = pixel_size_y
 
         self.integration_time = integration_time
-        self.run_name = run_name
-        self.saveto_path = saveto_path
 
         self.X = np.linspace(self.start_x, self.start_x + (self.x_pixels - 1) * self.pixel_size_x, self.x_pixels)
         self.Y = np.linspace(self.start_y, self.start_y + (self.y_pixels - 1) * self.pixel_size_y, self.y_pixels)
@@ -43,19 +55,25 @@ class PhotonScanner(object):
         self.result = ScanResult(X=self.X, Y=self.Y, integration_time=self.integration_time)
         self.timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
 
+        self.run_name = run_name
+        self.results_dir = results_dir or LOGS_DIR
+        initialize_logger(self.results_dir)
+        self.scan_path = os.path.join(self.results_dir, f"{self.timestamp}_scan{self.run_name}.scan")
+        logger.debug(f'scan results path: {self.scan_path}')
+
     def scan(self):
-        print('getting motors...')
+        logger.info('getting motors...')
         ms = ThorLabsMotors()
 
-        print('getting photon counter...')
+        logger.info('getting photon counter...')
         ph = PhotonCounter(integration_time=self.integration_time)
 
-        print('Moving to starting position...')
+        logger.info('Moving to starting position...')
         ms.move_x_absolute(self.start_x)
         ms.move_y_absolute(self.start_y)
 
         try:
-            print('starting scan')
+            logger.info('starting scan')
             count = 0
             start_time = time.time()
             for i in range(self.y_pixels):
@@ -63,8 +81,8 @@ class PhotonScanner(object):
                     ms.move_x_relative(self.pixel_size_x)
                     self.single1s[i, j], self.single2s[i, j], self.coincidences[i, j] = ph.read_interesting()
                     duration_till_now = time.time() - start_time
-                    print(f'dur: {int(duration_till_now)}. pix: {i}, {j}. Singles1: {self.single1s[i, j]}. '
-                          f'Singles2: {self.single2s[i, j]}. Coincidence: {self.coincidences[i, j]}.')
+                    logger.debug(f'dur: {int(duration_till_now)}. pix: {i}, {j}. Singles1: {self.single1s[i, j]}. '
+                                 f'Singles2: {self.single2s[i, j]}. Coincidence: {self.coincidences[i, j]}.')
 
                     count += 1
                     if count % 5 == 0:
@@ -92,16 +110,16 @@ class PhotonScanner(object):
             self._save_result(final=True)
 
         finally:
+            logger.debug('closing motors')
             ms.close()
+            logger.debug('closing photon counter')
             ph.close()
 
         return self.single1s, self.single2s, self.coincidences
 
     def _save_result(self, final=False):
-        BAK = ''  # if final else '.BAK'
-        saveto_path = self.saveto_path or f"{LOGS_DIR}\\{self.timestamp}_scan{self.run_name}{BAK}.scan"
-        print(f'saving result final={final}, path = {saveto_path}')
-        self.result.saveto(saveto_path)
+        logger.debug(f'saving result final={final}')
+        self.result.saveto(self.scan_path)
 
     def plot(self, mat):
         fig, ax = plt.subplots()
@@ -159,6 +177,6 @@ if __name__ == '__main__':
     try:
         single1s, single2s, coincidences = scanner.scan()
     except KeyboardInterrupt:
-        pass
+        print('Caught KeyboardInterrupt')
     scanner.plot_coincidence(name)
     plt.show()

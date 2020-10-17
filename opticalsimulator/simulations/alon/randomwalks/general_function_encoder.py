@@ -175,7 +175,6 @@ def shift_using_fourier(values, slm_device, beam_center_x, beam_center_y, xs, ys
 
     shift_x = (beam_center_x - slm_center_x) / slm_device.pixel_size_x * freq_unit_x
     shift_y = (beam_center_y - slm_center_y) / slm_device.pixel_size_x * freq_unit_y
-    print(f'shift: {shift_x}, {shift_y}')
     values *= np.exp(-1j * 2 * np.pi * (shift_x * xs + shift_y * ys))
 
 
