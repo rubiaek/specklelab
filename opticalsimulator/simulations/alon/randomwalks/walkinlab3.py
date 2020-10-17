@@ -148,10 +148,10 @@ def propagate_bessel_photons():
     best_x = 7.025
     best_y = 8.6
 
-    x_pixels, y_pixels = 1, 60
+    x_pixels, y_pixels = 1, 80
     pixel_size_x, pixel_size_y = 0.025, 0.025
 
-    integration_time = 18
+    integration_time = 20
 
     start_x = best_x - pixel_size_x * x_pixels / 2
     start_y = best_y - pixel_size_y * y_pixels / 2
@@ -180,8 +180,6 @@ def propagate_bessel_photons():
     results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
     os.mkdir(results_dir)
     print(f'results dir: {results_dir}')
-
-    photon_scan.LOGS_DIR = r"C:\temp\AlonBessel\long-run"
 
     for z in zs:
         print(f'Propagating z={z}')

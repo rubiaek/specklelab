@@ -12,7 +12,7 @@ from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 
 
 def check_focus():
-    zs = np.arange(-30, 30, 5)
+    zs = np.arange(-15, 15, 1)
     max_intensity = np.zeros(len(zs))
     exposure_time = 100
 
