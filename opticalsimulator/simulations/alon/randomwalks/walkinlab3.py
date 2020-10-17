@@ -24,6 +24,7 @@ from opticalsimulator.simulations.alon.randomwalks.general_function_encoder impo
 from opticalsimulator.simulations.alon.randomwalks.photon_scan import PhotonScanner
 from opticalsimulator.simulations.alon.slm.labslm import get_slm_device
 from opticalsimulator.simulations.alon.slm.lcosdevice import LCoSSLMDevice
+from opticalsimulator.simulations.alon.slm.monitorimagewriter import MonitorImageWriter
 from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLMDevice
 from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 
@@ -142,6 +143,8 @@ def propagate_bessel():
 
 def propagate_bessel_photons():
     assert isinstance(slm2, LCoSSLMDevice)
+    assert isinstance(image_writer1, MonitorImageWriter)
+    assert isinstance(image_writer2, MonitorImageWriter)
     global encoding_method
 
     # Photon scan params
@@ -192,6 +195,8 @@ def propagate_bessel_photons():
         scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
                                 saveto_path=scan_path)
         scanner.scan()
+        image_writer1.restore_position()
+        image_writer2.restore_position()
 
 
 def run_script():
