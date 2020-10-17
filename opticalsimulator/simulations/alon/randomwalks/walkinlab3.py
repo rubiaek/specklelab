@@ -154,7 +154,7 @@ def propagate_bessel_photons():
     x_pixels, y_pixels = 1, 80
     pixel_size_x, pixel_size_y = 0.05, 0.05
 
-    integration_time = 30
+    integration_time = 40
 
     # start_x = best_x - pixel_size_x * x_pixels / 2
     start_x = best_x
