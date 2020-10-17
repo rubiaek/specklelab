@@ -55,6 +55,9 @@ def initialize_logger(results_dir):
     file_handler = logging.FileHandler(os.path.join(results_dir, 'log.txt'))
     file_handler.setFormatter(formatter)
 
+    logger.addHandler(stream_handler)
+    # logger.addHandler(file_handler)
+
     stream_handler.setLevel('DEBUG')
     file_handler.setLevel('DEBUG')
     logger.setLevel('DEBUG')
@@ -176,7 +179,7 @@ def propagate_bessel_photons():
     x_pixels, y_pixels = 1, 40
     pixel_size_x, pixel_size_y = 0.05, 0.05
 
-    integration_time = 50
+    integration_time = 60
 
     # start_x = best_x - pixel_size_x * x_pixels / 2
     start_x = best_x
@@ -216,9 +219,8 @@ def propagate_bessel_photons():
         mask_name = f'slm2_prop={z:.3f}.npz'
         phase_mask.save_phase_mask(os.path.join(results_dir, mask_name))
 
-        scan_path = os.path.join(results_dir, f'{z:.3f}.scan')
         scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                                saveto_path=scan_path)
+                                run_name=f'{z:.3f}.scan', results_dir=results_dir)
         scanner.scan()
         image_writer1.restore_position()
         image_writer2.restore_position()
@@ -245,6 +247,13 @@ def run_script():
     print('!!!DONE!!!')
 
 
+def test_logger():
+    initialize_logger(r'C:\temp\AlonBessel')
+    logger.debug('debug message')
+    logger.info('info message')
+
+
 if __name__ == '__main__':
     run_script()
+    # test_logger()
     # plot_phase_masks()

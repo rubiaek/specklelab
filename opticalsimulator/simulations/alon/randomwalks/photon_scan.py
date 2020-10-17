@@ -23,6 +23,9 @@ def initialize_logger(results_dir):
     file_handler = logging.FileHandler(os.path.join(results_dir, 'log.txt'))
     file_handler.setFormatter(formatter)
 
+    logger.addHandler(stream_handler)
+    logger.addHandler(file_handler)
+
     stream_handler.setLevel('DEBUG')
     file_handler.setLevel('DEBUG')
     logger.setLevel('DEBUG')
@@ -57,7 +60,7 @@ class PhotonScanner(object):
 
         self.run_name = run_name
         self.results_dir = results_dir or LOGS_DIR
-        initialize_logger(self.results_dir)
+        # initialize_logger(self.results_dir)
         self.scan_path = os.path.join(self.results_dir, f"{self.timestamp}_scan{self.run_name}.scan")
         logger.debug(f'scan results path: {self.scan_path}')
 
