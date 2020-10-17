@@ -56,7 +56,7 @@ def initialize_logger(results_dir):
     file_handler.setFormatter(formatter)
 
     logger.addHandler(stream_handler)
-    # logger.addHandler(file_handler)
+    logger.addHandler(file_handler)
 
     stream_handler.setLevel('DEBUG')
     file_handler.setLevel('DEBUG')
@@ -166,10 +166,6 @@ def propagate_bessel():
 
 
 def propagate_bessel_photons():
-    assert isinstance(inner_slm1, BaseSLMDevice)
-    assert isinstance(slm2, LCoSSLMDevice)
-    assert isinstance(image_writer1, MonitorImageWriter)
-    assert isinstance(image_writer2, MonitorImageWriter)
     global encoding_method
 
     # Photon scan params
@@ -191,10 +187,21 @@ def propagate_bessel_photons():
     dz = 100
     encoding_method = 1
 
+    # slm2_alpha = 135
+    slm2_alpha = None
+
+    if slm1 is None:
+        initialize()
+    assert isinstance(inner_slm1, BaseSLMDevice)
+    assert isinstance(slm2, LCoSSLMDevice)
+    assert isinstance(image_writer1, MonitorImageWriter)
+    assert isinstance(image_writer2, MonitorImageWriter)
+
     put_bessel_on_slm(inner_slm1, sigma_x=0.001, sigma_y=0.6, alpha=30, d=150e-3, diffraction_angle=np.pi * 3 / 4,
                       global_phase=1)
 
-    slm2.alpha = 135
+    if slm2_alpha:
+        slm2.alpha = slm2_alpha
 
     zs = np.arange(0, max_distance, dz)
 
@@ -242,7 +249,6 @@ def calc_location_of_red():
 
 def run_script():
     print('Start running')
-    initialize()
     propagate_bessel_photons()
     print('!!!DONE!!!')
 

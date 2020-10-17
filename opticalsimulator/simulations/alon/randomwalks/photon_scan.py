@@ -61,7 +61,7 @@ class PhotonScanner(object):
         self.run_name = run_name
         self.results_dir = results_dir or LOGS_DIR
         # initialize_logger(self.results_dir)
-        self.scan_path = os.path.join(self.results_dir, f"{self.timestamp}_scan{self.run_name}.scan")
+        self.scan_path = os.path.join(self.results_dir, self.run_name)
         logger.debug(f'scan results path: {self.scan_path}')
 
     def scan(self):
