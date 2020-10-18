@@ -1,8 +1,11 @@
+import matplotlib as mpl
 import matplotlib.pyplot as plt
 from opticalsimulator.results import ScanResult
 
 import os
 import sys
+
+mpl.use('QT5Agg')
 
 path = sys.argv[1]
 name = os.path.basename(path)
