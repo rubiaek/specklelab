@@ -1,4 +1,5 @@
 import numpy as np
+import cv2
 
 from opticalsimulator.elements.general import Borders, FieldGrid
 from opticalsimulator.elements.mask import Mask
@@ -23,9 +24,13 @@ class SLMMask(Mask):
     def update_phase(self, phase):
         assert isinstance(phase, np.ndarray)
         # pixels_x = amount of columns
+        phase = cv2.resize(phase, (self.pixels_x, self.pixels_y), interpolation=cv2.INTER_AREA)
         assert phase.shape == (self.pixels_y, self.pixels_x)
         self.phase_grid = phase
         self.update()
+
+    def update_phase_in_active(self, phase):
+        return self.update_phase(phase)
 
     def update(self):
         pass
