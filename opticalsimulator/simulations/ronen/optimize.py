@@ -19,8 +19,8 @@ class Optimizer(object):
         At the beginning we see a speckle pattern, and we try to get to a small spot.
         The results are saved using the OptimizerResult object.
     """
-    MICRO_PIXELS_X = 1272
-    MICRO_PIXELS_Y = 1024
+    MICRO_PIXELS_X = 150
+    MICRO_PIXELS_Y = 270
     MAG = 60
     MACRO_PIXELS_X_SLM = int(np.round(MICRO_PIXELS_X / MAG))
     MACRO_PIXELS_Y_SLM = int(np.round(MICRO_PIXELS_Y / MAG))
@@ -124,7 +124,7 @@ class Optimizer(object):
 
     # Optimization functions
     def optimize(self, method='continuous', iterations: int = 1000):
-        powers = [0]
+        powers = []
         try:
             if method == self.PARTITIONING:
                 mask_generator = self._partitioning()
@@ -215,7 +215,7 @@ class Optimizer(object):
             self.result.slm_phase_grid = phase_mask
 
             mx = powers[self.slices_of_interest[0]].max()
-            if mx > 220:
+            if mx > 220 and not self.is_simulation:
                 print('Halving Exposure time!')
                 exp_time = self.camera.get_exposure_time()
                 if exp_time * 0.5 > 45:
@@ -259,8 +259,7 @@ class Optimizer(object):
         return power
 
     def _save_result(self, final=False):
-        BAK = '' if final else '.BAK'
-        saveto_path = self.saveto_path or f"{LOGS_DIR}\\{self.timestamp}_{self.run_name}{BAK}.optimizer"
+        saveto_path = self.saveto_path or f"{LOGS_DIR}\\{self.timestamp}_{self.run_name}.optimizer"
         self.result.saveto(saveto_path)
 
     # Simulation functions
@@ -339,13 +338,15 @@ if __name__ == '__main__':
             if i == 5:  # Just so there will be lines of code to break from while debugging
                 pass
     else:  # Simulation
-        A = np.random.rand(25, 25)*2*np.pi
+        path = r"C:\Temp\cn2=1e-15,L=1000.diffuser"
+        A = np.load(path)['diffuser']
+        A = np.random.rand(10, 10)*2*np.pi
         o = Optimizer(is_simulation=True, run_name='temp',
                       diffuser_mask=A,
-                      macro_pixels_x_slm=20, macro_pixels_y_slm=20,
+                      macro_pixels_x_slm=30, macro_pixels_y_slm=30,
                       sleep_period=0.001)
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
-        g = o.optimize(method=Optimizer.PARTITIONING, iterations=509)
+        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(o.macro_pixels_x_slm**2)*2)
         for i in g:
             pass
     plt.show()
