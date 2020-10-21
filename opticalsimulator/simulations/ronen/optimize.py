@@ -355,8 +355,8 @@ if __name__ == '__main__':
                       diffuser_mask=diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
-                      run_name='kolmogorov_fixer')
-        g = o.optimize(method=Optimizer.PARTITIONING, iterations=(slm_macro_pixels**2)*4)
+                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\cn=1e-16,L=1e3.optimizer')
+        g = o.optimize(method=Optimizer.PARTITIONING, iterations=(slm_macro_pixels**2)*3)
 
         for i in g:
             if i == 5:  # Just so there will be lines of code to break from while debugging

@@ -42,7 +42,7 @@ class OptimizingExperiment(object):
 
     def _init_results_dir(self):
         timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
-        dir_path = fr"C:\Users\Owner\Google Drive\People\Ronen\results\{timestamp}"
+        dir_path = fr"C:\Users\Owner\Google Drive\People\Ronen\results\temp\full_{timestamp}"
         os.mkdir(dir_path)
         print(f"Results will be saved in Here: {dir_path}")
         return dir_path
@@ -149,7 +149,7 @@ class OptimizingExperiment(object):
         scanner.scan()
         return scanner.coincidences
 
-    def take_picture(self, name, exposure_time=200):
+    def take_picture(self, name, exposure_time=250):
         cam = VimbaCamera(0, exposure_time=exposure_time)
         saveto_path = os.path.join(self.dir_path, name)
         # TODO: make_save image make a label with the exposure time
@@ -161,9 +161,6 @@ class OptimizingExperiment(object):
         print("Optimizing...")
 
         exposure_time = 1400
-        diffuser_macro_pixels = 25
-        slm_macro_pixels = 25
-
         sleep_period = 0.1
         a = 334
         b = 460
@@ -175,7 +172,7 @@ class OptimizingExperiment(object):
                       macro_pixels_x_slm=self.slm_macro_pixels, macro_pixels_y_slm=self.slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
                       run_name='foo', saveto_path=saveto_path)
-        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(slm_macro_pixels**2)*2)
+        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(self.slm_macro_pixels**2)*3)
 
         for _ in g:
             pass
@@ -187,17 +184,20 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = 'C:\\temp\\13.clouds'  # cn2=3e-16,L=1000
+    diffuser_path = 'C:\\temp\\15.diffuser'
 
     config = {
         'do_pre_red': True,
         'do_speckles_red': True,
         'integration_pre': 1,
-        'integration_speckles': 1,
-        'integration_post': 1,
-        'do_optimize': False,
-        'slm_macro_pixels': 25
+        'integration_speckles': 2,
+        'integration_post': 3,
+        'do_optimize': True,
+        'slm_macro_pixels': 30  # 30
     }
 
     oe = OptimizingExperiment(diffuser_path, config=config)
     oe.run()
+    f = open(fr"C:\Users\Owner\Google Drive\People\Ronen\results\done.bin", 'wb')
+    f.write(b'foo')
+    f.close()

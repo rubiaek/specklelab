@@ -6,12 +6,17 @@ import time
 import matplotlib.pyplot as plt
 import numpy as np
 
+from opticalsimulator import Borders
+
 from opticalsimulator.lab_games.motor import ThorLabsMotors
+
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
+
 from opticalsimulator.results import ScanResult
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 
 LOGS_DIR = "C:\\temp"
+RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
 
 logger = logging.getLogger('lab.photon_scanner')
 
@@ -62,6 +67,14 @@ class PhotonScanner(object):
         self.results_dir = results_dir or LOGS_DIR
         # initialize_logger(self.results_dir)
         self.scan_path = os.path.join(self.results_dir, self.run_name)
+
+        scanning_borders = Borders(self.start_x, self.start_y,
+                                   self.start_x + self.pixel_size_x * self.x_pixels,
+                                   self.start_y + self.pixel_size_y * self.y_pixels)
+        logger.debug(f'Scanning area: {scanning_borders}')
+        logger.debug(f'pixel size ({self.pixel_size_x}, {self.pixel_size_y})')
+        logger.debug(f'pixels: {self.x_pixels}X{self.y_pixels}')
+        logger.debug(f'Integration time: {self.integration_time}secs')
         logger.debug(f'scan results path: {self.scan_path}')
 
     def scan(self):
@@ -151,18 +164,18 @@ class PhotonScanner(object):
         fig.show()
 
 
-if __name__ == '__main__':
+def run_script():
     # best_x = 5.85
     # best_y = 9.75
     # best_x = 7.7
     # best_y = 7.8
-    best_x = 7.1
+    best_x = 7.025
     best_y = 8.6
 
-    x_pixels, y_pixels = 5, 5
+    x_pixels, y_pixels = 20, 35
     pixel_size_x, pixel_size_y = 0.05, 0.05
 
-    integration_time = 4
+    integration_time = 35
 
     start_x = best_x - pixel_size_x * x_pixels / 2
     start_y = best_y - pixel_size_y * y_pixels / 2
@@ -173,13 +186,22 @@ if __name__ == '__main__':
     print('You have 3 seconds to abort')
     time.sleep(3)
 
+    timestamp = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
+    results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
+    os.mkdir(results_dir)
+    print(f'results dir: {results_dir}')
+
+    initialize_logger(results_dir)
+
     name = 'bessel'
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                            run_name=name)
-    try:
-        single1s, single2s, coincidences = scanner.scan()
-    except KeyboardInterrupt:
-        print('Caught KeyboardInterrupt')
+                            run_name=name, results_dir=results_dir)
+
+    single1s, single2s, coincidences = scanner.scan()
     scanner.plot_coincidence(name)
     plt.show()
+
+
+if __name__ == '__main__':
+    run_script()
