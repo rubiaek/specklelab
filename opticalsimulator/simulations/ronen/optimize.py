@@ -142,8 +142,8 @@ class Optimizer(object):
             elif method == self.GENETIC:
                 lock_in_method = False
                 bounds = [[0, 2*np.pi]] * self.macro_pixels_x_slm * self.macro_pixels_y_slm
-                res = differential_evolution(self._mask_to_power, bounds, args=(False, True),
-                                             strategy='best1bin', maxiter=5000)
+                res = differential_evolution(self._mask_to_power_ge, bounds,
+                                             strategy='best1bin', maxiter=5000, popsize=1)
             else:
                 raise NotImplemented()
 
@@ -188,13 +188,13 @@ class Optimizer(object):
 
         for phi in phis:
             phase_mask = self.cur_best_slm_phase.copy() + phi * mask_to_play
-            power = self._mask_to_power(phase_mask, is_best=False, is_ge=False)
+            power = self._mask_to_power(phase_mask, is_best=False)
             powers.append(power)
 
         best_phi = self._get_best_phi(phis, powers)
 
         phase_mask = self.cur_best_slm_phase.copy() + best_phi * mask_to_play
-        power = self._mask_to_power(phase_mask, is_best=True, is_ge=False)
+        power = self._mask_to_power(phase_mask, is_best=True)
 
         """
         # Yaron though this isn't a good idea, and rather trust in the force of many meas. and not in the force of
@@ -213,11 +213,18 @@ class Optimizer(object):
         self.cur_best_slm_phase += best_phi * mask_to_play
         self.cur_best_slm_phase = np.mod(self.cur_best_slm_phase, 2 * np.pi)
 
-    def _mask_to_power(self, phase_mask, is_best=False, is_ge=True):
-        # for ge
-        if phase_mask.shape == (self.macro_pixels_x_slm*self.macro_pixels_y_slm, ):
+    def _mask_to_power_ge(self, phase_mask):
+        if phase_mask.shape == (self.macro_pixels_x_slm*self.macro_pixels_y_slm,):
             phase_mask = phase_mask.reshape(self.macro_pixels_y_slm, self.macro_pixels_x_slm)
 
+        is_best = False
+        if self.micro_iter_num % 10 == 0:
+            print(f'micro-iteration:{self.micro_iter_num}')
+            is_best = True
+
+        return -self._mask_to_power(phase_mask, is_best)
+
+    def _mask_to_power(self, phase_mask, is_best=False):
         self.micro_iter_num += 1
         self.slm.update_phase_in_active(phase_mask)
 
@@ -231,7 +238,7 @@ class Optimizer(object):
         power = self.power_at_target(powers)
 
         # If lock in method - save only when in best. if in ge - once in a while
-        if is_best or (is_ge and self.micro_iter_num % 10 == 0):
+        if is_best:
             self.result.best_result = powers
             self.result.slm_phase_grid = phase_mask
 
@@ -367,7 +374,7 @@ if __name__ == '__main__':
         A = np.random.rand(10, 10)*2*np.pi
         o = Optimizer(is_simulation=True, run_name='temp',
                       diffuser_mask=A,
-                      macro_pixels_x_slm=30, macro_pixels_y_slm=30,
+                      macro_pixels_x_slm=20, macro_pixels_y_slm=20,
                       sleep_period=0.001)
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
         g = o.optimize(method=Optimizer.GENETIC, iterations=(o.macro_pixels_x_slm**2)*2)
