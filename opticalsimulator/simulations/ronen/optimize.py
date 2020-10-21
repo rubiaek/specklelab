@@ -242,20 +242,31 @@ class Optimizer(object):
             self.result.best_result = powers
             self.result.slm_phase_grid = phase_mask
 
-            mx = powers[self.slices_of_interest[0]].max()
-            if mx > 240 and not self.is_simulation:
-                print('Lowering exposure time!')
-                exp_time = self.camera.get_exposure_time()
-                if exp_time * 0.5 > 45:
-                    self.camera.set_exposure_time(exp_time * (4/5))
-                    self.power_scaling_factor *= (5/4)
-                else:
-                    print('**At shortest exposure and still saturated... You might want to add an ND to the camera..**')
+            self._fix_exposure(powers)
 
             self.result.powers.append(power * self.power_scaling_factor)
             self._save_result()
 
         return power
+
+    def _fix_exposure(self, powers):
+        mx = powers[self.slices_of_interest[0]].max()
+        if mx > 240 and not self.is_simulation:
+            print('Lowering exposure time!')
+            exp_time = self.camera.get_exposure_time()
+            if exp_time * (4 / 5) > 45:
+                self.camera.set_exposure_time(exp_time * (4 / 5))
+                self.power_scaling_factor *= (5 / 4)
+            else:
+                print('**At shortest exposure and still saturated... You might want to add an ND to the camera..**')
+
+        mn = powers[self.slices_of_interest[0]].min()
+        if mn < 100 and not self.is_simulation:
+            print('Heightening exposure time!')
+
+            exp_time = self.camera.get_exposure_time()
+            self.camera.set_exposure_time(exp_time * 2)
+            self.power_scaling_factor /= 2
 
     def _get_best_phi(self, phis, powers, plot_cos=False):
         # "Lock in"
