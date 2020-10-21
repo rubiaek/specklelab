@@ -1,6 +1,9 @@
 import time
 import datetime
 import traceback
+
+from scipy.optimize import differential_evolution
+
 from opticalsimulator.elements import *
 from opticalsimulator.results import OptimizerResult
 from opticalsimulator.simulations.ronen.misc_utils import spiral
@@ -19,8 +22,8 @@ class Optimizer(object):
         At the beginning we see a speckle pattern, and we try to get to a small spot.
         The results are saved using the OptimizerResult object.
     """
-    MICRO_PIXELS_X = 1272
-    MICRO_PIXELS_Y = 1024
+    MICRO_PIXELS_X = 150
+    MICRO_PIXELS_Y = 270
     MAG = 60
     MACRO_PIXELS_X_SLM = int(np.round(MICRO_PIXELS_X / MAG))
     MACRO_PIXELS_Y_SLM = int(np.round(MICRO_PIXELS_Y / MAG))
@@ -38,6 +41,7 @@ class Optimizer(object):
 
     PARTITIONING = 'partitioning'
     CONTINUOUS = 'continuous'
+    GENETIC = 'genetic'
 
     def __init__(self, is_simulation=True, slices_of_interest=None,
                  macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None, diffuser_mask=None,
@@ -63,21 +67,15 @@ class Optimizer(object):
         self.saveto_path = saveto_path
 
         self.result = OptimizerResult()
+        self.result.powers = []
         self.timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
 
         if self.is_simulation:
-            self.fig, self.axes = plt.subplots(2, 2)
-            self.orig_speckles_ax = self.axes[0, 0]
-            self.best_current_full_ax = self.axes[0, 1]
-            self.phase_map_ax = self.axes[1, 0]
-
-            self.best_current_zoomed_ax = self.axes[1, 1]
 
             self.light_source = GaussianLightSource(sigma=0.0035, wavelength=self.WAVELENGTH)
             self.slm = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
             self.diffuser = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
             self.farfield = FourierLens(f=self.FOCAL_LENGTH)
-            self.best_full_camera = BasicCamera('Best Current Full', self.best_current_full_ax)
         else:
             self.slm = RealSLMDevice(1)
             self.diffuser = RealSLMDevice(2, use_mirror=True)
@@ -88,7 +86,8 @@ class Optimizer(object):
 
         self._init_diffuser(should_save=True, force_mask=self.diffuser_mask)
         self.cur_best_slm_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
-        self.iter_num = 0
+        self.micro_iter_num = 0
+        self.macro_iter_num = 0
 
     # Preparation functions
     def _generate_diffuser_mask(self):
@@ -121,6 +120,7 @@ class Optimizer(object):
         else:
             diffuser_mask = self._generate_diffuser_mask()
 
+        # TODO: add to optimize result a "before" picture before setting diffuser
         self.diffuser.update_phase_in_active(diffuser_mask)
         self.result.diffuser_phase_grid = diffuser_mask
 
@@ -129,41 +129,43 @@ class Optimizer(object):
             im = self.get_image()
             self.result.original_speckle_pattern = im
 
-            if self.is_simulation:
-                self.show_power(self.orig_speckles_ax, im, 'Original Speckle Pattern')
-
     # Optimization functions
     def optimize(self, method='continuous', iterations: int = 1000):
-        powers = [0]
+
+        mask_generator = None
+        lock_in_method = True
         try:
             if method == self.PARTITIONING:
                 mask_generator = self._partitioning()
             elif method == self.CONTINUOUS:
                 mask_generator = self._continuous()
+            elif method == self.GENETIC:
+                lock_in_method = False
+                bounds = [[0, 2*np.pi]] * self.macro_pixels_x_slm * self.macro_pixels_y_slm
+                res = differential_evolution(self._mask_to_power, bounds, args=(False, True),
+                                             strategy='best1bin', maxiter=5000)
             else:
                 raise NotImplemented()
 
-            for i in range(iterations):
-                mask_to_play = next(mask_generator)
-                self.iter_num = i
-                start_time = time.time()
-                print(f'\niteration: {i}')
-                power = self.find_best_phase(mask_to_play)
-                powers.append(power)
-                duration = round(time.time()-start_time, 2)
-                print(f'took {duration} seconds')
+            if lock_in_method:
+                for i in range(iterations):
+                    mask_to_play = next(mask_generator)
+                    start_time = time.time()
+                    self.macro_iter_num += 1
+                    print(f'\niteration: {self.macro_iter_num}')
+                    self.find_best_phase(mask_to_play)
+                    duration = round(time.time()-start_time, 2)
+                    print(f'took {duration} seconds')
 
-                self.result.powers = powers
-                self._save_result()
+                    self._save_result()
 
-                yield powers
+                    yield
 
         except Exception:
             print('==>ERROR!<==')
             traceback.print_exc()
 
-        self.result.powers = powers
-        self._save_result(final=True)
+        self._save_result()
         # self.plot_powers(powers)
 
     def _continuous(self):
@@ -185,30 +187,38 @@ class Optimizer(object):
         phis = phis[:-1]  # Don't need both 0 and 2*pi
 
         for phi in phis:
-            power = self._phi_to_power(phi, mask_to_play)
+            phase_mask = self.cur_best_slm_phase.copy() + phi * mask_to_play
+            power = self._mask_to_power(phase_mask, is_best=False, is_ge=False)
             powers.append(power)
 
         best_phi = self._get_best_phi(phis, powers)
 
-        power = self._phi_to_power(best_phi, mask_to_play, is_best=True)
+        phase_mask = self.cur_best_slm_phase.copy() + best_phi * mask_to_play
+        power = self._mask_to_power(phase_mask, is_best=True, is_ge=False)
 
+        """
+        # Yaron though this isn't a good idea, and rather trust in the force of many meas. and not in the force of
+        # chance in single meas.
         old_max_power = np.max(powers)
         if old_max_power > power:
-            best_phi = phis[np.where(np.array(powers) == old_max_power)][0]
+            # TODO: is this a bug? added
+            best_phi = phis[np.where(np.array(powers) == old_max_power)[0][0]]
             # print(f'=>now<=. best phi was {best_phi}')
-
-        best_power = max(old_max_power, power)
+            best_power = max(old_max_power, power)
+        """
+        best_power = power
         # Scaling factor comes from changing of exposure time
         print(f'best power: {best_power * self.power_scaling_factor}')
 
         self.cur_best_slm_phase += best_phi * mask_to_play
         self.cur_best_slm_phase = np.mod(self.cur_best_slm_phase, 2 * np.pi)
 
-        return best_power * self.power_scaling_factor
+    def _mask_to_power(self, phase_mask, is_best=False, is_ge=True):
+        # for ge
+        if phase_mask.shape == (self.macro_pixels_x_slm*self.macro_pixels_y_slm, ):
+            phase_mask = phase_mask.reshape(self.macro_pixels_y_slm, self.macro_pixels_x_slm)
 
-    def _phi_to_power(self, phi, mask_to_play, is_best=False):
-        phase_mask = self.cur_best_slm_phase.copy() + phi * mask_to_play
-
+        self.micro_iter_num += 1
         self.slm.update_phase_in_active(phase_mask)
 
         time.sleep(self.sleep_period)
@@ -220,25 +230,13 @@ class Optimizer(object):
             powers = self.camera.get_image()
         power = self.power_at_target(powers)
 
-        if is_best and self.iter_num % 10 == 0:  # Takes an extra 0.2 seconds
-            if self.is_simulation:
-                self.best_zoomed_camera.show(field)
-
-                plt.pause(0.001)
-                # print(f'phi: {phi}, power: {power}')
-
-        if is_best and self.iter_num % 30 == 0:  # Takes an extra 0.4 seconds
-            if self.is_simulation:
-                self.best_full_camera.show(field)
-
-                self.show_phase_mask(phase_mask, self.phase_map_ax, 'Current phase mask')
-
-        if is_best:
+        # If lock in method - save only when in best. if in ge - once in a while
+        if is_best or (is_ge and self.micro_iter_num % 10 == 0):
             self.result.best_result = powers
             self.result.slm_phase_grid = phase_mask
 
             mx = powers[self.slices_of_interest[0]].max()
-            if mx > 220:
+            if mx > 220 and not self.is_simulation:
                 print('Halving Exposure time!')
                 exp_time = self.camera.get_exposure_time()
                 if exp_time * 0.5 > 45:
@@ -246,6 +244,9 @@ class Optimizer(object):
                     self.power_scaling_factor *= 2
                 else:
                     print('**At shortest exposure and still saturated... You might want to add an ND to the camera..**')
+
+            self.result.powers.append(power * self.power_scaling_factor)
+            self._save_result()
 
         return power
 
@@ -281,9 +282,8 @@ class Optimizer(object):
             power += np.sum(powers[sl].flatten())
         return power
 
-    def _save_result(self, final=False):
-        BAK = '' if final else '.BAK'
-        saveto_path = self.saveto_path or f"{LOGS_DIR}\\{self.timestamp}_{self.run_name}{BAK}.optimizer"
+    def _save_result(self):
+        saveto_path = self.saveto_path or f"{LOGS_DIR}\\{self.timestamp}_{self.run_name}.optimizer"
         self.result.saveto(saveto_path)
 
     # Simulation functions
@@ -337,7 +337,7 @@ class Optimizer(object):
 
 
 if __name__ == '__main__':
-    if True:  # Lab
+    if False:  # Lab
         exposure_time = 500
         diffuser_macro_pixels = 5
         slm_macro_pixels = 20
@@ -362,9 +362,15 @@ if __name__ == '__main__':
             if i == 5:  # Just so there will be lines of code to break from while debugging
                 pass
     else:  # Simulation
+        path = r"C:\Temp\cn2=1e-15,L=1000.diffuser"
+        A = np.load(path)['diffuser']
+        A = np.random.rand(10, 10)*2*np.pi
         o = Optimizer(is_simulation=True, run_name='temp',
-                      macro_pixels_x_slm=20, macro_pixels_y_slm=20,
+                      diffuser_mask=A,
+                      macro_pixels_x_slm=30, macro_pixels_y_slm=30,
                       sleep_period=0.001)
         # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
-        o.optimize(method=Optimizer.PARTITIONING, iterations=50)
+        g = o.optimize(method=Optimizer.GENETIC, iterations=(o.macro_pixels_x_slm**2)*2)
+        for i in g:
+            pass
     plt.show()
