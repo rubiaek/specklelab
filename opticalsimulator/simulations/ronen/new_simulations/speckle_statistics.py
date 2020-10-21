@@ -19,7 +19,7 @@ def show_phase_mask(mask):
 def main():
     # From culimator
     sigma_0 = 10e-3
-    x, y = Field.gen_x_y(Nx=512, Ny=512, Dx=sigma_0*10, Dy=sigma_0*10)
+    x, y = Field.gen_x_y(Nx=512, Ny=512, Dx=sigma_0*20, Dy=sigma_0*20)
     f = Field(x, y, wavelength=404e-9)
     f.set_gausian(sigma_0)
 
@@ -27,7 +27,7 @@ def main():
     print(f'before: {f.total_power()}')
 
     # Propagation
-    A = get_mask_diffuser_macro(f.Nx, 10, f.Ny, 10)
+    A = get_mask_diffuser_macro(f.Nx, 20, f.Ny, 20)
     f2 = prop_phase_mask(f, A)
 
     f3 = prop_farfield_fft(f2, 0.020)

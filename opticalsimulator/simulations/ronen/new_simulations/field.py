@@ -61,7 +61,7 @@ class Field(object):
 
     def set_gausian(self, sigma_0):
         self.E = np.exp(-(self.X ** 2 + self.Y ** 2) / sigma_0 ** 2)
-        self.E = self.E / self.E.sum() * (self.dx ** 2)  # normalization
+        self.E = self.E / (self.E.sum() * (self.dx ** 2))  # normalization
 
     def show_power(self, title='', clim=None):
         fig, ax = plt.subplots()
@@ -73,5 +73,5 @@ class Field(object):
     def total_power(self):
         I = np.abs(self.E)**2
         tot_I = I.sum()
-        normalized_I = tot_I * self.dx * self.dy
+        normalized_I = tot_I / (self.dx * self.dy)
         return normalized_I
