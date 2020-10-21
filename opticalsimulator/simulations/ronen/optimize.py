@@ -243,12 +243,12 @@ class Optimizer(object):
             self.result.slm_phase_grid = phase_mask
 
             mx = powers[self.slices_of_interest[0]].max()
-            if mx > 220 and not self.is_simulation:
-                print('Halving Exposure time!')
+            if mx > 240 and not self.is_simulation:
+                print('Lowering exposure time!')
                 exp_time = self.camera.get_exposure_time()
                 if exp_time * 0.5 > 45:
-                    self.camera.set_exposure_time(exp_time * 0.5)
-                    self.power_scaling_factor *= 2
+                    self.camera.set_exposure_time(exp_time * (4/5))
+                    self.power_scaling_factor *= (5/4)
                 else:
                     print('**At shortest exposure and still saturated... You might want to add an ND to the camera..**')
 
@@ -344,26 +344,24 @@ class Optimizer(object):
 
 
 if __name__ == '__main__':
-    if False:  # Lab
-        exposure_time = 500
-        diffuser_macro_pixels = 5
-        slm_macro_pixels = 20
+    if True:  # Lab
+        exposure_time = 5000
+        slm_macro_pixels = 18
 
         sleep_period = 0.1
         a = 334
         b = 460
 
-        path = r"C:\temp\6.clouds"  # (cn2=1e-15, L=1500)
-        diffuser_mask = np.load(path)['diffuser']
-        # diffuser_mask = None
+        # path = r"C:\temp\6.clouds"  # (cn2=1e-15, L=1500)
+        # diffuser_mask = np.load(path)['diffuser']
+        diffuser_mask = 2*np.pi*np.random.rand(12, 12)
 
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
-                      macro_pixels_x_diffuser=diffuser_macro_pixels, macro_pixels_y_diffuser=diffuser_macro_pixels,
                       diffuser_mask=diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
-                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\cn=1e-16,L=1e3.optimizer')
-        g = o.optimize(method=Optimizer.PARTITIONING, iterations=(slm_macro_pixels**2)*3)
+                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\hard_diffuser_extime2500.optimizer')
+        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(slm_macro_pixels**2)*2)
 
         for i in g:
             if i == 5:  # Just so there will be lines of code to break from while debugging
