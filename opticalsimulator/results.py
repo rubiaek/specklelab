@@ -1,5 +1,6 @@
 import glob
 import pyperclip
+import traceback
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -80,6 +81,7 @@ class FullOptimizerExperimentResult(object):
         fig.show()
 
     def saveto(self, path):
+        try:
             f = open(path, 'wb')
             np.savez(f,
                      diffuser=self.diffuser,
@@ -96,6 +98,9 @@ class FullOptimizerExperimentResult(object):
                      red_fixed=self.red_fixed,
                      )
             f.close()
+        except Exception as e:
+            print("ERROR!!")
+            traceback.print_exc()
 
     def loadfrom(self, path=None):
         if path is None:
@@ -164,14 +169,18 @@ class OptimizerResult(object):
             fig.canvas.flush_events()
 
     def saveto(self, path):
-        f = open(path, 'wb')
-        np.savez(f,
-                 diffuser_phase_grid=self.diffuser_phase_grid,
-                 original_speckle_pattern=self.original_speckle_pattern,
-                 best_result=self.best_result,
-                 slm_phase_grid=self.slm_phase_grid,
-                 powers=self.powers)
-        f.close()
+        try:
+            f = open(path, 'wb')
+            np.savez(f,
+                     diffuser_phase_grid=self.diffuser_phase_grid,
+                     original_speckle_pattern=self.original_speckle_pattern,
+                     best_result=self.best_result,
+                     slm_phase_grid=self.slm_phase_grid,
+                     powers=self.powers)
+            f.close()
+        except Exception as e:
+            print("ERROR!!")
+            traceback.print_exc()
 
     def loadfrom(self, path=None):
         if path is None:
@@ -226,14 +235,18 @@ class ScanResult(object):
         return fig, ax
 
     def saveto(self, path):
-        f = open(path, 'wb')
-        np.savez(f,
-                 coincidences=self.coincidences,
-                 single1s=self.single1s,
-                 single2s=self.single2s,
-                 X=self.X,
-                 Y=self.Y)
-        f.close()
+        try:
+            f = open(path, 'wb')
+            np.savez(f,
+                     coincidences=self.coincidences,
+                     single1s=self.single1s,
+                     single2s=self.single2s,
+                     X=self.X,
+                     Y=self.Y)
+            f.close()
+        except Exception as e:
+            print("ERROR!!")
+            traceback.print_exc()
 
     def loadfrom(self, path=None, BAK=True):
         if path is None:

@@ -363,15 +363,15 @@ if __name__ == '__main__':
         a = 334
         b = 460
 
-        # path = r"C:\temp\6.clouds"  # (cn2=1e-15, L=1500)
-        # diffuser_mask = np.load(path)['diffuser']
-        diffuser_mask = 2*np.pi*np.random.rand(12, 12)
+        path = r"C:\temp\16.clouds"  # (cn2=1e-15, L=1500)
+        diffuser_mask = np.load(path)['diffuser']
+        # diffuser_mask = 2*np.pi*np.random.rand(12, 12)
 
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
                       diffuser_mask=diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
-                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\hard_diffuser_extime2500.optimizer')
+                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\16_clouds.optimizer')
         g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(slm_macro_pixels**2)*2)
 
         for i in g:

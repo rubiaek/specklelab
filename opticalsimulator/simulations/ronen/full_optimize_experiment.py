@@ -39,6 +39,8 @@ class OptimizingExperiment(object):
         self.integration_post = config['integration_post']
         self.do_optimize = config['do_optimize']
         self.slm_macro_pixels = config['slm_macro_pixels']
+        self.take_picture_exposure = config['take_picture_exposure']
+        self.optimize_exposure = config['optimize_exposure']
 
     def _init_results_dir(self):
         timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
@@ -149,7 +151,8 @@ class OptimizingExperiment(object):
         scanner.scan()
         return scanner.coincidences
 
-    def take_picture(self, name, exposure_time=250):
+    def take_picture(self, name, exposure_time=None):
+        exposure_time = exposure_time or self.take_picture_exposure
         cam = VimbaCamera(0, exposure_time=exposure_time)
         saveto_path = os.path.join(self.dir_path, name)
         # TODO: make_save image make a label with the exposure time
@@ -160,7 +163,6 @@ class OptimizingExperiment(object):
     def optimize(self):
         print("Optimizing...")
 
-        exposure_time = 1400
         sleep_period = 0.1
         a = 334
         b = 460
@@ -170,9 +172,10 @@ class OptimizingExperiment(object):
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
                       diffuser_mask=self.diffuser_mask_A,
                       macro_pixels_x_slm=self.slm_macro_pixels, macro_pixels_y_slm=self.slm_macro_pixels,
-                      sleep_period=sleep_period, exposure_time=exposure_time,
+                      sleep_period=sleep_period, exposure_time=self.optimize_exposure,
                       run_name='foo', saveto_path=saveto_path)
-        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(self.slm_macro_pixels**2)*3)
+        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=int((self.slm_macro_pixels**2)))
+        # g = o.optimize(method=Optimizer.PARTITIONING, iterations=(self.slm_macro_pixels**2)*2)
 
         for _ in g:
             pass
@@ -184,16 +187,18 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = 'C:\\temp\\15.diffuser'
+    diffuser_path = r"C:\temp\cn2=1e-15,L=1000.clouds"
 
     config = {
-        'do_pre_red': True,
-        'do_speckles_red': True,
+        'do_pre_red': False,
+        'do_speckles_red': False,
         'integration_pre': 1,
-        'integration_speckles': 2,
+        'integration_speckles': 4,
         'integration_post': 3,
         'do_optimize': True,
-        'slm_macro_pixels': 30  # 30
+        'slm_macro_pixels': 35,
+        'take_picture_exposure': 250,
+        'optimize_exposure': 1500,
     }
 
     oe = OptimizingExperiment(diffuser_path, config=config)
