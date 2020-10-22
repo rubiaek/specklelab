@@ -10,7 +10,6 @@ class Field(object):
         self.y = y
         self.wavelength = wavelength  # [m]
         self.E = np.zeros((self.Ny, self.Nx)).astype('complex128')
-        print(type(self.E))
 
     @classmethod
     def gen_x_y(cls, Nx, Ny, Dx, Dy):
@@ -58,6 +57,10 @@ class Field(object):
     @property
     def k(self):
         return 2*np.pi / self.wavelength  # [2*pi/m]
+
+    @property
+    def power(self):
+        return np.abs(self.E)**2
 
     def set_gausian(self, sigma_0):
         self.E = np.exp(-(self.X ** 2 + self.Y ** 2) / sigma_0 ** 2)
