@@ -1,7 +1,7 @@
 import numpy as np
 import copy
 from opticalsimulator.simulations.ronen.new_simulations.ft import ft2, ift2
-from simulations.ronen.new_simulations.field import Field
+from opticalsimulator.simulations.ronen.new_simulations.field import Field
 
 
 def prop_angular_spectrum_paraxial(f: Field, L):

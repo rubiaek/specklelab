@@ -312,7 +312,7 @@ class RedOptimizerResult(object):
         f.close()
 
 
-def show_diffuser(A, title='diffuser'):
+def show_phase_mask(A, title='diffuser'):
     fig, ax = plt.subplots()
     im = ax.imshow(A, cmap='gray')
     fig.colorbar(im, ax=ax)

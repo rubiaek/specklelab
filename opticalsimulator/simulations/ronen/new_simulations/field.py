@@ -1,7 +1,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-from simulations.ronen.misc_utils import my_mesh
+from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 
 
 class Field(object):
