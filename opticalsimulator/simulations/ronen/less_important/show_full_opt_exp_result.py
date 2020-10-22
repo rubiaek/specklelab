@@ -4,6 +4,9 @@ from opticalsimulator.results import FullOptimizerExperimentResult
 import os
 import sys
 
+import matplotlib as mpl
+mpl.use('QT5Agg')
+
 path = sys.argv[1]
 name = os.path.basename(path)
 
