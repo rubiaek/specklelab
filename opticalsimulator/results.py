@@ -151,11 +151,7 @@ class OptimizerResult(object):
         self.show()
 
     def show_diffuser(self):
-        fig, ax = plt.subplots()
-        ax.imshow(self.diffuser_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
-        ax.set_title('phase grid on diffuser')
-        fig.show()
-        fig.canvas.flush_events()
+        show_phase_mask(self.diffuser_phase_grid, 'phase grid on diffuser')
 
     def show_orig(self):
         fig, ax = plt.subplots()

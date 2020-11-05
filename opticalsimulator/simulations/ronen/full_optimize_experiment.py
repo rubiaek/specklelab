@@ -1,5 +1,4 @@
 import os
-import shutil
 import datetime
 import numpy as np
 
@@ -8,45 +7,50 @@ from opticalsimulator.elements.realcamera import VimbaCamera
 from opticalsimulator.results import FullOptimizerExperimentResult
 from opticalsimulator.simulations.ronen.optimize import Optimizer
 from opticalsimulator.simulations.ronen.photon_scan import PhotonScanner
+from results import OptimizerResult
 
 LOGS_DIR = "C:\\temp"
 
 
 class OptimizingExperiment(object):
-    def __init__(self, diffuser_path, config):
-
-        self.diffuser_path = diffuser_path
-        self.diffuser_mask_A = np.load(diffuser_path)['diffuser']
-        self.fixing_phase = None
+    def __init__(self, config):
 
         self.slm1 = None
         self.slm2 = None
         self._init_slms()
 
         self.result = FullOptimizerExperimentResult()
-        self.result.diffuser = self.diffuser_mask_A
         self._init_red_area()
 
         self.dir_path = self._init_results_dir()
-        diffuser_shape = self.diffuser_mask_A.shape
-        shutil.copyfile(self.diffuser_path, os.path.join(self.dir_path,
-                                                         f'diffuser_{diffuser_shape[0]}X{diffuser_shape[1]}.diffuser'))
 
+        self.diffuser_mask = config['diffuser_mask']
+        self.fixer_mask = config['fixer_mask']
         self.do_pre_red = config['do_pre_red']
         self.do_speckles_red = config['do_speckles_red']
         self.integration_pre = config['integration_pre']
         self.integration_speckles = config['integration_speckles']
         self.integration_post = config['integration_post']
-        self.do_optimize = config['do_optimize']
         self.slm_macro_pixels = config['slm_macro_pixels']
         self.take_picture_exposure = config['take_picture_exposure']
         self.optimize_exposure = config['optimize_exposure']
+        self.info = config['info']
+
+        self.result.diffuser = self.diffuser_mask
 
     def _init_results_dir(self):
         timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
         dir_path = fr"C:\Users\Owner\Google Drive\People\Ronen\results\temp\full_{timestamp}"
         os.mkdir(dir_path)
         print(f"Results will be saved in Here: {dir_path}")
+
+        diffuser_path = os.path.join(self.dir_path, f'diffuser.diffuser')
+        f = open(diffuser_path, 'wb')
+        np.savez(f, diffuser=self.diffuser_mask)
+        f.close()
+
+        info_path = os.path.join(self.dir_path, f'info.txt')
+        open(info_path, 'w').write(self.info)
         return dir_path
 
     def _init_slms(self):
@@ -88,7 +92,7 @@ class OptimizingExperiment(object):
     def speckle_measurements(self, with_red=True):
         print('--> Speckle Measurements <--')
         self.slm1.normal()
-        self.slm2.update_phase_in_active(self.diffuser_mask_A)
+        self.slm2.update_phase_in_active(self.diffuser_mask)
         self.result.blue_speckles = self.take_picture(name='blue_speckles.cam')
         self._save_result()
 
@@ -99,14 +103,14 @@ class OptimizingExperiment(object):
 
     def fix(self):
         print('--> Getting Fixer Phase <--')
-        self.fixing_phase = self.get_fixing_phase()
-        self.result.fixer = self.fixing_phase
+        self.fixer_mask = self.get_fixing_mask()
+        self.result.fixer = self.fixer_mask
         self._save_result()
 
     def post_measurements(self):
         print('--> Post Measurements <--')
-        self.slm2.update_phase_in_active(self.diffuser_mask_A)
-        self.slm1.update_phase_in_active(self.fixing_phase)
+        self.slm2.update_phase_in_active(self.diffuser_mask)
+        self.slm1.update_phase_in_active(self.fixer_mask)
         self.result.blue_fixed = self.take_picture(name='blue_fixed.cam')
         self._save_result()
 
@@ -121,8 +125,8 @@ class OptimizingExperiment(object):
         self.slm1.close()
         self.slm2.close()
 
-    def get_fixing_phase(self):
-        if self.do_optimize:
+    def get_fixing_mask(self):
+        if self.fixer_mask is None:
             self.slm1.close()
             self.slm2.close()
             fixer = self.optimize()
@@ -130,7 +134,7 @@ class OptimizingExperiment(object):
             return fixer
         else:
             # Flipping because SLMs stand opposite each other
-            return 2*np.pi - np.fliplr(self.diffuser_mask_A)
+            return self.fixer_mask
 
     def scan(self, name, integration_time, quick=False):
         x_pixels = self.x_pixels
@@ -170,7 +174,7 @@ class OptimizingExperiment(object):
         saveto_path = os.path.join(self.dir_path, 'optimization.optimizer')
 
         o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a+2, b:b+2],
-                      diffuser_mask=self.diffuser_mask_A,
+                      diffuser_mask=self.diffuser_mask,
                       macro_pixels_x_slm=self.slm_macro_pixels, macro_pixels_y_slm=self.slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=self.optimize_exposure,
                       run_name='foo', saveto_path=saveto_path)
@@ -183,26 +187,56 @@ class OptimizingExperiment(object):
         o.slm.close()
         o.diffuser.close()
 
-        return o.result.slm_phase_grid
+        return o.result.best_slm_phase_grid
+
+    def finish(self):
+        self.close_slms()
+        f = open(fr"C:\Users\Owner\Google Drive\People\Ronen\results\done.bin", 'wb')
+        f.write(b'foo')
+        f.close()
 
 
 if __name__ == "__main__":
     diffuser_path = r"C:\\temp\\cn2=1e-15,L=1000.3.clouds"
+    diffuser_mask = np.load(diffuser_path)['diffuser']
+
+    fixer_opt = 0
+    if fixer_opt == 0:
+        fixer_mask = None
+    elif fixer_opt == 1:
+        fixer_mask = 2*np.pi - np.fliplr(diffuser_mask)
+    elif fixer_opt == 2:
+        optimize_path = r"C:\\temp\\a.optimize"
+        o = OptimizerResult()
+        o.loadfrom(optimize_path)
+        fixer_mask = o.best_slm_phase_grid
+        diffuser_mask = o.diffuser_phase_grid
+    else:
+        raise Exception()
+
+    info = 'genetic optimization, cn2=e-15 L=1e3 diffuser'
 
     config = {
+        'diffuser_mask': diffuser_mask,
+        'fixer_mask': fixer_mask,
+        'info': info,
+
         'do_pre_red': True,
         'do_speckles_red': True,
         'integration_pre': 1,
         'integration_speckles': 4,
         'integration_post': 5,
-        'do_optimize': True,
-        'slm_macro_pixels': 35,
         'take_picture_exposure': 250,
+
+        'slm_macro_pixels': 35,
         'optimize_exposure': 3000,
     }
 
-    oe = OptimizingExperiment(diffuser_path, config=config)
+    oe = OptimizingExperiment(config=config)
+
+    if fixer_opt == 2:
+        opt_path = os.path.join(oe.dir_path, f'optimization.optimizer')
+        o.saveto(oe.dir_path)
+
     oe.run()
-    f = open(fr"C:\Users\Owner\Google Drive\People\Ronen\results\done.bin", 'wb')
-    f.write(b'foo')
-    f.close()
+    oe.finish()
