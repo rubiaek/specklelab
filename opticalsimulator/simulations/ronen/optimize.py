@@ -360,14 +360,14 @@ class Optimizer(object):
 
 
 if __name__ == '__main__':
-    if False:  # Lab
+    if True:  # Lab
         exposure_time = 5000
-        slm_macro_pixels = 20
+        slm_macro_pixels = 30
 
         sleep_period = 0.1
         a = 334
         b = 460
-        path = 'C:\\temp\\cn2=1e-15,L=1000.4.clouds'
+        path = 'C:\\temp\\cn2=1e-15,L=1000.5.clouds'
         diffuser_mask = np.load(path)['diffuser']
         # diffuser_mask = 2*np.pi*np.random.rand(12, 12)
 
@@ -375,11 +375,11 @@ if __name__ == '__main__':
                       diffuser_mask=diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
-                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\11_genetic_clouds.7.optimizer')
-        # g = o.optimize(method=Optimizer.GENETIC, iterations=(slm_macro_pixels**2)*4)
-        g = o.optimize(method=Optimizer.GENETIC, iterations=10)
+                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\11_genetic_clouds.8.optimizer')
+        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(slm_macro_pixels**2)*2)
+        # g = o.optimize(method=Optimizer.GENETIC, iterations=10)
         for i in g:
-            print(o.genetic_res)
+            # print(o.genetic_res)
             if i == 5:  # Just so there will be lines of code to break from while debugging
                 pass
         print(o.genetic_res)
