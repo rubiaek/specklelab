@@ -46,7 +46,7 @@ class Optimizer(object):
     def __init__(self, is_simulation=True, slices_of_interest=None,
                  macro_pixels_x_diffuser=None, macro_pixels_y_diffuser=None, diffuser_mask=None,
                  macro_pixels_x_slm=None, macro_pixels_y_slm=None, sleep_period=0.0,
-                 exposure_time=1000,
+                 exposure_time=1000, mid_results_diff=50,
                  run_name='optimizer_result', saveto_path=None):
 
         self.is_simulation = is_simulation
@@ -68,10 +68,11 @@ class Optimizer(object):
 
         self.result = OptimizerResult()
         self.result.powers = []
+        self.result.mid_results = {}
+        self.mid_results_diff = mid_results_diff
         self.timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
 
         if self.is_simulation:
-
             self.light_source = GaussianLightSource(sigma=0.0035, wavelength=self.WAVELENGTH)
             self.slm = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
             self.diffuser = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
@@ -84,6 +85,7 @@ class Optimizer(object):
         # self._init_init_power()
         # self.show_input_field()
 
+        self._init_good_before()
         self._init_diffuser(should_save=True, force_mask=self.diffuser_mask)
         self.cur_best_slm_phase = np.zeros([self.macro_pixels_y_slm, self.macro_pixels_x_slm])
         self.micro_iter_num = 0
@@ -114,6 +116,10 @@ class Optimizer(object):
         self.init_power = np.mean(powers[1:])  # Weird thing happens with first...
         print(f'Mean power before optimization: {self.init_power}')
 
+    def _init_good_before(self):
+        im = self.get_image()
+        self.result.original_good = im
+
     def _init_diffuser(self, should_save=False, force_mask=None):
         if force_mask is not None:
             diffuser_mask = force_mask
@@ -134,6 +140,7 @@ class Optimizer(object):
 
         mask_generator = None
         lock_in_method = True
+        self.result.opt_method = method
         try:
             if method == self.PARTITIONING:
                 mask_generator = self._partitioning()
@@ -245,6 +252,9 @@ class Optimizer(object):
             self.result.best_result = powers
             self.result.slm_phase_grid = phase_mask
 
+            if self.macro_iter_num % self.mid_results_diff == 0:
+                self.result.mid_results[self.macro_iter_num] = (phase_mask, power)
+
             self._fix_exposure(powers)
 
             self.result.powers.append(power * self.power_scaling_factor)
@@ -350,7 +360,7 @@ class Optimizer(object):
 
 
 if __name__ == '__main__':
-    if True:  # Lab
+    if False:  # Lab
         exposure_time = 5000
         slm_macro_pixels = 20
 
@@ -377,13 +387,13 @@ if __name__ == '__main__':
     else:  # Simulation
         path = r"C:\Temp\cn2=1e-15,L=1000.diffuser"
         A = np.load(path)['diffuser']
-        A = np.random.rand(10, 10)*2*np.pi
+        # A = np.random.rand(10, 10)*2*np.pi
         o = Optimizer(is_simulation=True, run_name='temp',
                       diffuser_mask=A,
                       macro_pixels_x_slm=20, macro_pixels_y_slm=20,
                       sleep_period=0.001)
-        # o.optimize(method=Optimizer.CONTINUOUS, iterations=300)
-        g = o.optimize(method=Optimizer.GENETIC, iterations=(o.macro_pixels_x_slm**2)*2)
+        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(o.macro_pixels_x_slm**2)*5)
+        # g = o.optimize(method=Optimizer.GENETIC, iterations=(o.macro_pixels_x_slm**2)*2)
         for i in g:
             pass
     plt.show()

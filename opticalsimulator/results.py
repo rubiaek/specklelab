@@ -135,17 +135,38 @@ class FullOptimizerExperimentResult(object):
 
 class OptimizerResult(object):
     def __init__(self, diffuser_phase_grid=None, original_speckle_pattern=None, best_result=None,
-                 slm_phase_grid=None, powers=None, mid_results=None):
+                 slm_phase_grid=None, powers=None, mid_results=None, original_good=None, opt_method=''):
+        self.original_good = original_good
         self.diffuser_phase_grid = diffuser_phase_grid
         self.original_speckle_pattern = original_speckle_pattern
         self.best_result = best_result
         self.slm_phase_grid = slm_phase_grid
         self.powers = powers
         self.mid_results = mid_results
+        self.opt_method = opt_method
 
-    def show(self, show_diffuser=False):
+    def show_all(self):
+        self.show_diffuser()
+        self.show_orig()
+        self.show()
+
+    def show_diffuser(self):
+        fig, ax = plt.subplots()
+        ax.imshow(self.diffuser_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
+        ax.set_title('phase grid on diffuser')
+        fig.show()
+        fig.canvas.flush_events()
+
+    def show_orig(self):
+        fig, ax = plt.subplots()
+        ax.imshow(self.original_good)
+        ax.set_title('Before diffuser')
+        fig.show()
+        fig.canvas.flush_events()
+
+    def show(self):
         fig, axes = plt.subplots(2, 2)
-        fig.suptitle('Results Of Optimization')
+        fig.suptitle(f'Results Of {self.opt_method} Optimization')
 
         axes[0, 0].imshow(self.original_speckle_pattern)
         axes[0, 0].set_title('Original Speckle Pattern')
@@ -162,12 +183,12 @@ class OptimizerResult(object):
         fig.show()
         fig.canvas.flush_events()
 
-        if show_diffuser:
-            fig, ax = plt.subplots()
-            ax.imshow(self.diffuser_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
-            ax.set_title('phase grid on diffuser')
-            fig.show()
-            fig.canvas.flush_events()
+    @property
+    def best_slm_phase_grid(self):
+        best_mid_phase, best_mid_power = max(self.mid_results.values(), key=lambda x: x[1])
+        if best_mid_power > self.powers[-1]:
+            return best_mid_phase
+        return self.slm_phase_grid
 
     def saveto(self, path):
         try:
@@ -177,7 +198,10 @@ class OptimizerResult(object):
                      original_speckle_pattern=self.original_speckle_pattern,
                      best_result=self.best_result,
                      slm_phase_grid=self.slm_phase_grid,
-                     powers=self.powers)
+                     powers=self.powers,
+                     mid_results=self.mid_results,
+                     original_good=self.original_good,
+                     opt_method=self.opt_method)
             f.close()
         except Exception as e:
             print("ERROR!!")
@@ -204,6 +228,12 @@ class OptimizerResult(object):
         self.best_result = data['best_result']
         self.slm_phase_grid = data['slm_phase_grid']
         self.powers = data['powers']
+        try:
+            self.mid_results = data['mid_results'].all()
+            self.original_good = data['original_good']
+            self.opt_method = data['opt_method']
+        except Exception:
+            print('old optimization')
         f.close()
 
 
