@@ -253,13 +253,12 @@ class Optimizer(object):
             self.result.slm_phase_grid = phase_mask
 
             if self.macro_iter_num % self.mid_results_diff == 0:
-                self.result.mid_results[self.macro_iter_num] = (phase_mask, power)
-
-            self._fix_exposure(powers)
+                self.result.mid_results[self.macro_iter_num] = (phase_mask, power * self.power_scaling_factor)
 
             self.result.powers.append(power * self.power_scaling_factor)
             self._save_result()
 
+            self._fix_exposure(powers)
         return power
 
     def _fix_exposure(self, powers):
