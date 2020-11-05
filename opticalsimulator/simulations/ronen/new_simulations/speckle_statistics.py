@@ -110,6 +110,6 @@ def speckles_power_spectrum(N):
 
 if __name__ == "__main__":
     # sum_speckles_to_gaussian_sim(200)
-    # speckles_power_spectrum(100)
-    sum_speckles_to_gaussian_lab(200)
+    speckles_power_spectrum(100)
+    # sum_speckles_to_gaussian_lab(200)
     plt.show()

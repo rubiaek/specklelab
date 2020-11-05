@@ -187,18 +187,18 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = r"C:\temp\cn2=1e-15,L=1000.clouds"
+    diffuser_path = r"C:\\temp\\cn2=1e-15,L=1000.3.clouds"
 
     config = {
-        'do_pre_red': False,
-        'do_speckles_red': False,
+        'do_pre_red': True,
+        'do_speckles_red': True,
         'integration_pre': 1,
         'integration_speckles': 4,
-        'integration_post': 3,
+        'integration_post': 5,
         'do_optimize': True,
         'slm_macro_pixels': 35,
         'take_picture_exposure': 250,
-        'optimize_exposure': 1500,
+        'optimize_exposure': 3000,
     }
 
     oe = OptimizingExperiment(diffuser_path, config=config)
