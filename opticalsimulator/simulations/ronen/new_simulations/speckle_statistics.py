@@ -7,7 +7,8 @@ from opticalsimulator.results import show_phase_mask
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 from opticalsimulator.simulations.ronen.new_simulations.propagate import prop_angular_spectrum_paraxial, \
     prop_angular_spectrum, prop_farfield_fft, prop_phase_mask, prop_lense_mask
-from opticalsimulator.simulations.ronen.new_simulations.diffuser_generator import get_mask_diffuser_macro
+from opticalsimulator.simulations.ronen.new_simulations.diffuser_generator import get_mask_diffuser_macro, \
+    get_ift_diffuser_mask
 from opticalsimulator.simulations.ronen.new_simulations.field import Field
 
 
@@ -34,6 +35,22 @@ def get_speckles_macro_pix_sim(macro_pixels_x, macro_pixels_y=None):
     return f3
 
 
+def get_ift_speckles_sim(sigma):
+
+    # From culimator
+    sigma_0 = 10e-3
+    x, y = Field.gen_x_y(Nx=512, Ny=512, Dx=sigma_0*20, Dy=sigma_0*20)
+    f = Field(x, y, wavelength=404e-9)
+    f.set_gausian(sigma_0)
+
+    # Propagation
+    A = get_ift_diffuser_mask(f, sigma)
+    f2 = prop_phase_mask(f, A)
+
+    f3 = prop_farfield_fft(f2, 0.020)
+    return f3
+
+
 def get_speckles_macro_pix_lab(cam, diffuser_slm, macro_pixels_x, macro_pixels_y=None):
     assert isinstance(diffuser_slm, RealSLMDevice)
     macro_pixels_y = macro_pixels_y or macro_pixels_x
@@ -50,8 +67,13 @@ def show_power(I, x, y, title='', clim=None):
     fig.show()
 
 
-def sum_speckles_to_gaussian_sim(N):
-    f3 = get_speckles_macro_pix_sim(50, 50)
+def sum_speckles_to_gaussian_sim(N, opt='ift'):
+    if opt == 'macro_pix':
+        f3 = get_speckles_macro_pix_sim(50, 50)
+    elif opt == 'ift':
+        f3 = get_ift_speckles_sim(np.pi/8)
+    else:
+        raise
     power_sum = f3.power
 
     f3.show_power(title='sample speckles')
@@ -86,23 +108,34 @@ def sum_speckles_to_gaussian_lab(N):
     plt.show()
 
 
-def speckles_power_spectrum(N):
-    f3 = get_speckles_macro_pix_sim(50, 50)
+def speckles_power_spectrum(N, opt='ift'):
+    if opt == 'macro_pix':
+        f3 = get_speckles_macro_pix_sim(50, 50)
+    elif opt == 'ift':
+        f3 = get_ift_speckles_sim(np.pi/8)
+    else:
+        raise
+
     powers = f3.power.flatten()
 
     for i in range(N):
+        if i % 10 == 0:
+            print(f'{i}/{N}')
+
         f3 = get_speckles_macro_pix_sim(50, 50)
-        powers = np.append(powers, f3.power.flatten())
+        powers = np.append(powers, f3.power[250, 250].flatten())
 
     fig, ax = plt.subplots()
-    ax.set_ylim(0, 3000)
+
+    # ax.set_ylim(0, 3000)
     x_min = 0.001
     x_max = 0.015
     n, bins, patches = ax.hist(powers, bins=1000, range=(x_min, x_max))
-    popt, pcov = curve_fit(lambda x, A, b: A*np.exp(-b*x), bins[1:], n)
+
+    popt, pcov = curve_fit(lambda x, A, b: A*np.exp(-b*x), bins[:-1], n)
     print(popt)
     A, b = popt
-    X = np.linspace(x_min, x_max, 2000)
+    X = np.linspace(0.001, 0.015, 2000)
     Y = A*np.exp(-b*X)
     ax.plot(X, Y, '--')
     fig.show()
@@ -110,6 +143,7 @@ def speckles_power_spectrum(N):
 
 if __name__ == "__main__":
     # sum_speckles_to_gaussian_sim(200)
-    # speckles_power_spectrum(100)
-    sum_speckles_to_gaussian_lab(200)
+    speckles_power_spectrum(1000)
+    # sum_speckles_to_gaussian_lab(200)
+
     plt.show()
