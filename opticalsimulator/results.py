@@ -135,12 +135,13 @@ class FullOptimizerExperimentResult(object):
 
 class OptimizerResult(object):
     def __init__(self, diffuser_phase_grid=None, original_speckle_pattern=None, best_result=None,
-                 slm_phase_grid=None, powers=None):
+                 slm_phase_grid=None, powers=None, mid_results=None):
         self.diffuser_phase_grid = diffuser_phase_grid
         self.original_speckle_pattern = original_speckle_pattern
         self.best_result = best_result
         self.slm_phase_grid = slm_phase_grid
         self.powers = powers
+        self.mid_results = mid_results
 
     def show(self, show_diffuser=False):
         fig, axes = plt.subplots(2, 2)

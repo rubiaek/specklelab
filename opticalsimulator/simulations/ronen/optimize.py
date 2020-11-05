@@ -143,7 +143,10 @@ class Optimizer(object):
                 lock_in_method = False
                 bounds = [[0, 2*np.pi]] * self.macro_pixels_x_slm * self.macro_pixels_y_slm
                 res = differential_evolution(self._mask_to_power_ge, bounds,
-                                             strategy='best1bin', maxiter=5000, popsize=1)
+                                             strategy='best1bin', maxiter=iterations,
+                                             popsize=6, recombination=0.5, mutation=(0.01, 0.1))
+                self._save_result()
+                self.genetic_res = res
             else:
                 raise NotImplemented()
 
@@ -260,14 +263,6 @@ class Optimizer(object):
             else:
                 print('**At shortest exposure and still saturated... You might want to add an ND to the camera..**')
 
-        mn = powers[self.slices_of_interest[0]].min()
-        if mn < 100 and not self.is_simulation:
-            print('Heightening exposure time!')
-
-            exp_time = self.camera.get_exposure_time()
-            self.camera.set_exposure_time(exp_time * 2)
-            self.power_scaling_factor /= 2
-
     def _get_best_phi(self, phis, powers, plot_cos=False):
         # "Lock in"
         C1 = powers * np.cos(phis)
@@ -357,13 +352,12 @@ class Optimizer(object):
 if __name__ == '__main__':
     if True:  # Lab
         exposure_time = 5000
-        slm_macro_pixels = 18
+        slm_macro_pixels = 20
 
         sleep_period = 0.1
         a = 334
         b = 460
-
-        path = r"C:\temp\16.clouds"  # (cn2=1e-15, L=1500)
+        path = 'C:\\temp\\cn2=1e-15,L=1000.4.clouds'
         diffuser_mask = np.load(path)['diffuser']
         # diffuser_mask = 2*np.pi*np.random.rand(12, 12)
 
@@ -371,12 +365,15 @@ if __name__ == '__main__':
                       diffuser_mask=diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
-                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\16_clouds.optimizer')
-        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(slm_macro_pixels**2)*2)
-
+                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\11_genetic_clouds.7.optimizer')
+        # g = o.optimize(method=Optimizer.GENETIC, iterations=(slm_macro_pixels**2)*4)
+        g = o.optimize(method=Optimizer.GENETIC, iterations=10)
         for i in g:
+            print(o.genetic_res)
             if i == 5:  # Just so there will be lines of code to break from while debugging
                 pass
+        print(o.genetic_res)
+
     else:  # Simulation
         path = r"C:\Temp\cn2=1e-15,L=1000.diffuser"
         A = np.load(path)['diffuser']
