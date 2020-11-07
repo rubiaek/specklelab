@@ -20,12 +20,12 @@ def scan_alphas_pi_step():
     best_x = 5.85
     best_y = 9.75
 
-    x_pixels, y_pixels = 9, 5
-    pixel_size_x, pixel_size_y = 0.05, 0.05
+    x_pixels, y_pixels = 9, 10
+    pixel_size_x, pixel_size_y = 0.05, 0.025
 
     integration_time = 10
 
-    alphas = np.arange(115, 140, 5)
+    alphas = np.arange(130, 150, 5)
 
     single_scan_time = x_pixels * y_pixels * integration_time
     total_seconds = single_scan_time * len(alphas)
@@ -52,14 +52,19 @@ def scan_alphas_pi_step():
     # inner_controller2.pi_step_x(75)
     inner_controller2.pi_step_y(140)
 
-    for alpha in alphas:
-        alpha = int(alpha)
-        slm2.alpha = alpha
-        slm2.update()
-        scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                                run_name=f'pi_step_alpha={alpha}.scan', results_dir=results_dir)
-        single1s, single2s, coincidences = scanner.scan()
-        # scanner.plot_coincidence(f'_pi_step_alpha={alpha}')
+    try:
+        for alpha in alphas:
+            alpha = int(alpha)
+            slm2.alpha = alpha
+            slm2.update()
+            scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
+                                    run_name=f'pi_step_alpha={alpha}.scan', results_dir=results_dir)
+            single1s, single2s, coincidences = scanner.scan()
+            # scanner.plot_coincidence(f'_pi_step_alpha={alpha}')
+    except Exception:
+        logger.exception('Caught an exception!')
+        raise
+    logger.info('Done!')
 
 
 if __name__ == '__main__':
