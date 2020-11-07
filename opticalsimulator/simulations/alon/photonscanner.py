@@ -1,5 +1,6 @@
 import datetime
 import logging
+import logging.handlers
 import os
 import time
 
@@ -7,11 +8,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from opticalsimulator import Borders
-
 from opticalsimulator.lab_games.motor import ThorLabsMotors
-
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
-
 from opticalsimulator.results import ScanResult
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 
@@ -25,7 +23,12 @@ def initialize_logger(results_dir):
     formatter = logging.Formatter('%(asctime)s-%(name)s-%(levelname)s: %(message)s', datefmt='%H:%M:%S')
     stream_handler = logging.StreamHandler()
     stream_handler.setFormatter(formatter)
-    file_handler = logging.FileHandler(os.path.join(results_dir, 'log.txt'))
+
+    logs_dir = os.path.join(results_dir, 'logs')
+    if not os.path.exists(logs_dir):
+        os.mkdir(logs_dir)
+    file_handler = logging.handlers.RotatingFileHandler(os.path.join(logs_dir, 'log.txt'),
+                                                        maxBytes=int(1e5), backupCount=20)
     file_handler.setFormatter(formatter)
 
     logger.addHandler(stream_handler)

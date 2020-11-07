@@ -24,7 +24,7 @@ from opticalsimulator.simulations.alon.randomwalks.general_function_encoder impo
 from opticalsimulator.simulations.alon.slm.basedevice import BaseSLMDevice
 
 try:
-    from opticalsimulator.simulations.alon.randomwalks.photon_scan import PhotonScanner
+    from opticalsimulator.simulations.alon.photonscanner import PhotonScanner
 except ImportError:
     print("can't scan photons")
 
