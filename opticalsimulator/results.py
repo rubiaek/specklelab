@@ -100,6 +100,7 @@ class FullOptimizerExperimentResult(object):
             f.close()
         except Exception as e:
             print("ERROR!!")
+            print(e)
             traceback.print_exc()
 
     def loadfrom(self, path=None):
@@ -201,6 +202,7 @@ class OptimizerResult(object):
             f.close()
         except Exception as e:
             print("ERROR!!")
+            print(e)
             traceback.print_exc()
 
     def loadfrom(self, path=None):
@@ -273,6 +275,7 @@ class ScanResult(object):
             f.close()
         except Exception as e:
             print("ERROR!!")
+            print(e)
             traceback.print_exc()
 
     def loadfrom(self, path=None, BAK=True):

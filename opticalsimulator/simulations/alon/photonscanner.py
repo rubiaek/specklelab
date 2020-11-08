@@ -196,7 +196,7 @@ def run_script():
 
     initialize_logger(results_dir)
 
-    name = 'bessel'
+    name = 'bessel.scan'
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
                             run_name=name, results_dir=results_dir)
