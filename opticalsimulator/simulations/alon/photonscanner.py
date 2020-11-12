@@ -94,13 +94,14 @@ class PhotonScanner(object):
         try:
             logger.info('starting scan')
             count = 0
-            start_time = time.time()
             for i in range(self.y_pixels):
                 for j in range(self.x_pixels):
                     ms.move_x_relative(self.pixel_size_x)
-                    self.single1s[i, j], self.single2s[i, j], self.coincidences[i, j] = ph.read_interesting()
-                    duration_till_now = time.time() - start_time
-                    logger.debug(f'dur: {int(duration_till_now)}. pix: {i}, {j}. Singles1: {self.single1s[i, j]}. '
+                    s1, s2, coincidence = ph.read_interesting()
+                    s1, s2, coincidence = \
+                        s1 * self.integration_time, s2 * self.integration_time, coincidence * self.integration_time
+                    self.single1s[i, j], self.single2s[i, j], self.coincidences[i, j] = s1, s2, coincidence
+                    logger.debug(f'pix: {i}, {j}. Singles1: {self.single1s[i, j]}. '
                                  f'Singles2: {self.single2s[i, j]}. Coincidence: {self.coincidences[i, j]}.')
 
                     count += 1
@@ -110,14 +111,6 @@ class PhotonScanner(object):
                         self.result.single2s = self.single2s
                         self._save_result()
 
-                    # In case you want it tp flash once in a while... Better to just look at result file with
-                    # another ipython so it will be interactive and not "not responding"...
-                    if count % 40000 == 0:
-                        plt.close(1338)
-                        fig, ax = plt.subplots(num=1338)
-                        my_mesh(self.X, self.Y, self.coincidences, ax)
-                        fig.show()
-                        fig.savefig(f"C:\\temp\\{self.timestamp}coincidence.png")
                     plt.pause(0.03)  # Have plot interact a bit on every move
 
                 ms.move_y_relative(self.pixel_size_y)

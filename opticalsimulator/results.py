@@ -1,9 +1,12 @@
 import glob
-import pyperclip
 import traceback
+import typing
 
-import numpy as np
+import matplotlib.axes
+import matplotlib.figure
 import matplotlib.pyplot as plt
+import numpy as np
+import pyperclip
 
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 
@@ -244,7 +247,7 @@ class ScanResult(object):
         self.Y = Y
         self.integration_time = integration_time
 
-    def show(self, show_singles=False, title=''):
+    def show(self, show_singles=False, title='') -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
         fig, ax = plt.subplots()
         ax.set_title(f'Coincidences {title}')
         my_mesh(self.X, self.Y, self.coincidences, ax)

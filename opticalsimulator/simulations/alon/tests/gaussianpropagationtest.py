@@ -4,7 +4,6 @@ Tests that the expansion of a gaussian in free space is as expected,
 See
 https://www.edmundoptics.com/knowledge-center/application-notes/lasers/gaussian-beam-propagation/
 """
-
 import matplotlib.axes
 import numpy as np
 from matplotlib import pyplot as plt
