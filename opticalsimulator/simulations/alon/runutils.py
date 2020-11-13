@@ -34,8 +34,9 @@ def initialize_logger(results_dir):
 
     logs_dir = os.path.join(results_dir, 'logs')
     os.mkdir(logs_dir)
-    file_handler = logging.handlers.RotatingFileHandler(os.path.join(logs_dir, 'log.txt'),
-                                                        maxBytes=int(1e5), backupCount=20)
+    # file_handler = logging.handlers.RotatingFileHandler(os.path.join(logs_dir, 'log.txt'),
+    #                                                     maxBytes=int(1e5), backupCount=20)
+    file_handler = logging.FileHandler(os.path.join(logs_dir, 'log.txt'))
     file_handler.setFormatter(formatter)
 
     logger = logging.getLogger('lab')

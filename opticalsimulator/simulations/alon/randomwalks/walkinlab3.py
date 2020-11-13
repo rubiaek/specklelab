@@ -20,6 +20,7 @@ import scipy.special
 from matplotlib import pyplot as plt
 
 from opticalsimulator import Borders, VimbaCamera
+from opticalsimulator.simulations.alon import runutils
 from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import Encoder
 from opticalsimulator.simulations.alon.slm.basedevice import BaseSLMDevice
 
@@ -46,21 +47,6 @@ controller1, inner_controller1 = None, None
 controller2, inner_controller2 = None, None
 
 logger = logging.getLogger('lab')
-
-
-def initialize_logger(results_dir):
-    formatter = logging.Formatter('%(asctime)s-%(name)s-%(levelname)s: %(message)s', datefmt='%H:%M:%S')
-    stream_handler = logging.StreamHandler()
-    stream_handler.setFormatter(formatter)
-    file_handler = logging.FileHandler(os.path.join(results_dir, 'log.txt'))
-    file_handler.setFormatter(formatter)
-
-    logger.addHandler(stream_handler)
-    logger.addHandler(file_handler)
-
-    stream_handler.setLevel('DEBUG')
-    file_handler.setLevel('DEBUG')
-    logger.setLevel('DEBUG')
 
 
 def initialize():
@@ -207,17 +193,11 @@ def propagate_bessel_photons():
 
     scan_time = x_pixels * y_pixels * integration_time
     total_seconds = scan_time * len(zs)
-    total_time = datetime.timedelta(seconds=total_seconds)
-    print(f'Total running time will be ~ {total_time}')
-    print('You have 5 seconds to abort')
-    time.sleep(5)
+    runutils.show_running_time_message(total_seconds)
 
-    timestamp = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-    results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
-    os.mkdir(results_dir)
-    print(f'results dir: {results_dir}')
+    results_dir = runutils.create_results_folder()
 
-    initialize_logger(results_dir)
+    runutils.initialize_logger(results_dir)
 
     for z in zs:
         logger.info(f'Propagating z={z}')
