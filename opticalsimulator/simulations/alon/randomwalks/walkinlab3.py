@@ -35,7 +35,7 @@ from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLM
 from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 
 f = 300
-wavelength = 400e-6
+wavelength = 404e-6
 encoding_method = 1
 
 RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"

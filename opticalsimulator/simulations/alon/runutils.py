@@ -9,6 +9,10 @@ RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
 
 def show_running_time_message(total_seconds, abort_waiting_time=5):
     total_time = datetime.timedelta(seconds=total_seconds)
+    now = datetime.datetime.now()
+    end_time = now+total_time
+    end_time_str = end_time.isoformat(' ', timespec='seconds')
+    print(f'Running will end at ~ {end_time_str}')
     print(f'Total running time will be ~ {total_time}')
     print(f'You have {abort_waiting_time} seconds to abort')
     time.sleep(abort_waiting_time)
