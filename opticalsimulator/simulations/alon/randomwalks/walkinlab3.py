@@ -242,18 +242,6 @@ def run_script():
     print('!!!DONE!!!')
 
 
-def test_logger():
-    initialize_logger(os.path.abspath(r'/home/alon/temp'))
-    logger.debug('debug message')
-    logger.info('info message')
-    import time
-    time.sleep(20)
-    logger.info('done')
-    logging.shutdown()
-    time.sleep(20)
-
-
 if __name__ == '__main__':
-    # run_script()
-    test_logger()
+    run_script()
     # plot_phase_masks()
