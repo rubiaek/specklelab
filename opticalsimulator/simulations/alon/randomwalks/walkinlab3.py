@@ -13,7 +13,6 @@ About the parameters:
 import datetime
 import logging
 import os
-import time
 
 import numpy as np
 import scipy.special
@@ -81,6 +80,16 @@ def put_bessel_on_slm(slm_device, alpha, sigma_y, sigma_x, d, diffraction_angle,
 def put_propagation_pattern(slm_device, distance):
     controller = SLMController(slm_device)
     controller.put_angular_spectrum_method(distance, wavelength, f, axis='y')
+
+
+def add_propagation_pattern(slm_device: BaseSLMDevice, z_propagation):
+    helper_device = SimulationSLMDevice(
+        Borders(0, 0, slm_device.pixels_x * slm_device.pixel_size_x, slm_device.pixels_y * slm_device.pixel_size_y),
+        slm_device.pixels_x, slm_device.pixels_y)
+    helper_controller = SLMController(helper_device)
+    helper_controller.put_angular_spectrum_method(z_propagation, wavelength, f, axis='y')
+    slm_device.phase_grid += helper_device.phase_grid
+    slm_device.update()
 
 
 def plot_phase_masks():

@@ -22,7 +22,7 @@ results_base_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results')
 
 class Analyzer(object):
 
-    def __init__(self, basedir, max_distance, dz, scan_pixel_size, bessel_alpha, bessel_sigma):
+    def __init__(self, basedir, max_distance, dz, scan_pixel_size, bessel_alpha, bessel_sigma, integration_time):
         self.dir = basedir
 
         mask = labslm.configs[1]['active_mask_slice']
@@ -44,6 +44,7 @@ class Analyzer(object):
 
         self.bessel_alpha = bessel_alpha
         self.bessel_sigma = bessel_sigma
+        self.integration_time = integration_time
 
         scan = self._get_scan(0)
         self.scan_pixels = scan.coincidences.shape[0]
@@ -120,26 +121,28 @@ class Analyzer(object):
 
     def fit_to_bessel(self, z=0):
         scan = self._get_scan(z)
-        bessel = scan.coincidences[:, 0]
+        # bessel = scan.coincidences[:, 0]
+        # bessel = scan.coincidences[:, 1]
+        bessel = scan.coincidences.mean(axis=1)
         intensity = bessel / bessel.max()
         xs = self.scan_pixel_size * (np.arange(0, len(intensity)) - len(intensity) / 2)
 
-        integration_time = 60
-
         fig, ax = plt.subplots()
         assert isinstance(ax, matplotlib.axes.Axes)
-        photons = bessel * integration_time
+        photons = bessel * self.integration_time
         errors = np.sqrt(photons)
         # ax.errorbar(xs, photons, errors, fmt='.')
 
-        ax.set_title(f'Total photons - integration time={integration_time}s')
+        ax.set_title(f'Total photons - integration time={self.integration_time}s')
 
         def func(x, A, offset, alpha, sigma, center): return A*(scipy.special.jv(0, alpha * (x - center)) * np.exp(
-            -x ** 2 / (2 * sigma ** 2))) ** 2+offset
+            -x ** 2 / (2 * sigma ** 2))) ** 2+A*offset
 
         fit_params = fitter.FitParams(func, xs, unumpy.uarray(photons, errors))
         # fit_params.bounds = ((5, 0.1, -0.5), (60, 2, 0.5))
-        fit_params.bounds = ((0, 0, 5, 0.1, -0.5), (250, 30, 20, 2, 0.5))
+        peak = np.max(photons)
+        print(peak)
+        fit_params.bounds = ((peak*0.8, 0, 10, 2, -0.5), (peak*1.2, 1, 20, 5, 0.5))
         fit_params.should_plot_errors = True
         fit = fitter.FuncFit(fit_params)
         fit.print_results()
@@ -149,24 +152,26 @@ class Analyzer(object):
 
         fig.savefig(os.path.join(self.output_dir, f'photons-z={z:.3f}.png'))
 
-        def func(x, alpha, sigma, center): return (scipy.special.jv(0, alpha * (x - center)) * np.exp(
-            -x ** 2 / (2 * sigma ** 2))) ** 2
+        simple_fit = False
+        if simple_fit:
+            def func(x, alpha, sigma, center): return (scipy.special.jv(0, alpha * (x - center)) * np.exp(
+                -x ** 2 / (2 * sigma ** 2))) ** 2
 
-        fit_params = fitter.FitParams(func, xs, intensity)
-        # fit_params.bounds = ((5, 0.1, -0.5), (60, 2, 0.5))
-        fit_params.bounds = ((5, 0.1, -0.5), (100, 2, 0.5))
-        fit = fitter.FuncFit(fit_params)
-        fit.print_results()
-        fit.print_results_latex()
+            fit_params = fitter.FitParams(func, xs, intensity)
+            # fit_params.bounds = ((5, 0.1, -0.5), (60, 2, 0.5))
+            fit_params.bounds = ((5, 0.1, -0.5), (100, 2, 0.5))
+            fit = fitter.FuncFit(fit_params)
+            fit.print_results()
+            fit.print_results_latex()
 
-        fig, ax = plt.subplots()
-        data_line = fit.plot_data(ax, 'intensity')
-        data_line.set_marker('*')
-        fit.plot_fit(ax, 'fit to bessel', 600)
-        ax.legend()
-        ax.set_xlabel('x mm')
-        ax.set_ylabel('normalized intensity')
-        fig.savefig(os.path.join(self.output_dir, f'fit_to_bessel-z={z:.3f}.png'))
+            fig, ax = plt.subplots()
+            data_line = fit.plot_data(ax, 'intensity')
+            data_line.set_marker('*')
+            fit.plot_fit(ax, 'fit to bessel', 600)
+            ax.legend()
+            ax.set_xlabel('x mm')
+            ax.set_ylabel('normalized intensity')
+            fig.savefig(os.path.join(self.output_dir, f'fit_to_bessel-z={z:.3f}.png'))
 
     def _get_scan(self, z) -> ScanResult:
         scan_name = f'{z:.3f}.scan'
@@ -179,10 +184,12 @@ class Analyzer(object):
 dir1 = '2020-10-17_03-25-41'
 dir2 = '2020-10-17_10-35-34'
 dir3 = '2020-10-17_20-24-31'
+dir4 = '2020-11-13_03-22-42'
 
 
 def main():
-    analyzer = Analyzer(dir3, 650, 100, 0.05, bessel_alpha=30, bessel_sigma=0.6)
+    # analyzer = Analyzer(dir3, 650, 100, 0.05, bessel_alpha=30, bessel_sigma=0.6)
+    analyzer = Analyzer(dir4, 10, 100, 0.025, bessel_alpha=30, bessel_sigma=0.6, integration_time=120)
     # analyzer.save_photons_scan()
     # analyzer.show_photon_propagation()
     # analyzer.show_theoretical()
