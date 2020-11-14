@@ -10,7 +10,7 @@ RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
 def show_running_time_message(total_seconds, abort_waiting_time=5):
     total_time = datetime.timedelta(seconds=total_seconds)
     now = datetime.datetime.now()
-    end_time = now+total_time
+    end_time = now + total_time
     end_time_str = end_time.isoformat(' ', timespec='seconds')
     print(f'Running will end at ~ {end_time_str}')
     print(f'Total running time will be ~ {total_time}')
@@ -40,7 +40,8 @@ def initialize_logger(results_dir):
     os.mkdir(logs_dir)
     # file_handler = logging.handlers.RotatingFileHandler(os.path.join(logs_dir, 'log.txt'),
     #                                                     maxBytes=int(1e5), backupCount=20)
-    file_handler = logging.FileHandler(os.path.join(logs_dir, 'log.txt'))
+    log_file_path = os.path.join(logs_dir, 'log.txt')
+    file_handler = logging.FileHandler(log_file_path)
     file_handler.setFormatter(formatter)
 
     logger = logging.getLogger('lab')
@@ -50,3 +51,5 @@ def initialize_logger(results_dir):
     stream_handler.setLevel('DEBUG')
     file_handler.setLevel('DEBUG')
     logger.setLevel('DEBUG')
+
+    print(f'log file path: {log_file_path}')

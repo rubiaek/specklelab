@@ -58,7 +58,7 @@ class SingleSliceAnalyzer(object):
 
         fig, ax = plt.subplots()
         assert isinstance(ax, matplotlib.axes.Axes)
-        photons = bessel * self.integration_time
+        photons = bessel
         errors = np.sqrt(photons)
 
         ax.errorbar(xs, photons, errors, fmt='.')
@@ -177,7 +177,8 @@ class Analyzer(object):
 
         fig, ax = plt.subplots()
         assert isinstance(ax, matplotlib.axes.Axes)
-        photons = bessel * self.integration_time
+        # photons = bessel * self.integration_time
+        photons = bessel
         errors = np.sqrt(photons)
         # ax.errorbar(xs, photons, errors, fmt='.')
 
@@ -235,17 +236,20 @@ dir3 = '2020-10-17_20-24-31'
 dir4 = '2020-11-13_03-22-42'
 dir5 = '2020-11-13_13-44-33-bessel-stopped'
 dir6 = '2020-11-13_16-28-30'
+dir7 = '2020-11-13_23-23-51'
+dir8 = '2020-11-14_02-35-45'
+dir9 = '2020-11-14_13-00-39'
 
 
 def main():
     # analyzer = Analyzer(dir3, 650, 100, 0.05, bessel_alpha=30, bessel_sigma=0.6)
-    # analyzer = Analyzer(dir6, 10, 100, 0.025, bessel_alpha=30, bessel_sigma=0.6, integration_time=120)
+    analyzer = Analyzer(dir4, 10, 100, 0.025, bessel_alpha=30, bessel_sigma=0.6, integration_time=120)
     # analyzer.save_photons_scan()
     # analyzer.show_photon_propagation()
     # analyzer.show_theoretical()
-    # analyzer.fit_to_bessel()
-    analyzer = SingleSliceAnalyzer(dir6, 0.025, bessel_alpha=30, bessel_sigma=0.6, integration_time=120)
-    analyzer.show()
+    analyzer.fit_to_bessel()
+    # analyzer = SingleSliceAnalyzer(dir4, 0.025, bessel_alpha=30, bessel_sigma=0.6, integration_time=120)
+    # analyzer.show()
     plt.show()
 
 
