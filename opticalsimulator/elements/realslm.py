@@ -44,6 +44,9 @@ except TypeError:
 
 
 class RealSLMDevice(object):
+    pixel_size_x = 12.5e-6
+    pixel_size_y = 12.5e-6
+
     def __init__(self, config_num=1, use_mirror=False, use_slmpy=False, alpha=None):
         # I thought using slmpy would be faster than matplotlib method - but i guess not...
         # You also shouldn't create 2 slms with slmpy - it doesn't work so well...
@@ -54,8 +57,6 @@ class RealSLMDevice(object):
         self.correction: np.ndarray = plt.imread(self.config['correction_path'])
 
         self.pixels_y, self.pixels_x = self.correction.shape
-        self.pixel_size_x = 12.5e-6
-        self.pixel_size_y = 12.5e-6
         self.active_x_pixels = self.active_mask_slice[1].stop - self.active_mask_slice[1].start
         self.active_y_pixels = self.active_mask_slice[0].stop - self.active_mask_slice[0].start
 

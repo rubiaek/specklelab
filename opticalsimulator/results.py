@@ -170,7 +170,7 @@ class OptimizerResult(object):
         axes[0, 1].imshow(self.best_result)
         axes[0, 1].set_title('Best Result')
 
-        axes[1, 0].imshow(self.slm_phase_grid, cmap='gray', vmin=0, vmax=2 * np.pi)
+        axes[1, 0].imshow(self.slm_phase_grid, cmap='gray')
         axes[1, 0].set_title('final phase grid on SLM')
 
         axes[1, 1].plot(self.powers)
