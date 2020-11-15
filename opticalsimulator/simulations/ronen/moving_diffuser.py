@@ -2,8 +2,8 @@ import time
 from opticalsimulator.elements.realslm import RealSLMDevice
 from opticalsimulator.simulations.ronen.new_simulations.get_kolmogorov import get_kolmogorov
 
-ITER_TIME = 2.5
-ITERS_PER_PIXEL_MOTION = 20
+ITER_TIME = 3
+ITERS_PER_PIXEL_MOTION = 2
 SLEEP_BETWEEN = ITER_TIME * ITERS_PER_PIXEL_MOTION
 
 
@@ -26,7 +26,6 @@ def main():
     while True:
         phase = A[i: i+slm2.active_y_pixels, i: i+slm2.active_x_pixels]
         slm2.update_phase_in_active(phase)
-        SLEEP_BETWEEN = 0.2
         time.sleep(SLEEP_BETWEEN)
         i += 1
 

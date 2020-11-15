@@ -4,7 +4,7 @@ import traceback
 import time
 import glob
 import pyperclip
-from lab_games.photon_counter import PhotonCounter
+from opticalsimulator.lab_games.photon_counter import PhotonCounter
 from opticalsimulator.lab_games.motor import ThorLabsMotors
 from opticalsimulator.simulations.ronen.optimize import Optimizer
 
@@ -24,8 +24,8 @@ class DynamicDiffuserResult(object):
         ax.set_title(f'Power at focus {title}')
         plt.plot(self.red_powers)
         ax.axvline(x=self.N1, linestyle='--')
-        ax.axvline(x=self.N2, linestyle='--')
-        ax.axvline(x=self.N3, linestyle='--')
+        ax.axvline(x=self.N1+self.N2, linestyle='--')
+        ax.axvline(x=self.N1+self.N2+self.N3, linestyle='--')
         fig.show()
 
         return fig, ax
@@ -85,7 +85,7 @@ def get_optimizer():
     slm_macro_pixels = 30
 
     sleep_period = 0.01
-    a = 334
+    a = 333
     b = 460
 
     # This is just a placeholder. actuall diffuser is changing, so this is kind of redundant...
@@ -101,32 +101,37 @@ def get_optimizer():
 
 
 def main():
-    N1 = 100
+    set_location()
+    N1 = 50
     N2 = 300
-    N3 = 200
+    N3 = 300
     integration_time = 1
 
     path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.ddr'
 
     ph = PhotonCounter(integration_time=integration_time)
     result = DynamicDiffuserResult(N1=N1, N2=N2, N3=N3)
+    result.red_powers = []
 
     o = get_optimizer()
     g = o.optimize(method=Optimizer.PARTITIONING, iterations=(o.macro_pixels_x_slm ** 2) * 200)
 
     # TODO: make this more time dt consistent?
     for i in range(N1):
+        print(f"N1: {i}")
         _, _, power = ph.read_interesting()
         result.red_powers.append(power)
         result.saveto(path)
 
     for i in range(N2):
+        print(f"N2: {i}")
         result.blue_powers = next(g)
         _, _, power = ph.read_interesting()
         result.red_powers.append(power)
         result.saveto(path)
 
     for i in range(N3):
+        print(f"N3: {i}")
         _, _, power = ph.read_interesting()
         result.red_powers.append(power)
         result.saveto(path)
