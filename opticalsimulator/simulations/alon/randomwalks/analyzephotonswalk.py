@@ -56,6 +56,13 @@ class Analyzer(object):
         fig.colorbar(im, ax=ax)
         fig.savefig(os.path.join(self.output_dir, 'propagation-colorbar.png'))
 
+        fig = plt.figure(frameon=False)
+        ax = plt.Axes(fig, [0., 0., 1., 1.])
+        ax.set_axis_off()
+        fig.add_axes(ax)
+        ax.pcolormesh(xs, zs, self.scan, shading='nearest', vmin=0)
+        fig.savefig(os.path.join(self.output_dir, 'propagation-no-borders.png'))
+
     def show_theoretical(self):
         fig, ax = plt.subplots()
 
@@ -77,6 +84,23 @@ class Analyzer(object):
         ax.set_ylabel('propagation (mm)')
         ax.set_xlim(-width / 4, width / 4)
         fig.savefig(os.path.join(self.output_dir, 'simulated.png'))
+
+        fig = plt.figure(frameon=False)
+        ax = plt.Axes(fig, [0., 0., 1., 1.])
+        ax.set_axis_off()
+        fig.add_axes(ax)
+
+        z_scanner = ZScanner(self.distances[-1], 1000, ax)
+        ax.set_title('')
+
+        simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
+        simulator.add_device(z_scanner)
+        simulator.simulate()
+
+        ax.set_xlim(-width / 4, width / 4)
+
+        fig.savefig(os.path.join(self.output_dir, 'theoretical-no-borders.png'))
+
 
     def _get_total_scan(self, paths):
         scan = np.zeros((len(self.distances), self.scan_pixels))

@@ -62,7 +62,8 @@ def initialize():
     controller2.normal()
 
 
-def put_bessel_on_slm(slm_device, alpha, sigma_y, sigma_x, d, diffraction_angle, global_phase, general_d=0):
+def put_bessel_on_slm(slm_device, alpha, sigma_y, sigma_x, d, diffraction_angle, global_phase, general_d=0,
+                      should_update=False):
     encoder = Encoder()
     # encoder.should_plot_debug = True
     # encoder.should_plot_phase_mask = True
@@ -74,7 +75,8 @@ def put_bessel_on_slm(slm_device, alpha, sigma_y, sigma_x, d, diffraction_angle,
         -(xs ** 2) / (2 * sigma_x ** 2) - (ys ** 2) / (2 * sigma_y ** 2))
 
     encoder.encode_fourier(slm_device, y_bessel_func, encoding_method, f, wavelength)
-    slm_device.update()
+    if should_update:
+        slm_device.update()
 
 
 def put_propagation_pattern(slm_device, distance):
@@ -82,14 +84,15 @@ def put_propagation_pattern(slm_device, distance):
     controller.put_angular_spectrum_method(distance, wavelength, f, axis='y')
 
 
-def add_propagation_pattern(slm_device: BaseSLMDevice, z_propagation):
+def add_propagation_pattern(slm_device: BaseSLMDevice, z_propagation, should_update):
     helper_device = SimulationSLMDevice(
         Borders(0, 0, slm_device.pixels_x * slm_device.pixel_size_x, slm_device.pixels_y * slm_device.pixel_size_y),
         slm_device.pixels_x, slm_device.pixels_y)
     helper_controller = SLMController(helper_device)
     helper_controller.put_angular_spectrum_method(z_propagation, wavelength, f, axis='y')
     slm_device.phase_grid += helper_device.phase_grid
-    slm_device.update()
+    if should_update:
+        slm_device.update()
 
 
 def plot_phase_masks():
