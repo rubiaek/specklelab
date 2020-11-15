@@ -1,5 +1,6 @@
 import datetime
 import logging
+import logging.handlers
 import os
 import time
 
@@ -7,11 +8,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from opticalsimulator import Borders
-
 from opticalsimulator.lab_games.motor import ThorLabsMotors
-
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
-
 from opticalsimulator.results import ScanResult
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 
@@ -25,7 +23,12 @@ def initialize_logger(results_dir):
     formatter = logging.Formatter('%(asctime)s-%(name)s-%(levelname)s: %(message)s', datefmt='%H:%M:%S')
     stream_handler = logging.StreamHandler()
     stream_handler.setFormatter(formatter)
-    file_handler = logging.FileHandler(os.path.join(results_dir, 'log.txt'))
+
+    logs_dir = os.path.join(results_dir, 'logs')
+    if not os.path.exists(logs_dir):
+        os.mkdir(logs_dir)
+    file_handler = logging.handlers.RotatingFileHandler(os.path.join(logs_dir, 'log.txt'),
+                                                        maxBytes=int(1e5), backupCount=20)
     file_handler.setFormatter(formatter)
 
     logger.addHandler(stream_handler)
@@ -91,13 +94,14 @@ class PhotonScanner(object):
         try:
             logger.info('starting scan')
             count = 0
-            start_time = time.time()
             for i in range(self.y_pixels):
                 for j in range(self.x_pixels):
                     ms.move_x_relative(self.pixel_size_x)
-                    self.single1s[i, j], self.single2s[i, j], self.coincidences[i, j] = ph.read_interesting()
-                    duration_till_now = time.time() - start_time
-                    logger.debug(f'dur: {int(duration_till_now)}. pix: {i}, {j}. Singles1: {self.single1s[i, j]}. '
+                    s1, s2, coincidence = ph.read_interesting()
+                    s1, s2, coincidence = \
+                        s1 * self.integration_time, s2 * self.integration_time, coincidence * self.integration_time
+                    self.single1s[i, j], self.single2s[i, j], self.coincidences[i, j] = s1, s2, coincidence
+                    logger.debug(f'pix: {i}, {j}. Singles1: {self.single1s[i, j]}. '
                                  f'Singles2: {self.single2s[i, j]}. Coincidence: {self.coincidences[i, j]}.')
 
                     count += 1
@@ -107,14 +111,6 @@ class PhotonScanner(object):
                         self.result.single2s = self.single2s
                         self._save_result()
 
-                    # In case you want it tp flash once in a while... Better to just look at result file with
-                    # another ipython so it will be interactive and not "not responding"...
-                    if count % 40000 == 0:
-                        plt.close(1338)
-                        fig, ax = plt.subplots(num=1338)
-                        my_mesh(self.X, self.Y, self.coincidences, ax)
-                        fig.show()
-                        fig.savefig(f"C:\\temp\\{self.timestamp}coincidence.png")
                     plt.pause(0.03)  # Have plot interact a bit on every move
 
                 ms.move_y_relative(self.pixel_size_y)
@@ -193,7 +189,7 @@ def run_script():
 
     initialize_logger(results_dir)
 
-    name = 'bessel'
+    name = 'bessel.scan'
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
                             run_name=name, results_dir=results_dir)

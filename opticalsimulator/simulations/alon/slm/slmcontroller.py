@@ -15,6 +15,16 @@ class SLMController(object):
         self.device.phase_grid.fill(0)
         self._update()
 
+    def pi_step_x(self, x):
+        self.device.phase_grid.fill(0)
+        self.device.phase_grid[:, x:] = np.pi
+        self._update()
+
+    def pi_step_y(self, y):
+        self.device.phase_grid.fill(0)
+        self.device.phase_grid[y:, :] = np.pi
+        self._update()
+
     def put_angular_spectrum_method(self, distance, wavelength, f, axis='xy', keep_center_fixed=True):
         light_k = 2 * np.pi / wavelength
 

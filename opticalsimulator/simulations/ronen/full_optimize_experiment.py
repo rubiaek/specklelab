@@ -7,7 +7,7 @@ from opticalsimulator.elements.realcamera import VimbaCamera
 from opticalsimulator.results import FullOptimizerExperimentResult
 from opticalsimulator.simulations.ronen.optimize import Optimizer
 from opticalsimulator.simulations.ronen.photon_scan import PhotonScanner
-from results import OptimizerResult
+from opticalsimulator.results import OptimizerResult
 
 LOGS_DIR = "C:\\temp"
 
@@ -20,9 +20,6 @@ class OptimizingExperiment(object):
         self._init_slms()
 
         self.result = FullOptimizerExperimentResult()
-        self._init_red_area()
-
-        self.dir_path = self._init_results_dir()
 
         self.diffuser_mask = config['diffuser_mask']
         self.fixer_mask = config['fixer_mask']
@@ -38,18 +35,21 @@ class OptimizingExperiment(object):
 
         self.result.diffuser = self.diffuser_mask
 
+        self._init_red_area()
+        self.dir_path = self._init_results_dir()
+
     def _init_results_dir(self):
         timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
         dir_path = fr"C:\Users\Owner\Google Drive\People\Ronen\results\temp\full_{timestamp}"
         os.mkdir(dir_path)
         print(f"Results will be saved in Here: {dir_path}")
 
-        diffuser_path = os.path.join(self.dir_path, f'diffuser.diffuser')
+        diffuser_path = os.path.join(dir_path, f'diffuser.diffuser')
         f = open(diffuser_path, 'wb')
-        np.savez(f, diffuser=self.diffuser_mask)
+        np.savez(diffuser_path, diffuser=self.diffuser_mask)
         f.close()
 
-        info_path = os.path.join(self.dir_path, f'info.txt')
+        info_path = os.path.join(dir_path, f'info.txt')
         open(info_path, 'w').write(self.info)
         return dir_path
 
@@ -200,13 +200,13 @@ if __name__ == "__main__":
     diffuser_path = r"C:\\temp\\cn2=1e-15,L=1000.3.clouds"
     diffuser_mask = np.load(diffuser_path)['diffuser']
 
-    fixer_opt = 0
+    fixer_opt = 2
     if fixer_opt == 0:
         fixer_mask = None
     elif fixer_opt == 1:
         fixer_mask = 2*np.pi - np.fliplr(diffuser_mask)
     elif fixer_opt == 2:
-        optimize_path = r"C:\\temp\\a.optimize"
+        optimize_path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-11-06\continious_cn2=1e-15,L=1e3.optimizer"
         o = OptimizerResult()
         o.loadfrom(optimize_path)
         fixer_mask = o.best_slm_phase_grid
@@ -221,11 +221,11 @@ if __name__ == "__main__":
         'fixer_mask': fixer_mask,
         'info': info,
 
-        'do_pre_red': True,
-        'do_speckles_red': True,
+        'do_pre_red': False,
+        'do_speckles_red': False,
         'integration_pre': 1,
         'integration_speckles': 4,
-        'integration_post': 5,
+        'integration_post': 1,
         'take_picture_exposure': 250,
 
         'slm_macro_pixels': 35,
@@ -236,7 +236,7 @@ if __name__ == "__main__":
 
     if fixer_opt == 2:
         opt_path = os.path.join(oe.dir_path, f'optimization.optimizer')
-        o.saveto(oe.dir_path)
+        o.saveto(opt_path)
 
     oe.run()
     oe.finish()

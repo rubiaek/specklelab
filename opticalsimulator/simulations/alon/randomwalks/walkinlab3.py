@@ -13,18 +13,18 @@ About the parameters:
 import datetime
 import logging
 import os
-import time
 
 import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
 from opticalsimulator import Borders, VimbaCamera
+from opticalsimulator.simulations.alon import runutils
 from opticalsimulator.simulations.alon.randomwalks.general_function_encoder import Encoder
 from opticalsimulator.simulations.alon.slm.basedevice import BaseSLMDevice
 
 try:
-    from opticalsimulator.simulations.alon.randomwalks.photon_scan import PhotonScanner
+    from opticalsimulator.simulations.alon.photonscanner import PhotonScanner
 except ImportError:
     print("can't scan photons")
 
@@ -35,7 +35,7 @@ from opticalsimulator.simulations.alon.slm.simulationdevice import SimulationSLM
 from opticalsimulator.simulations.alon.slm.slmcontroller import SLMController
 
 f = 300
-wavelength = 400e-6
+wavelength = 404e-6
 encoding_method = 1
 
 RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
@@ -46,21 +46,6 @@ controller1, inner_controller1 = None, None
 controller2, inner_controller2 = None, None
 
 logger = logging.getLogger('lab')
-
-
-def initialize_logger(results_dir):
-    formatter = logging.Formatter('%(asctime)s-%(name)s-%(levelname)s: %(message)s', datefmt='%H:%M:%S')
-    stream_handler = logging.StreamHandler()
-    stream_handler.setFormatter(formatter)
-    file_handler = logging.FileHandler(os.path.join(results_dir, 'log.txt'))
-    file_handler.setFormatter(formatter)
-
-    logger.addHandler(stream_handler)
-    logger.addHandler(file_handler)
-
-    stream_handler.setLevel('DEBUG')
-    file_handler.setLevel('DEBUG')
-    logger.setLevel('DEBUG')
 
 
 def initialize():
@@ -95,6 +80,16 @@ def put_bessel_on_slm(slm_device, alpha, sigma_y, sigma_x, d, diffraction_angle,
 def put_propagation_pattern(slm_device, distance):
     controller = SLMController(slm_device)
     controller.put_angular_spectrum_method(distance, wavelength, f, axis='y')
+
+
+def add_propagation_pattern(slm_device: BaseSLMDevice, z_propagation):
+    helper_device = SimulationSLMDevice(
+        Borders(0, 0, slm_device.pixels_x * slm_device.pixel_size_x, slm_device.pixels_y * slm_device.pixel_size_y),
+        slm_device.pixels_x, slm_device.pixels_y)
+    helper_controller = SLMController(helper_device)
+    helper_controller.put_angular_spectrum_method(z_propagation, wavelength, f, axis='y')
+    slm_device.phase_grid += helper_device.phase_grid
+    slm_device.update()
 
 
 def plot_phase_masks():
@@ -207,17 +202,11 @@ def propagate_bessel_photons():
 
     scan_time = x_pixels * y_pixels * integration_time
     total_seconds = scan_time * len(zs)
-    total_time = datetime.timedelta(seconds=total_seconds)
-    print(f'Total running time will be ~ {total_time}')
-    print('You have 5 seconds to abort')
-    time.sleep(5)
+    runutils.show_running_time_message(total_seconds)
 
-    timestamp = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-    results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
-    os.mkdir(results_dir)
-    print(f'results dir: {results_dir}')
+    results_dir = runutils.create_results_folder()
 
-    initialize_logger(results_dir)
+    runutils.initialize_logger(results_dir)
 
     for z in zs:
         logger.info(f'Propagating z={z}')
@@ -253,13 +242,6 @@ def run_script():
     print('!!!DONE!!!')
 
 
-def test_logger():
-    initialize_logger(r'C:\temp\AlonBessel')
-    logger.debug('debug message')
-    logger.info('info message')
-
-
 if __name__ == '__main__':
     run_script()
-    # test_logger()
     # plot_phase_masks()
