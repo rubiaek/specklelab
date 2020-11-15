@@ -23,6 +23,7 @@ def main():
     while True:
         phase = A[i: i+slm2.active_y_pixels, i: i+slm2.active_x_pixels]
         slm2.update_phase_in_active(phase)
+        SLEEP_BETWEEN = 0.2
         time.sleep(SLEEP_BETWEEN)
         i += 1
 

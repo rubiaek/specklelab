@@ -33,7 +33,7 @@ class Optimizer(object):
     FIELD_PIXELS_Y = 200
     SLICES_OF_INTEREST = [np.index_exp[99:101, 99:101]]
     OUTPUT_OF_INTEREST = np.index_exp[97:105, 97:105]
-    POINTS_FOR_LOCK_IN = 8
+    POINTS_FOR_LOCK_IN = 6
 
     BORDERS = Borders(-0.010, -0.010, 0.010, 0.010)
     WAVELENGTH = 808e-9
@@ -79,7 +79,7 @@ class Optimizer(object):
             self.farfield = FourierLens(f=self.FOCAL_LENGTH)
         else:
             self.slm = RealSLMDevice(1)
-            self.diffuser = RealSLMDevice(2, use_mirror=True)
+            # self.diffuser = RealSLMDevice(2, use_mirror=True)
             self.camera = VimbaCamera(0, exposure_time=self.exposure_time)  # micro-s
 
         # self._init_init_power()
@@ -127,7 +127,7 @@ class Optimizer(object):
             diffuser_mask = self._generate_diffuser_mask()
 
         # TODO: add to optimize result a "before" picture before setting diffuser
-        self.diffuser.update_phase_in_active(diffuser_mask)
+        # self.diffuser.update_phase_in_active(diffuser_mask)
         self.result.diffuser_phase_grid = diffuser_mask
 
         if should_save:
@@ -360,13 +360,13 @@ class Optimizer(object):
 
 if __name__ == '__main__':
     if True:  # Lab
-        exposure_time = 500
+        exposure_time = 4500
         slm_macro_pixels = 30
 
-        sleep_period = 0.1
-        a = 334
+        sleep_period = 0.01
+        a = 333
         b = 460
-        path = "C:\\temp\\cn2=1e-16,L=2000.12.clouds"
+        path = "C:\\temp\\cn2=1e-15,L=1e3.a2.clouds"
         diffuser_mask = np.load(path)['diffuser']
         # diffuser_mask = 2*np.pi*np.random.rand(12, 12)
 
@@ -374,8 +374,8 @@ if __name__ == '__main__':
                       diffuser_mask=diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
-                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\continious_cn2=1e-16,L=2e3.optimizer')
-        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(slm_macro_pixels**2)*2)
+                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\part_cn2=1e-15,L=1e3.1.optimizer')
+        g = o.optimize(method=Optimizer.PARTITIONING, iterations=(slm_macro_pixels**2)*2)
         # g = o.optimize(method=Optimizer.GENETIC, iterations=10)
         for i in g:
             # print(o.genetic_res)

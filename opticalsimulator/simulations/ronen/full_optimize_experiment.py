@@ -59,9 +59,9 @@ class OptimizingExperiment(object):
 
     def _init_red_area(self):
         self.start_x = 5.5
-        self.start_y = 9
+        self.start_y = 9.075
         self.x_pixels = 28
-        self.y_pixels = 28
+        self.y_pixels = 22
         self.pixel_size_x = 0.025
         self.pixel_size_y = 0.025
 
@@ -197,7 +197,7 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = r"C:\\temp\\cn2=1e-15,L=1000.3.clouds"
+    diffuser_path = "C:\\temp\\cn2=1e-15,L=1e3.a2.clouds"
     diffuser_mask = np.load(diffuser_path)['diffuser']
 
     fixer_opt = 2
@@ -206,7 +206,7 @@ if __name__ == "__main__":
     elif fixer_opt == 1:
         fixer_mask = 2*np.pi - np.fliplr(diffuser_mask)
     elif fixer_opt == 2:
-        optimize_path = r"C:\Users\Owner\Google Drive\People\Ronen\results\2020-11-06\continious_cn2=1e-15,L=1e3.optimizer"
+        optimize_path = r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\part_cn2=1e-15,L=1e3.1.optimizer'
         o = OptimizerResult()
         o.loadfrom(optimize_path)
         fixer_mask = o.best_slm_phase_grid
@@ -214,18 +214,18 @@ if __name__ == "__main__":
     else:
         raise Exception()
 
-    info = 'genetic optimization, cn2=e-15 L=1e3 diffuser'
+    info = 'partitioning optimization, cn2=1e-15 L=1e3 diffuser'
 
     config = {
         'diffuser_mask': diffuser_mask,
         'fixer_mask': fixer_mask,
         'info': info,
 
-        'do_pre_red': False,
-        'do_speckles_red': False,
+        'do_pre_red': True,
+        'do_speckles_red': True,
         'integration_pre': 1,
         'integration_speckles': 4,
-        'integration_post': 1,
+        'integration_post': 5,
         'take_picture_exposure': 250,
 
         'slm_macro_pixels': 35,
