@@ -120,12 +120,14 @@ class FullOptimizerExperimentResult(object):
                      blue_orig=self.blue_orig,
                      blue_speckles=self.blue_speckles,
                      blue_fixed=self.blue_fixed,
+                     blue_second_mode=self.blue_second_mode,
 
                      red_X=self.red_X,
                      red_Y=self.red_Y,
                      red_orig=self.red_orig,
                      red_speckles=self.red_speckles,
                      red_fixed=self.red_fixed,
+                     red_second_mode=self.red_second_mode,
                      )
             f.close()
         except Exception as e:
@@ -154,12 +156,14 @@ class FullOptimizerExperimentResult(object):
         self.blue_orig = data['blue_orig']
         self.blue_speckles = data['blue_speckles']
         self.blue_fixed = data['blue_fixed']
+        self.blue_second_mode = data['blue_second_mode']
 
         self.red_X = data['red_X']
         self.red_Y = data['red_Y']
         self.red_orig = data['red_orig']
         self.red_speckles = data['red_speckles']
         self.red_fixed = data['red_fixed']
+        self.red_second_mode = data['red_second_mode']
 
         f.close()
 
@@ -378,3 +382,12 @@ def show_phase_mask(A, title='diffuser'):
     fig.colorbar(im, ax=ax)
     fig.suptitle(title)
     fig.show()
+
+
+def show_image(path):
+    im = np.load(path)['image']
+    fig, axes = plt.subplots()
+    im = axes.imshow(im)
+    fig.colorbar(im, ax=axes)
+    fig.show()
+    return fig, axes
