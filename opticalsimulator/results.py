@@ -86,9 +86,9 @@ class FullOptimizerExperimentResult(object):
         fig.show()
 
     def show_second_mode(self):
-        fig, axes = plt.subplots(2)
+        fig, axes = plt.subplots(1, 2)
 
-        im = axes[0].imshow(self.blue_fixed)
+        im = axes[0].imshow(self.blue_second_mode)
         fig.colorbar(im, ax=axes[0])
         axes[0].set_title('Blue Second Mode')
 
@@ -98,9 +98,8 @@ class FullOptimizerExperimentResult(object):
 
         fig.show()
 
-
     def show_diffuser_fixer(self):
-        fig, ax = plt.subplots(2)
+        fig, ax = plt.subplots(1, 2)
         im = ax[0].imshow(self.diffuser, cmap='gray')
         fig.colorbar(im, ax=ax[0])
         ax[0].set_title("Diffuser")
