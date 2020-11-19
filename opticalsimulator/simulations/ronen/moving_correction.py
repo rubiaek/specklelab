@@ -81,8 +81,8 @@ def set_location():
 
 def get_optimizer():
     # TODO: make this like in lab computer
-    exposure_time = 5000
-    slm_macro_pixels = 30
+    exposure_time = 4000
+    slm_macro_pixels = 10
 
     sleep_period = 0.01
     a = 333
@@ -103,9 +103,9 @@ def get_optimizer():
 def main():
     set_location()
     N1 = 50
-    N2 = 300
-    N3 = 300
-    integration_time = 1
+    N2 = 1500
+    N3 = 1000
+    integration_time = 3
 
     path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.ddr'
 
