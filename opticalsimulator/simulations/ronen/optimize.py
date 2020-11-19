@@ -361,7 +361,7 @@ class Optimizer(object):
 if __name__ == '__main__':
     if True:  # Lab
         exposure_time = 4500
-        slm_macro_pixels = 30
+        slm_macro_pixels = 10
 
         sleep_period = 0.01
         a = 333
@@ -374,7 +374,7 @@ if __name__ == '__main__':
                       diffuser_mask=diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
-                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\part_cn2=1e-15,L=1e3.1.optimizer')
+                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\moving_N=20.optimizer')
         g = o.optimize(method=Optimizer.PARTITIONING, iterations=(slm_macro_pixels**2)*2)
         # g = o.optimize(method=Optimizer.GENETIC, iterations=10)
         for i in g:
