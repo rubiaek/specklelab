@@ -80,7 +80,8 @@ class OptimizingExperiment(object):
         self.speckle_measurements()
         self.fix()
         self.post_measurements()
-        self.post_second_mode()
+        if self.do_second_mode:
+            self.post_second_mode()
 
     def pre_measurements(self):
         print('--> Pre measurments <--')
@@ -224,10 +225,10 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = "C:\\temp\\cn2=1e-15,L=1e3.a2.clouds"
+    diffuser_path = "C:\\temp\\cn2=1e-15,L=1e3.b1.clouds"
     diffuser_mask = np.load(diffuser_path)['diffuser']
 
-    fixer_opt = 2
+    fixer_opt = 1
     if fixer_opt == 0:
         fixer_mask = None
     elif fixer_opt == 1:
@@ -248,8 +249,8 @@ if __name__ == "__main__":
         'fixer_mask': fixer_mask,
         'info': info,
 
-        'do_pre_red': True,
-        'do_speckles_red': True,
+        'do_pre_red': False,
+        'do_speckles_red': False,
         'do_second_mode': True,
 
         'integration_pre': 1,
