@@ -1,4 +1,5 @@
 import os
+import cv2
 import datetime
 import numpy as np
 
@@ -25,9 +26,11 @@ class OptimizingExperiment(object):
         self.fixer_mask = config['fixer_mask']
         self.do_pre_red = config['do_pre_red']
         self.do_speckles_red = config['do_speckles_red']
+        self.do_second_mode = config['do_second_mode']
         self.integration_pre = config['integration_pre']
         self.integration_speckles = config['integration_speckles']
         self.integration_post = config['integration_post']
+        self.integration_second_mode = config['integration_second_mode']
         self.slm_macro_pixels = config['slm_macro_pixels']
         self.take_picture_exposure = config['take_picture_exposure']
         self.optimize_exposure = config['optimize_exposure']
@@ -77,6 +80,7 @@ class OptimizingExperiment(object):
         self.speckle_measurements()
         self.fix()
         self.post_measurements()
+        self.post_second_mode()
 
     def pre_measurements(self):
         print('--> Pre measurments <--')
@@ -116,6 +120,29 @@ class OptimizingExperiment(object):
 
         self.result.red_fixed = self.scan(name='red_fixed.scan', integration_time=self.integration_post, quick=False)
         self._save_result()
+
+    def post_second_mode(self):
+        print('--> Post Measurements - Second Mode <--')
+        self.slm2.update_phase_in_active(self.diffuser_mask)
+
+        mask = self._get_second_mode_mask()
+        self.slm1.update_phase_in_active(mask)
+        self.result.blue_second_mode = self.take_picture(name='blue_second_mode.cam')
+        self._save_result()
+
+        self.result.red_second_mode = self.scan(name='red_second_mode.scan',
+                                                integration_time=self.integration_second_mode, quick=False)
+        self._save_result()
+
+    def _get_second_mode_mask(self):
+        mask = self.fixer_mask.copy()
+        mask = cv2.resize(mask, (self.slm1.active_x_pixels, self.slm1.active_y_pixels), interpolation=cv2.INTER_AREA)
+
+        x = int(self.slm1.active_x_pixels/2)
+        pi_phase = np.zeros(mask.shape)
+        pi_phase[:, x:] = np.pi
+
+        return mask + pi_phase
 
     def _save_result(self):
         saveto_path = os.path.join(self.dir_path, 'full_result.foe')
@@ -223,9 +250,12 @@ if __name__ == "__main__":
 
         'do_pre_red': True,
         'do_speckles_red': True,
+        'do_second_mode': True,
+
         'integration_pre': 1,
         'integration_speckles': 4,
         'integration_post': 5,
+        'integration_second_mode': 5,
         'take_picture_exposure': 250,
 
         'slm_macro_pixels': 35,

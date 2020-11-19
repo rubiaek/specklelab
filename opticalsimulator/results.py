@@ -21,12 +21,14 @@ class FullOptimizerExperimentResult(object):
         self.blue_orig = np.zeros((2, 2))
         self.blue_speckles = np.zeros((2, 2))
         self.blue_fixed = np.zeros((2, 2))
+        self.blue_second_mode = np.zeros((2, 2))
 
         self.red_X = None
         self.red_Y = None
         self.red_orig = np.zeros((2, 2))
         self.red_speckles = np.zeros((2, 2))
         self.red_fixed = np.zeros((2, 2))
+        self.red_second_mode = np.zeros((2, 2))
 
         self.title = title
 
@@ -80,6 +82,32 @@ class FullOptimizerExperimentResult(object):
         axes[1, 1].set_ylim([row_max + y_pixels_to_side, row_max - y_pixels_to_side])
         axes[2, 1].set_xlim([col_max - x_pixels_to_side, col_max + x_pixels_to_side])
         axes[2, 1].set_ylim([row_max + y_pixels_to_side, row_max - y_pixels_to_side])
+
+        fig.show()
+
+    def show_second_mode(self):
+        fig, axes = plt.subplots(2)
+
+        im = axes[0].imshow(self.blue_fixed)
+        fig.colorbar(im, ax=axes[0])
+        axes[0].set_title('Blue Second Mode')
+
+        my_mesh(self.red_X, self.red_Y, self.red_orig, axes[1])
+        axes[1].invert_xaxis()
+        axes[1].set_title(f'Red Second Mode')
+
+        fig.show()
+
+
+    def show_diffuser_fixer(self):
+        fig, ax = plt.subplots(2)
+        im = ax[0].imshow(self.diffuser, cmap='gray')
+        fig.colorbar(im, ax=ax[0])
+        ax[0].set_title("Diffuser")
+
+        im = ax[1].imshow(self.fixer, cmap='gray')
+        fig.colorbar(im, ax=ax[1])
+        ax[1].set_title("Fixer")
 
         fig.show()
 
