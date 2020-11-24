@@ -1,73 +1,10 @@
 import numpy as np
-import matplotlib.pyplot as plt
-import traceback
 import time
-import glob
-import pyperclip
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
 from opticalsimulator.lab_games.motor import ThorLabsMotors
 from opticalsimulator.simulations.ronen.optimize import Optimizer
 
 LOGS_DIR = "C:\\temp"
-
-
-class DynamicDiffuserResult(object):
-    def __init__(self, N1=None, N2=None, N3=None, red_powers=None, blue_powers=None):
-        self.N1 = N1
-        self.N2 = N2
-        self.N3 = N3
-        self.red_powers = red_powers
-        self.blue_powers = blue_powers
-
-    def show(self, title=''):
-        fig, ax = plt.subplots()
-        ax.set_title(f'Power at focus {title}')
-        plt.plot(self.red_powers)
-        ax.axvline(x=self.N1, linestyle='--')
-        ax.axvline(x=self.N1+self.N2, linestyle='--')
-        ax.axvline(x=self.N1+self.N2+self.N3, linestyle='--')
-        fig.show()
-
-        return fig, ax
-
-    def saveto(self, path):
-        try:
-            f = open(path, 'wb')
-            np.savez(f,
-                     N1=self.N1,
-                     N2=self.N2,
-                     N3=self.N3,
-                     red_powers=self.red_powers,
-                     blue_powers=self.blue_powers)
-            f.close()
-        except Exception as e:
-            print("ERROR!!")
-            print(e)
-            traceback.print_exc()
-
-    def loadfrom(self, path=None, BAK=True):
-        if path is None:
-            BAK = '' if not BAK else '.BAK'
-            paths = glob.glob(f"{LOGS_DIR}\\*scan*.npz*")
-            for i, path in enumerate(paths):
-                print(f'{i}: {path}')
-            choice = int(input('which one?'))
-            path = paths[choice]
-        elif path == 0:
-            path = pyperclip.paste()
-
-        path = path.strip('"')
-        path = path.strip("'")
-
-        f = open(path, 'rb')
-        data = np.load(f, allow_pickle=True)
-        self.N1 = data['N1']
-        self.N2 = data['N2']
-        self.N3 = data['N3']
-        self.red_powers = data['red_powers']
-        self.blue_powers = data['blue_powers']
-
-        f.close()
 
 
 def set_location():

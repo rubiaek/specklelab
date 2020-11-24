@@ -92,7 +92,7 @@ class FullOptimizerExperimentResult(object):
         fig.colorbar(im, ax=axes[0])
         axes[0].set_title('Blue Second Mode')
 
-        my_mesh(self.red_X, self.red_Y, self.red_orig, axes[1])
+        my_mesh(self.red_X, self.red_Y, self.red_second_mode, axes[1])
         axes[1].invert_xaxis()
         axes[1].set_title(f'Red Second Mode')
 
@@ -156,14 +156,16 @@ class FullOptimizerExperimentResult(object):
         self.blue_orig = data['blue_orig']
         self.blue_speckles = data['blue_speckles']
         self.blue_fixed = data['blue_fixed']
-        self.blue_second_mode = data['blue_second_mode']
 
         self.red_X = data['red_X']
         self.red_Y = data['red_Y']
         self.red_orig = data['red_orig']
         self.red_speckles = data['red_speckles']
         self.red_fixed = data['red_fixed']
-        self.red_second_mode = data['red_second_mode']
+
+        if 'blue_second_mode' in data.keys():
+            self.blue_second_mode = data['blue_second_mode']
+            self.red_second_mode = data['red_second_mode']
 
         f.close()
 
@@ -373,6 +375,65 @@ class RedOptimizerResult(object):
         data = np.load(f, allow_pickle=True)
         self.red_powers = data['red_powers']
         self.blue_powers = data['blue_powers']
+        f.close()
+
+
+class DynamicDiffuserResult(object):
+    def __init__(self, N1=None, N2=None, N3=None, red_powers=None, blue_powers=None):
+        self.N1 = N1
+        self.N2 = N2
+        self.N3 = N3
+        self.red_powers = red_powers
+        self.blue_powers = blue_powers
+
+    def show(self, title=''):
+        fig, ax = plt.subplots()
+        ax.set_title(f'Power at focus {title}')
+        plt.plot(self.red_powers)
+        ax.axvline(x=self.N1, linestyle='--')
+        ax.axvline(x=self.N1+self.N2, linestyle='--')
+        ax.axvline(x=self.N1+self.N2+self.N3, linestyle='--')
+        fig.show()
+
+        return fig, ax
+
+    def saveto(self, path):
+        try:
+            f = open(path, 'wb')
+            np.savez(f,
+                     N1=self.N1,
+                     N2=self.N2,
+                     N3=self.N3,
+                     red_powers=self.red_powers,
+                     blue_powers=self.blue_powers)
+            f.close()
+        except Exception as e:
+            print("ERROR!!")
+            print(e)
+            traceback.print_exc()
+
+    def loadfrom(self, path=None, BAK=True):
+        if path is None:
+            BAK = '' if not BAK else '.BAK'
+            paths = glob.glob(f"{LOGS_DIR}\\*scan*.npz*")
+            for i, path in enumerate(paths):
+                print(f'{i}: {path}')
+            choice = int(input('which one?'))
+            path = paths[choice]
+        elif path == 0:
+            path = pyperclip.paste()
+
+        path = path.strip('"')
+        path = path.strip("'")
+
+        f = open(path, 'rb')
+        data = np.load(f, allow_pickle=True)
+        self.N1 = data['N1']
+        self.N2 = data['N2']
+        self.N3 = data['N3']
+        self.red_powers = data['red_powers']
+        self.blue_powers = data['blue_powers']
+
         f.close()
 
 

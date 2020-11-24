@@ -13,4 +13,6 @@ name = os.path.basename(path)
 r = FullOptimizerExperimentResult()
 r.loadfrom(path)
 r.show()
+if r.red_second_mode.shape != (2, 2):
+    r.show_second_mode()
 plt.show()
