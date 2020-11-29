@@ -3,7 +3,7 @@ from opticalsimulator.elements.realslm import RealSLMDevice
 from opticalsimulator.simulations.ronen.new_simulations.get_kolmogorov import get_kolmogorov
 
 # Take into account both optimization iteration time and integration time of photon counter...
-ITER_TIME = 3 + 3
+ITER_TIME = 3 + 2
 ITERS_PER_PIXEL_MOTION = 10
 SLEEP_BETWEEN = ITER_TIME * ITERS_PER_PIXEL_MOTION
 
