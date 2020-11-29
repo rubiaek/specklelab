@@ -3,6 +3,7 @@ import time
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
 from opticalsimulator.lab_games.motor import ThorLabsMotors
 from opticalsimulator.simulations.ronen.optimize import Optimizer
+from opticalsimulator.results import DynamicDiffuserResult
 
 LOGS_DIR = "C:\\temp"
 
@@ -40,9 +41,9 @@ def get_optimizer():
 def main():
     set_location()
     N1 = 50
-    N2 = 1500
-    N3 = 1000
-    integration_time = 3
+    N2 = 200
+    N3 = 100
+    integration_time = 10
 
     path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.ddr'
 
@@ -53,25 +54,40 @@ def main():
     o = get_optimizer()
     g = o.optimize(method=Optimizer.PARTITIONING, iterations=(o.macro_pixels_x_slm ** 2) * 200)
 
+    RED_SAMPLE_DIST = 5
+
     # TODO: make this more time dt consistent?
     for i in range(N1):
         print(f"N1: {i}")
-        _, _, power = ph.read_interesting()
-        result.red_powers.append(power)
-        result.saveto(path)
+        if i % RED_SAMPLE_DIST == 0:
+            _, _, power = ph.read_interesting()
+            result.red_powers.append(power)
+            result.saveto(path)
+        else:
+            result.red_powers.append(result.red_powers[-1])
 
     for i in range(N2):
         print(f"N2: {i}")
         result.blue_powers = next(g)
-        _, _, power = ph.read_interesting()
-        result.red_powers.append(power)
-        result.saveto(path)
+        if i % RED_SAMPLE_DIST == 0:
+            _, _, power = ph.read_interesting()
+            result.red_powers.append(power)
+            result.saveto(path)
+        else:
+            result.red_powers.append(result.red_powers[-1])
 
     for i in range(N3):
         print(f"N3: {i}")
-        _, _, power = ph.read_interesting()
-        result.red_powers.append(power)
-        result.saveto(path)
+        im = o.get_image()
+        power = o.power_at_target(im) * o.power_scaling_factor
+        result.blue_powers.append(power)
+
+        if i % RED_SAMPLE_DIST == 0:
+            _, _, power = ph.read_interesting()
+            result.red_powers.append(power)
+            result.saveto(path)
+        else:
+            result.red_powers.append(result.red_powers[-1])
 
 
 if __name__ == "__main__":
