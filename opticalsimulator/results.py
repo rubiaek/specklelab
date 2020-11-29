@@ -389,10 +389,14 @@ class DynamicDiffuserResult(object):
     def show(self, title=''):
         fig, ax = plt.subplots()
         ax.set_title(f'Power at focus {title}')
-        plt.plot(self.red_powers)
+        plt.plot(self.red_powers, 'r-')
         ax.axvline(x=self.N1, linestyle='--')
         ax.axvline(x=self.N1+self.N2, linestyle='--')
         ax.axvline(x=self.N1+self.N2+self.N3, linestyle='--')
+
+        ax2 = ax.twinx()
+        plt.plot(self.blue_powers, 'b-')
+
         fig.show()
 
         return fig, ax
