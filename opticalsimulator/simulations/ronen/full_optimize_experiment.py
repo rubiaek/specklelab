@@ -99,6 +99,7 @@ class OptimizingExperiment(object):
         self.slm1.normal()
         self.slm2.update_phase_in_active(self.diffuser_mask)
         self.result.blue_speckles = self.take_picture(name='blue_speckles.cam')
+        self.take_picture(name='blue_speckles_exp=2000.cam', exposure_time=2000)
         self._save_result()
 
         if self.do_speckles_red:
@@ -225,16 +226,16 @@ class OptimizingExperiment(object):
 
 
 if __name__ == "__main__":
-    diffuser_path = "C:\\temp\\cn2=1e-15,L=1e3.b1.clouds"
+    diffuser_path = "C:\\temp\\cn2=1e-15,L=1e3.b12.clouds"
     diffuser_mask = np.load(diffuser_path)['diffuser']
 
-    fixer_opt = 1
+    fixer_opt = 2
     if fixer_opt == 0:
         fixer_mask = None
     elif fixer_opt == 1:
         fixer_mask = 2*np.pi - np.fliplr(diffuser_mask)
     elif fixer_opt == 2:
-        optimize_path = r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\part_cn2=1e-15,L=1e3.1.optimizer'
+        optimize_path = r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\part_30X30_cn2=1e-15L=1e3.e1.optimizer'
         o = OptimizerResult()
         o.loadfrom(optimize_path)
         fixer_mask = o.best_slm_phase_grid
@@ -242,22 +243,22 @@ if __name__ == "__main__":
     else:
         raise Exception()
 
-    info = 'partitioning optimization, cn2=1e-15 L=1e3 diffuser'
+    info = 'with partitioning optimization 30X30, cn2=1e-15 L=1e3 diffuser integration 5 30 10 20, cam exp 200'
 
     config = {
         'diffuser_mask': diffuser_mask,
         'fixer_mask': fixer_mask,
         'info': info,
 
-        'do_pre_red': False,
-        'do_speckles_red': False,
+        'do_pre_red': True,
+        'do_speckles_red': True,
         'do_second_mode': True,
 
-        'integration_pre': 1,
-        'integration_speckles': 4,
-        'integration_post': 5,
-        'integration_second_mode': 5,
-        'take_picture_exposure': 250,
+        'integration_pre': 5,
+        'integration_speckles': 30,
+        'integration_post': 10,
+        'integration_second_mode': 20,
+        'take_picture_exposure': 200,
 
         'slm_macro_pixels': 35,
         'optimize_exposure': 3000,
