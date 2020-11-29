@@ -131,7 +131,7 @@ class Optimizer(object):
         self.result.diffuser_phase_grid = diffuser_mask
 
         if should_save:
-            plt.pause(0.1)
+            plt.pause(0.2)
             im = self.get_image()
             self.result.original_speckle_pattern = im
 
@@ -360,13 +360,13 @@ class Optimizer(object):
 
 if __name__ == '__main__':
     if True:  # Lab
-        exposure_time = 4500
-        slm_macro_pixels = 10
+        exposure_time = 4000
+        slm_macro_pixels = 30
 
         sleep_period = 0.01
         a = 333
         b = 460
-        path = "C:\\temp\\cn2=1e-15,L=1e3.a2.clouds"
+        path = "C:\\temp\\cn2=1e-15,L=1e3.e1.clouds"
         diffuser_mask = np.load(path)['diffuser']
         # diffuser_mask = 2*np.pi*np.random.rand(12, 12)
 
@@ -374,8 +374,8 @@ if __name__ == '__main__':
                       diffuser_mask=diffuser_mask,
                       macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
                       sleep_period=sleep_period, exposure_time=exposure_time,
-                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\moving_N=20.optimizer')
-        g = o.optimize(method=Optimizer.PARTITIONING, iterations=(slm_macro_pixels**2)*2)
+                      run_name='kolmogorov_fixer', saveto_path=r'C:\Users\Owner\Google Drive\People\Ronen\results\temp\part_30X30_cn2=1e-15L=1e3.e1.optimizer')
+        g = o.optimize(method=Optimizer.PARTITIONING, iterations=(slm_macro_pixels**2)*5)
         # g = o.optimize(method=Optimizer.GENETIC, iterations=10)
         for i in g:
             # print(o.genetic_res)
