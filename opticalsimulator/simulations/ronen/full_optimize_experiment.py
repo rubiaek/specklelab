@@ -49,7 +49,7 @@ class OptimizingExperiment(object):
 
         diffuser_path = os.path.join(dir_path, f'diffuser.diffuser')
         f = open(diffuser_path, 'wb')
-        np.savez(diffuser_path, diffuser=self.diffuser_mask)
+        np.savez(f, diffuser=self.diffuser_mask)
         f.close()
 
         info_path = os.path.join(dir_path, f'info.txt')
