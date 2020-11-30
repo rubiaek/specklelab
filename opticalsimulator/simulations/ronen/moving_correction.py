@@ -7,6 +7,12 @@ from opticalsimulator.results import DynamicDiffuserResult
 
 LOGS_DIR = "C:\\temp"
 
+START_TIME = time.time()
+
+
+def get_time():
+    return int(time.time() - START_TIME)
+
 
 def set_location():
     ms = ThorLabsMotors()
@@ -38,11 +44,17 @@ def get_optimizer():
     return o
 
 
+def get_blue_power(o):
+    im = o.get_image()
+    power = o.power_at_target(im) * o.power_scaling_factor
+    return power
+
+
 def main():
     set_location()
-    N1 = 50
-    N2 = 200
-    N3 = 100
+    N1 = 30
+    N2 = 50
+    N3 = 50
     integration_time = 10
 
     path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.ddr'
@@ -50,44 +62,37 @@ def main():
     ph = PhotonCounter(integration_time=integration_time)
     result = DynamicDiffuserResult(N1=N1, N2=N2, N3=N3)
     result.red_powers = []
+    result.blue_powers = []
 
     o = get_optimizer()
     g = o.optimize(method=Optimizer.PARTITIONING, iterations=(o.macro_pixels_x_slm ** 2) * 200)
 
     RED_SAMPLE_DIST = 5
 
-    # TODO: make this more time dt consistent?
     for i in range(N1):
         print(f"N1: {i}")
-        if i % RED_SAMPLE_DIST == 0:
-            _, _, power = ph.read_interesting()
-            result.red_powers.append(power)
-            result.saveto(path)
-        else:
-            result.red_powers.append(result.red_powers[-1])
+        result.blue_powers.append((get_time(), get_blue_power(o)))
+
+        _, _, power = ph.read_interesting()
+        result.red_powers.append((get_time(), power))
+        result.saveto(path)
 
     for i in range(N2):
         print(f"N2: {i}")
-        result.blue_powers = next(g)
+        next(g)
+        result.blue_powers.append((get_time(), get_blue_power(o)))
         if i % RED_SAMPLE_DIST == 0:
             _, _, power = ph.read_interesting()
-            result.red_powers.append(power)
+            result.red_powers.append((get_time(), power))
             result.saveto(path)
-        else:
-            result.red_powers.append(result.red_powers[-1])
 
     for i in range(N3):
         print(f"N3: {i}")
-        im = o.get_image()
-        power = o.power_at_target(im) * o.power_scaling_factor
-        result.blue_powers.append(power)
+        result.blue_powers.append((get_time(), get_blue_power(o)))
 
-        if i % RED_SAMPLE_DIST == 0:
-            _, _, power = ph.read_interesting()
-            result.red_powers.append(power)
-            result.saveto(path)
-        else:
-            result.red_powers.append(result.red_powers[-1])
+        _, _, power = ph.read_interesting()
+        result.red_powers.append((get_time(), power))
+        result.saveto(path)
 
 
 if __name__ == "__main__":

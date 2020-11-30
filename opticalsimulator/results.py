@@ -389,13 +389,28 @@ class DynamicDiffuserResult(object):
     def show(self, title=''):
         fig, ax = plt.subplots()
         ax.set_title(f'Power at focus {title}')
-        plt.plot(self.red_powers, 'r-')
+
+        red_powers = np.array(self.red_powers)
+        blue_powers = np.array(self.blue_powers)
+
+        if red_powers.ndim == 1:
+            ax.plot(self.red_powers, 'r-')
+        elif red_powers.ndim == 2:
+            ax.plot(self.red_powers[:, 0], self.red_powers[:, 1], 'r-')
+        else:
+            raise Exception("how many dims are there??")
+
         ax.axvline(x=self.N1, linestyle='--')
         ax.axvline(x=self.N1+self.N2, linestyle='--')
         ax.axvline(x=self.N1+self.N2+self.N3, linestyle='--')
 
         ax2 = ax.twinx()
-        plt.plot(self.blue_powers, 'b-')
+        if blue_powers.ndim == 1:
+            ax2.plot(blue_powers, 'b-')
+        elif blue_powers.ndim == 2:
+            ax2.plot(blue_powers[:, 0], blue_powers[:, 1], 'b-')
+        else:
+            raise Exception("how many dims are there??")
 
         fig.show()
 
