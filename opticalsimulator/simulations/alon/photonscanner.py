@@ -1,5 +1,4 @@
 import datetime
-import logging
 import logging.handlers
 import os
 import time
@@ -11,32 +10,13 @@ from opticalsimulator import Borders
 from opticalsimulator.lab_games.motor import ThorLabsMotors
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
 from opticalsimulator.results import ScanResult
+from opticalsimulator.simulations.alon import runutils
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 
 LOGS_DIR = "C:\\temp"
 RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
 
 logger = logging.getLogger('lab.photon_scanner')
-
-
-def initialize_logger(results_dir):
-    formatter = logging.Formatter('%(asctime)s-%(name)s-%(levelname)s: %(message)s', datefmt='%H:%M:%S')
-    stream_handler = logging.StreamHandler()
-    stream_handler.setFormatter(formatter)
-
-    logs_dir = os.path.join(results_dir, 'logs')
-    if not os.path.exists(logs_dir):
-        os.mkdir(logs_dir)
-    file_handler = logging.handlers.RotatingFileHandler(os.path.join(logs_dir, 'log.txt'),
-                                                        maxBytes=int(1e5), backupCount=20)
-    file_handler.setFormatter(formatter)
-
-    logger.addHandler(stream_handler)
-    logger.addHandler(file_handler)
-
-    stream_handler.setLevel('DEBUG')
-    file_handler.setLevel('DEBUG')
-    logger.setLevel('DEBUG')
 
 
 class PhotonScanner(object):
@@ -161,35 +141,33 @@ class PhotonScanner(object):
 
 
 def run_script():
-    # best_x = 5.85
-    # best_y = 9.75
+    best_x = 5.85
+    best_y = 9.75
+
+
+    best_x = 5.95
+    best_y = 9.75
     # best_x = 7.7
     # best_y = 7.8
-    best_x = 7.025
-    best_y = 8.6
+    # best_x = 7.025
+    # best_y = 8.6
 
-    x_pixels, y_pixels = 20, 35
-    pixel_size_x, pixel_size_y = 0.05, 0.05
+    x_pixels, y_pixels = 12, 12
+    pixel_size_x, pixel_size_y = 0.025, 0.025
 
-    integration_time = 35
+    integration_time = 8
 
     start_x = best_x - pixel_size_x * x_pixels / 2
     start_y = best_y - pixel_size_y * y_pixels / 2
 
     total_seconds = x_pixels * y_pixels * integration_time
-    total_time = datetime.timedelta(seconds=total_seconds)
-    print(f'Total running time will be ~ {total_time}')
-    print('You have 3 seconds to abort')
-    time.sleep(3)
+    runutils.show_running_time_message(total_seconds)
 
-    timestamp = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-    results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
-    os.mkdir(results_dir)
-    print(f'results dir: {results_dir}')
+    results_dir = runutils.create_results_folder('focus-scan')
 
-    initialize_logger(results_dir)
+    runutils.initialize_logger(results_dir)
 
-    name = 'bessel.scan'
+    name = 'focus.scan'
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
                             run_name=name, results_dir=results_dir)
