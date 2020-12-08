@@ -48,7 +48,6 @@ class PhotonScanner(object):
 
         self.run_name = run_name
         self.results_dir = results_dir or LOGS_DIR
-        # initialize_logger(self.results_dir)
         self.scan_path = os.path.join(self.results_dir, self.run_name)
 
         scanning_borders = Borders(self.start_x, self.start_y,
