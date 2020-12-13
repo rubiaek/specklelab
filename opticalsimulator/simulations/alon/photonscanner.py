@@ -24,7 +24,7 @@ class PhotonScanner(object):
     best_y = 9.75
 
     def __init__(self, integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                 run_name='_scan', results_dir=None):
+                 should_normalize_counts=False, run_name='_scan', results_dir=None):
         self.start_x = start_x or self.best_x - ((x_pixels - 1) * pixel_size_x) / 2
         self.start_y = start_y or self.best_y - ((y_pixels - 1) * pixel_size_y) / 2
 
@@ -34,6 +34,8 @@ class PhotonScanner(object):
         self.pixel_size_y = pixel_size_y
 
         self.integration_time = integration_time
+
+        self.should_normalize_counts = should_normalize_counts
 
         self.X = np.linspace(self.start_x, self.start_x + (self.x_pixels - 1) * self.pixel_size_x, self.x_pixels)
         self.Y = np.linspace(self.start_y, self.start_y + (self.y_pixels - 1) * self.pixel_size_y, self.y_pixels)
@@ -57,6 +59,7 @@ class PhotonScanner(object):
         logger.debug(f'pixel size ({self.pixel_size_x}, {self.pixel_size_y})')
         logger.debug(f'pixels: {self.x_pixels}X{self.y_pixels}')
         logger.debug(f'Integration time: {self.integration_time}secs')
+        logger.debug(f'normalized counts: {self.should_normalize_counts}')
         logger.debug(f'scan results path: {self.scan_path}')
 
     def scan(self):
@@ -77,8 +80,10 @@ class PhotonScanner(object):
                 for j in range(self.x_pixels):
                     ms.move_x_relative(self.pixel_size_x)
                     s1, s2, coincidence = ph.read_interesting()
-                    s1, s2, coincidence = \
-                        s1 * self.integration_time, s2 * self.integration_time, coincidence * self.integration_time
+
+                    if not self.should_normalize_counts:
+                        s1, s2, coincidence = \
+                            s1 * self.integration_time, s2 * self.integration_time, coincidence * self.integration_time
                     self.single1s[i, j], self.single2s[i, j], self.coincidences[i, j] = s1, s2, coincidence
                     logger.debug(f'pix: {i}, {j}. Singles1: {self.single1s[i, j]}. '
                                  f'Singles2: {self.single2s[i, j]}. Coincidence: {self.coincidences[i, j]}.')
