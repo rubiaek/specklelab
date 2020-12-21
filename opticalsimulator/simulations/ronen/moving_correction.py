@@ -5,95 +5,137 @@ from opticalsimulator.lab_games.motor import ThorLabsMotors
 from opticalsimulator.simulations.ronen.optimize import Optimizer
 from opticalsimulator.results import DynamicDiffuserResult
 
-LOGS_DIR = "C:\\temp"
 
-START_TIME = time.time()
+class MovingAtmosphereExp(object):
 
+    result_path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.ddr'
+    optimizer_path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.optimizer'
 
-def get_time():
-    return int(time.time() - START_TIME)
+    def __init__(self, N1=20, N2=50, N3=50, integration_time=3, scan_mode=True):
+        # TODO: check in lab comp. the params
+        self.N1 = N1
+        self.N2 = N2
+        self.N3 = N3
+        self.integration_time = integration_time
+        self.scan_mode = scan_mode
 
+        self.start_time = time.time()
 
-def set_location():
-    ms = ThorLabsMotors()
-    best_x = 5.87
-    best_y = 9.32
-    ms.move_x_absolute(best_x)
-    ms.move_y_absolute(best_y)
-    ms.close()
+        print("Getting Motors...")
+        self.motors = ThorLabsMotors()
+        print("Getting Optimizer...")
+        self.optimizer = self.get_optimizer()
+        print("Getting photon counter...")
+        self.ph = PhotonCounter(integration_time=integration_time)
+        self.result = DynamicDiffuserResult(N1=N1, N2=N2, N3=N3)
 
+    def get_time(self):
+        return int(time.time() - self.start_time)
 
-def get_optimizer():
-    # TODO: make this like in lab computer
-    exposure_time = 4000
-    slm_macro_pixels = 10
+    def set_location(self):
+        print("Setting Best location...")
+        best_x = 5.87
+        best_y = 9.32
+        self.motors.move_x_absolute(best_x)
+        self.motors.move_y_absolute(best_y)
 
-    sleep_period = 0.01
-    a = 333
-    b = 460
+    def get_optimizer(self):
+        # TODO: check in lab comp. the params
+        exposure_time = 4000
+        slm_macro_pixels = 10
 
-    # This is just a placeholder. actuall diffuser is changing, so this is kind of redundant...
-    diffuser_mask = 2*np.pi*np.random.rand(3, 3)
-    path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.optimizer'
-    o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a + 2, b:b + 2],
-                  diffuser_mask=diffuser_mask,
-                  macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
-                  sleep_period=sleep_period, exposure_time=exposure_time,
-                  run_name='kolmogorov_fixer', saveto_path=path)
+        sleep_period = 0.01
+        a = 333
+        b = 460
 
-    return o
+        # This is just a placeholder. actuall diffuser is changing, so this is kind of redundant...
+        diffuser_mask = 2*np.pi*np.random.rand(3, 3)
+        o = Optimizer(is_simulation=False, slices_of_interest=np.index_exp[a:a + 2, b:b + 2],
+                      diffuser_mask=diffuser_mask,
+                      macro_pixels_x_slm=slm_macro_pixels, macro_pixels_y_slm=slm_macro_pixels,
+                      sleep_period=sleep_period, exposure_time=exposure_time,
+                      run_name='kolmogorov_fixer', saveto_path=self.optimizer_path)
 
+        return o
 
-def get_blue_power(o):
-    im = o.get_image()
-    power = o.power_at_target(im) * o.power_scaling_factor
-    return power
+    def get_blue_power(self):
+        im = self.optimizer.get_image()
+        power = self.optimizer.power_at_target(im) * self.optimizer.power_scaling_factor
+        return power
 
+    def get_red_power(self):
+        if not self.scan_mode:
+            _, _, power = self.ph.read_interesting()
+            return power
+        else:
+            best_x = 5.87
+            best_y = 9.32
+            start_x = 5.81
+            start_y = 9.275
+            x_pixels = 3
+            y_pixels = 3
+            pixel_size_x = 0.025
+            pixel_size_y = 0.025
 
-def main():
-    set_location()
-    N1 = 30
-    N2 = 50
-    N3 = 50
-    integration_time = 10
+            self.motors.move_x_absolute(start_x)
+            self.motors.move_y_absolute(start_y)
+            tot_power = 0
 
-    path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.ddr'
+            for i in range(y_pixels):
+                for j in range(x_pixels):
+                    self.motors.move_x_relative(pixel_size_x)
+                    _, _, power = self.ph.read_interesting()
+                    tot_power += power
 
-    ph = PhotonCounter(integration_time=integration_time)
-    result = DynamicDiffuserResult(N1=N1, N2=N2, N3=N3)
-    result.red_powers = []
-    result.blue_powers = []
+                self.motors.move_y_relative(pixel_size_y)
+                self.motors.move_x_absolute(start_x)
 
-    o = get_optimizer()
-    g = o.optimize(method=Optimizer.PARTITIONING, iterations=(o.macro_pixels_x_slm ** 2) * 200)
+            return tot_power
 
-    RED_SAMPLE_DIST = 5
+    def do_iter(self, also_red):
+        self.result.blue_powers.append((self.get_time(), self.get_blue_power()))
+        if also_red:
+            self.result.red_powers.append((self.get_time(), self.get_red_power()))
+        else:
+            # Sleep some so when we don't scan red (which takes approx. 9X(integration_time+1)) we won't measure 100
+            # points per second
+            time.sleep(self.integration_time)
+        self.result.saveto(self.result_path)
 
-    for i in range(N1):
-        print(f"N1: {i}")
-        result.blue_powers.append((get_time(), get_blue_power(o)))
+    def run(self):
+        if not self.scan_mode:
+            self.set_location()
 
-        _, _, power = ph.read_interesting()
-        result.red_powers.append((get_time(), power))
-        result.saveto(path)
+        self.result.red_powers = []
+        self.result.blue_powers = []
 
-    for i in range(N2):
-        print(f"N2: {i}")
-        next(g)
-        result.blue_powers.append((get_time(), get_blue_power(o)))
-        if i % RED_SAMPLE_DIST == 0:
-            _, _, power = ph.read_interesting()
-            result.red_powers.append((get_time(), power))
-            result.saveto(path)
+        g = self.optimizer.optimize(method=Optimizer.PARTITIONING,
+                                    iterations=(self.optimizer.macro_pixels_x_slm ** 2) * 200)
 
-    for i in range(N3):
-        print(f"N3: {i}")
-        result.blue_powers.append((get_time(), get_blue_power(o)))
+        # TODO: check in lab comp. the params
+        RED_SAMPLE_DIST = 10
 
-        _, _, power = ph.read_interesting()
-        result.red_powers.append((get_time(), power))
-        result.saveto(path)
+        for i in range(self.N1):
+            print(f"N1: {i}")
+            also_red = i % RED_SAMPLE_DIST == 0
+            self.do_iter(also_red=also_red)
+
+        for i in range(self.N2):
+            print(f"N2: {i}")
+            next(g)  # Does the optimize step
+            also_red = i % RED_SAMPLE_DIST == 0
+            self.do_iter(also_red=also_red)
+
+        for i in range(self.N3):
+            print(f"N3: {i}")
+            also_red = i % RED_SAMPLE_DIST == 0
+            self.do_iter(also_red=also_red)
+
+    def finish(self):
+        self.motors.close()
 
 
 if __name__ == "__main__":
-    main()
+    exp = MovingAtmosphereExp()
+    exp.run()
+    exp.finish()
