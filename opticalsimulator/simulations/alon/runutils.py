@@ -23,9 +23,13 @@ def show_running_time_message(total_seconds, abort_waiting_time=5):
     #     raise KeyboardInterrupt()
 
 
-def create_results_folder():
+def create_results_folder(name=''):
     timestamp = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-    results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
+    if name:
+        dir_name = f'{timestamp}__{name}'
+    else:
+        dir_name = timestamp
+    results_dir = os.path.join(RESULTS_BASE_DIR, dir_name)
     os.mkdir(results_dir)
     print(f'results dir: {results_dir}')
     return results_dir

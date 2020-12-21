@@ -89,6 +89,8 @@ class ZScanner(OpticalDevice):
         self.ax.set_xlabel('x')
         self.ax.set_ylabel('z (direction of propagation')
 
+        self.image = None
+
     def prop_through(self, field: FieldGrid):
         y_pixels, x_pixels = field.Es.shape
         y_row = int(y_pixels / 2)  # Taking the middle row as representative
@@ -102,3 +104,7 @@ class ZScanner(OpticalDevice):
         field_extent = field.get_extent()
         extent = (field_extent[0], field_extent[1], 0, self.zs[-1])
         self.ax.imshow(abs(picture) ** 2, origin='lower', extent=extent, aspect='auto')
+        self.image = abs(picture) ** 2
+
+    def get_image(self) -> np.ndarray:
+        return self.image

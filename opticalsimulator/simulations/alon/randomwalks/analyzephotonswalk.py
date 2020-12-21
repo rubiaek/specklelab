@@ -4,17 +4,19 @@ This script analyzes the results obtained from several scans in lab of photons
 
 import os
 
+import cv2
 import matplotlib.axes
+import matplotlib.figure
 import numpy as np
 from matplotlib import pyplot as plt
 
 import opticalsimulator
 from opticalsimulator import ZScanner, OpticalSystem, get_borders_around_center
 from opticalsimulator.results import ScanResult
-# results_base_dir = r"C:\Users\Owner\Google Drive\People\Alon"
 from opticalsimulator.simulations.alon.randomwalks import walkinlab3
 from opticalsimulator.simulations.alon.randomwalks.utils import BesselInitialLight
 
+# results_base_dir = r"C:\Users\Owner\Google Drive\People\Alon"
 results_base_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results')
 results_base_dir = os.path.abspath(results_base_dir)
 
@@ -46,7 +48,6 @@ class Analyzer(object):
         ax.set_xlabel('x (mm)')
         ax.set_ylabel('propagation (mm)')
 
-
         xs = self.xs - np.mean(self.xs)
         zs = self.distances
         # zs.append(self.max_distance)
@@ -62,6 +63,13 @@ class Analyzer(object):
         fig.add_axes(ax)
         ax.pcolormesh(xs, zs, self.scan, shading='nearest', vmin=0)
         fig.savefig(os.path.join(self.output_dir, 'propagation-no-borders.png'))
+
+    def show_propagation_high_res(self):
+        high_res = cv2.resize(self.scan, (1000, 1000))
+        fig, ax = plt.subplots()
+        assert isinstance(ax, matplotlib.axes.Axes)
+        assert isinstance(fig, matplotlib.figure.Figure)
+        ax.imshow(high_res, origin='lower')
 
     def show_theoretical(self):
         fig, ax = plt.subplots()
@@ -79,6 +87,8 @@ class Analyzer(object):
         simulator.add_device(z_scanner)
         simulator.simulate()
 
+        theoretical_scan = z_scanner.get_image()
+
         ax.set_title('propagation in free-space, simulated')
         ax.set_xlabel('mm')
         ax.set_ylabel('propagation (mm)')
@@ -90,17 +100,39 @@ class Analyzer(object):
         ax.set_axis_off()
         fig.add_axes(ax)
 
-        z_scanner = ZScanner(self.distances[-1], 1000, ax)
         ax.set_title('')
-
-        simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
-        simulator.add_device(z_scanner)
-        simulator.simulate()
-
+        extent = (borders.min_x, borders.max_x, 0, self.distances[-1])
+        ax.imshow(theoretical_scan, origin='lower', aspect='auto', extent=extent)
         ax.set_xlim(-width / 4, width / 4)
 
-        fig.savefig(os.path.join(self.output_dir, 'theoretical-no-borders.png'))
+        # fig.savefig(os.path.join(self.output_dir, 'theoretical-no-borders.png'))
 
+
+        should_convolve = False
+        # This takes a lot of time...
+        if should_convolve:
+            theoretical_scan = cv2.resize(theoretical_scan, (300, 100))
+
+            rect = np.zeros(theoretical_scan.shape)
+            rect[50:51, 150:170] = 1
+
+            import scipy.signal
+
+            print('before')
+            low_res = scipy.signal.convolve2d(theoretical_scan, rect, 'same')
+            print('after')
+            fig, ax = plt.subplots()
+            assert isinstance(ax, matplotlib.axes.Axes)
+            assert isinstance(fig, matplotlib.figure.Figure)
+            ax.imshow(low_res, aspect='auto', origin='lower')
+
+        low_res = cv2.resize(theoretical_scan, (80*4, 20), interpolation=cv2.INTER_AREA)
+        fig, ax = plt.subplots()
+        assert isinstance(ax, matplotlib.axes.Axes)
+        assert isinstance(fig, matplotlib.figure.Figure)
+        ax.imshow(low_res, extent=extent, aspect='auto', origin='lower')
+        ax.set_xlim(-width / 4, width / 4)
+        fig.savefig(os.path.join(self.output_dir, 'theoretical-low-res.png'))
 
     def _get_total_scan(self, paths):
         scan = np.zeros((len(self.distances), self.scan_pixels))
@@ -120,7 +152,8 @@ class Analyzer(object):
 
 
 def main():
-    paths = ['2020-11-13_03-22-42', '2020-11-14_17-06-37', '2020-11-13_16-28-30', '2020-11-13_23-23-51', '2020-11-14_02-35-45',
+    paths = ['2020-11-13_03-22-42', '2020-11-14_17-06-37', '2020-11-13_16-28-30', '2020-11-13_23-23-51',
+             '2020-11-14_02-35-45',
              '2020-11-14_13-00-39']
     distances = [0, 85, 162.5, 205, 265, 350]
     output_dir = '2020-11-14'
@@ -130,8 +163,9 @@ def main():
     light_baseline = 0.06 * integration_time
     analyzer = Analyzer(paths, distances, 430, output_dir, 80, 0.025, bessel_alpha=30, bessel_sigma=0.6,
                         light_baseline=light_baseline)
-    analyzer.show_propagation()
+    # analyzer.show_propagation()
     analyzer.show_theoretical()
+    # analyzer.show_propagation_high_res()
 
     plt.show()
 

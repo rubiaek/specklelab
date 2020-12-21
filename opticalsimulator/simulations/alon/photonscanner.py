@@ -1,5 +1,4 @@
 import datetime
-import logging
 import logging.handlers
 import os
 import time
@@ -11,6 +10,7 @@ from opticalsimulator import Borders
 from opticalsimulator.lab_games.motor import ThorLabsMotors
 from opticalsimulator.lab_games.photon_counter import PhotonCounter
 from opticalsimulator.results import ScanResult
+from opticalsimulator.simulations.alon import runutils
 from opticalsimulator.simulations.ronen.misc_utils import my_mesh
 
 LOGS_DIR = "C:\\temp"
@@ -19,32 +19,12 @@ RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
 logger = logging.getLogger('lab.photon_scanner')
 
 
-def initialize_logger(results_dir):
-    formatter = logging.Formatter('%(asctime)s-%(name)s-%(levelname)s: %(message)s', datefmt='%H:%M:%S')
-    stream_handler = logging.StreamHandler()
-    stream_handler.setFormatter(formatter)
-
-    logs_dir = os.path.join(results_dir, 'logs')
-    if not os.path.exists(logs_dir):
-        os.mkdir(logs_dir)
-    file_handler = logging.handlers.RotatingFileHandler(os.path.join(logs_dir, 'log.txt'),
-                                                        maxBytes=int(1e5), backupCount=20)
-    file_handler.setFormatter(formatter)
-
-    logger.addHandler(stream_handler)
-    logger.addHandler(file_handler)
-
-    stream_handler.setLevel('DEBUG')
-    file_handler.setLevel('DEBUG')
-    logger.setLevel('DEBUG')
-
-
 class PhotonScanner(object):
     best_x = 5.85
     best_y = 9.75
 
     def __init__(self, integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
-                 run_name='_scan', results_dir=None):
+                 should_normalize_counts=False, run_name='_scan', results_dir=None):
         self.start_x = start_x or self.best_x - ((x_pixels - 1) * pixel_size_x) / 2
         self.start_y = start_y or self.best_y - ((y_pixels - 1) * pixel_size_y) / 2
 
@@ -54,6 +34,8 @@ class PhotonScanner(object):
         self.pixel_size_y = pixel_size_y
 
         self.integration_time = integration_time
+
+        self.should_normalize_counts = should_normalize_counts
 
         self.X = np.linspace(self.start_x, self.start_x + (self.x_pixels - 1) * self.pixel_size_x, self.x_pixels)
         self.Y = np.linspace(self.start_y, self.start_y + (self.y_pixels - 1) * self.pixel_size_y, self.y_pixels)
@@ -68,7 +50,6 @@ class PhotonScanner(object):
 
         self.run_name = run_name
         self.results_dir = results_dir or LOGS_DIR
-        # initialize_logger(self.results_dir)
         self.scan_path = os.path.join(self.results_dir, self.run_name)
 
         scanning_borders = Borders(self.start_x, self.start_y,
@@ -78,6 +59,7 @@ class PhotonScanner(object):
         logger.debug(f'pixel size ({self.pixel_size_x}, {self.pixel_size_y})')
         logger.debug(f'pixels: {self.x_pixels}X{self.y_pixels}')
         logger.debug(f'Integration time: {self.integration_time}secs')
+        logger.debug(f'normalized counts: {self.should_normalize_counts}')
         logger.debug(f'scan results path: {self.scan_path}')
 
     def scan(self):
@@ -98,8 +80,10 @@ class PhotonScanner(object):
                 for j in range(self.x_pixels):
                     ms.move_x_relative(self.pixel_size_x)
                     s1, s2, coincidence = ph.read_interesting()
-                    s1, s2, coincidence = \
-                        s1 * self.integration_time, s2 * self.integration_time, coincidence * self.integration_time
+
+                    if not self.should_normalize_counts:
+                        s1, s2, coincidence = \
+                            s1 * self.integration_time, s2 * self.integration_time, coincidence * self.integration_time
                     self.single1s[i, j], self.single2s[i, j], self.coincidences[i, j] = s1, s2, coincidence
                     logger.debug(f'pix: {i}, {j}. Singles1: {self.single1s[i, j]}. '
                                  f'Singles2: {self.single2s[i, j]}. Coincidence: {self.coincidences[i, j]}.')
@@ -161,35 +145,33 @@ class PhotonScanner(object):
 
 
 def run_script():
-    # best_x = 5.85
-    # best_y = 9.75
+    best_x = 5.85
+    best_y = 9.75
+
+
+    best_x = 5.95
+    best_y = 9.75
     # best_x = 7.7
     # best_y = 7.8
-    best_x = 7.025
-    best_y = 8.6
+    # best_x = 7.025
+    # best_y = 8.6
 
-    x_pixels, y_pixels = 20, 35
-    pixel_size_x, pixel_size_y = 0.05, 0.05
+    x_pixels, y_pixels = 12, 12
+    pixel_size_x, pixel_size_y = 0.025, 0.025
 
-    integration_time = 35
+    integration_time = 8
 
     start_x = best_x - pixel_size_x * x_pixels / 2
     start_y = best_y - pixel_size_y * y_pixels / 2
 
     total_seconds = x_pixels * y_pixels * integration_time
-    total_time = datetime.timedelta(seconds=total_seconds)
-    print(f'Total running time will be ~ {total_time}')
-    print('You have 3 seconds to abort')
-    time.sleep(3)
+    runutils.show_running_time_message(total_seconds)
 
-    timestamp = datetime.datetime.now().strftime('%Y-%m-%d_%H-%M-%S')
-    results_dir = os.path.join(RESULTS_BASE_DIR, timestamp)
-    os.mkdir(results_dir)
-    print(f'results dir: {results_dir}')
+    results_dir = runutils.create_results_folder('focus-scan')
 
-    initialize_logger(results_dir)
+    runutils.initialize_logger(results_dir)
 
-    name = 'bessel.scan'
+    name = 'focus.scan'
 
     scanner = PhotonScanner(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y,
                             run_name=name, results_dir=results_dir)
