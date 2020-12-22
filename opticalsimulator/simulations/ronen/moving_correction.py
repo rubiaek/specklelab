@@ -11,7 +11,7 @@ class MovingAtmosphereExp(object):
     result_path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.ddr'
     optimizer_path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.optimizer'
 
-    def __init__(self, N1=20, N2=50, N3=50, integration_time=3, scan_mode=True):
+    def __init__(self, N1=100, N2=4000, N3=1500, integration_time=3, scan_mode=True):
         # TODO: check in lab comp. the params
         self.N1 = N1
         self.N2 = N2
@@ -27,22 +27,21 @@ class MovingAtmosphereExp(object):
         self.optimizer = self.get_optimizer()
         print("Getting photon counter...")
         self.ph = PhotonCounter(integration_time=integration_time)
-        self.result = DynamicDiffuserResult(N1=N1, N2=N2, N3=N3)
+        self.result = DynamicDiffuserResult(N1=5, N2=5, N3=5)
 
     def get_time(self):
         return int(time.time() - self.start_time)
 
     def set_location(self):
         print("Setting Best location...")
-        best_x = 5.87
-        best_y = 9.32
+        best_x = 5.84
+        best_y = 9.35
         self.motors.move_x_absolute(best_x)
         self.motors.move_y_absolute(best_y)
 
     def get_optimizer(self):
-        # TODO: check in lab comp. the params
         exposure_time = 4000
-        slm_macro_pixels = 10
+        slm_macro_pixels = 30
 
         sleep_period = 0.01
         a = 333
@@ -59,8 +58,13 @@ class MovingAtmosphereExp(object):
         return o
 
     def get_blue_power(self):
-        im = self.optimizer.get_image()
-        power = self.optimizer.power_at_target(im) * self.optimizer.power_scaling_factor
+        try:
+            im = self.optimizer.get_image()
+            power = self.optimizer.power_at_target(im) * self.optimizer.power_scaling_factor
+        except Exception as e:
+            print(e)
+            power = -1
+
         return power
 
     def get_red_power(self):
@@ -70,7 +74,7 @@ class MovingAtmosphereExp(object):
         else:
             best_x = 5.87
             best_y = 9.32
-            start_x = 5.81
+            start_x = 5.8
             start_y = 9.275
             x_pixels = 3
             y_pixels = 3
@@ -101,6 +105,7 @@ class MovingAtmosphereExp(object):
             # points per second
             time.sleep(self.integration_time)
         self.result.saveto(self.result_path)
+        self.optimizer.slm.restore_position()
 
     def run(self):
         if not self.scan_mode:
@@ -112,13 +117,14 @@ class MovingAtmosphereExp(object):
         g = self.optimizer.optimize(method=Optimizer.PARTITIONING,
                                     iterations=(self.optimizer.macro_pixels_x_slm ** 2) * 200)
 
-        # TODO: check in lab comp. the params
-        RED_SAMPLE_DIST = 10
+        RED_SAMPLE_DIST = 20
 
         for i in range(self.N1):
             print(f"N1: {i}")
             also_red = i % RED_SAMPLE_DIST == 0
             self.do_iter(also_red=also_red)
+
+        self.result.N1 = self.get_time()
 
         for i in range(self.N2):
             print(f"N2: {i}")
@@ -126,10 +132,14 @@ class MovingAtmosphereExp(object):
             also_red = i % RED_SAMPLE_DIST == 0
             self.do_iter(also_red=also_red)
 
+        self.result.N2 = self.get_time()
+
         for i in range(self.N3):
             print(f"N3: {i}")
             also_red = i % RED_SAMPLE_DIST == 0
             self.do_iter(also_red=also_red)
+
+        self.result.N3 = self.get_time()
 
     def finish(self):
         self.motors.close()
