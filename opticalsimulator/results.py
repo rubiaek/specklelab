@@ -400,9 +400,8 @@ class DynamicDiffuserResult(object):
         else:
             raise Exception("how many dims are there??")
 
-        ax.axvline(x=self.N1, linestyle='--')
-        ax.axvline(x=self.N1+self.N2, linestyle='--')
-        ax.axvline(x=self.N1+self.N2+self.N3, linestyle='--')
+        ax.axvline(x=self.N1, linestyle='--', color='g')
+        ax.axvline(x=self.N2, linestyle='--', color='g')
 
         ax2 = ax.twinx()
         if blue_powers.ndim == 1:
