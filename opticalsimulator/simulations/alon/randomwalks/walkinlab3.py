@@ -102,7 +102,7 @@ def plot_phase_masks():
     pixels_y = 480 - 260
     borders = Borders(0, 0, pixels_x * pixel_size_x, pixels_y * pixel_size_y)
     slm = SimulationSLMDevice(borders, pixels_x, pixels_y)
-    put_bessel_on_slm(slm, alpha=50, sigma_y=0.3, sigma_x=0.01, d=130e-3, diffraction_angle=np.pi * 3 / 4, general_d=0,
+    put_bessel_on_slm(slm, alpha=60, sigma_y=0.6, sigma_x=0.001, d=150e-3, diffraction_angle=np.pi * 3 / 4, general_d=0,
                       global_phase=1.2)
     controller = SLMController(slm)
     fig, ax = controller.plot_phase_mask()
@@ -227,15 +227,19 @@ def propagate_bessel_photons():
 
 
 def calc_location_of_red():
-    beam_center_x, beam_center_y = 460, 370
-    bessel_center_x, bessel_center_y = 335, 252
+    beam_center_x, beam_center_y = 460, 375
+    bessel_center_x, bessel_center_y = 370, 380
 
     d = np.sqrt((beam_center_x - bessel_center_x) ** 2 + (beam_center_y - bessel_center_y) ** 2)
     PIXEL_TO_MILLIMETER = 4.8e-3
     mm_d = d * PIXEL_TO_MILLIMETER
     bx, by = 5.75, 9.75
-    red_x = bx + mm_d * np.sqrt(2)
-    red_y = by - mm_d * np.sqrt(2)
+    # red_x = bx + mm_d * np.sqrt(2)
+    # red_y = by - mm_d * np.sqrt(2)
+    angle = np.arctan2(bessel_center_y-beam_center_y, bessel_center_x-beam_center_x)
+    red_x = bx - mm_d * np.cos(angle)
+    red_y = by + mm_d * np.sin(angle)
+
     print(f'{red_x}, {red_y}')
 
 
@@ -246,5 +250,5 @@ def run_script():
 
 
 if __name__ == '__main__':
-    run_script()
-    # plot_phase_masks()
+    # run_script()
+    plot_phase_masks()

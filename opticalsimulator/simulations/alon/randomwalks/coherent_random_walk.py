@@ -46,6 +46,25 @@ def basic_propagation():
     plt.show()
 
 
+def basic_propagation1():
+    fig, axes = plt.subplots(1, 2)
+
+    borders = Borders(-1, -0.5, 1, 0.5)
+    x_pixels = 1000
+    y_pixels = 5
+
+    light_source = BesselInitialLight(alpha=60.0, sigma=0.6, wavelength=400e-6)
+    input_camera = BasicCamera('z=0 plane', axes[0])
+    z_scanner = ZScanner(800, 200, axes[1])
+
+    simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
+    simulator.add_device(input_camera)
+    simulator.add_device(z_scanner)
+    simulator.simulate()
+
+    plt.show()
+
+
 def basic_propagation_with_real_params():
     fig, axes = plt.subplots(1, 2)
 
@@ -53,7 +72,11 @@ def basic_propagation_with_real_params():
     x_pixels = 1000
     y_pixels = 5
 
-    light_source = BesselInitialLight(alpha=125.0, sigma=0.13, wavelength=633e-6)
+    # wavelength = 633e-6
+    # wavelength = 800e-6
+    wavelength = 400e-6
+
+    light_source = BesselInitialLight(alpha=60.0, sigma=0.6, wavelength=wavelength)
     input_camera = BasicCamera('z=0 plane', axes[0])
     z_scanner = ZScanner(25, 200, axes[1])
 
@@ -434,8 +457,8 @@ def test_encoding_method1():
 
 
 def main():
-    # basic_propagation()
-    basic_propagation_with_real_params()
+    basic_propagation1()
+    # basic_propagation_with_real_params()
     # simulate_using_slm_config3()
     # simulate_using_slm_config4()
     # simulate_using_slm_config5()

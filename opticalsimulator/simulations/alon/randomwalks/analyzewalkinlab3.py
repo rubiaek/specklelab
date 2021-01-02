@@ -222,6 +222,18 @@ class Analyzer(object):
             ax.set_ylabel('normalized intensity')
             fig.savefig(os.path.join(self.output_dir, f'fit_to_bessel-z={z:.3f}.png'))
 
+    def save_photons_vs_x(self, z=0):
+        scan = self._get_scan(z)
+        bessel = scan.coincidences[:, 0]
+        xs = self.scan_pixel_size * (np.arange(0, len(bessel)) - len(bessel) / 2)
+
+        fig, ax = plt.subplots()
+        assert isinstance(ax, matplotlib.axes.Axes)
+        ax.set_title(f'Total photons - integration time={self.integration_time}s')
+
+        ax.plot(xs, bessel)
+        fig.savefig(os.path.join(self.output_dir, f'photons-scan-z={z:.3f}.png'))
+
     def _get_scan(self, z) -> ScanResult:
         scan_name = f'{z:.3f}.scan'
         scan_path = os.path.join(self.results_dir, scan_name)
@@ -239,15 +251,18 @@ dir6 = '2020-11-13_16-28-30'
 dir7 = '2020-11-13_23-23-51'
 dir8 = '2020-11-14_02-35-45'
 dir9 = '2020-11-14_13-00-39'
+dir10 = '2020-12-08_22-32-09'
+dir11 = '2020-12-11_01-23-30'
+dir12 = '2020-12-11_11-14-16'
 
 
 def main():
     # analyzer = Analyzer(dir3, 650, 100, 0.05, bessel_alpha=30, bessel_sigma=0.6)
-    analyzer = Analyzer(dir4, 10, 100, 0.025, bessel_alpha=30, bessel_sigma=0.6, integration_time=120)
+    analyzer = Analyzer(dir12, 10, 100, 0.025, bessel_alpha=30, bessel_sigma=0.6, integration_time=120)
     # analyzer.save_photons_scan()
     # analyzer.show_photon_propagation()
     # analyzer.show_theoretical()
-    analyzer.fit_to_bessel()
+    analyzer.save_photons_vs_x(z=160)
     # analyzer = SingleSliceAnalyzer(dir4, 0.025, bessel_alpha=30, bessel_sigma=0.6, integration_time=120)
     # analyzer.show()
     plt.show()

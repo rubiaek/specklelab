@@ -87,7 +87,7 @@ class ZScanner(OpticalDevice):
 
         self.ax.set_title('propagation of light in free space')
         self.ax.set_xlabel('x')
-        self.ax.set_ylabel('z (direction of propagation')
+        self.ax.set_ylabel('z - direction of propagation')
 
         self.image = None
 
