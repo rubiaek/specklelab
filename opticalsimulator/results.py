@@ -85,6 +85,130 @@ class FullOptimizerExperimentResult(object):
 
         fig.show()
 
+    def show_fig3(self, fig4=True):
+        if not fig4:
+            fig, axes = plt.subplots(2, 2, constrained_layout=True)
+        else:
+            fig, axes = plt.subplots(3, 2, constrained_layout=True)
+
+        # Fix RED_X, RED_Y so we'll be around (0, 0)
+        RED_X = self.red_X - self.red_X.mean()
+        RED_Y = self.red_Y - self.red_Y.mean()
+
+        # Show red
+        my_mesh(RED_X, RED_Y, self.red_orig, axes[0, 0], c_label='photon pairs/sec')
+        axes[0, 0].set_title(f'R1')
+        axes[0,0].set_xlabel("x (mm)")
+        axes[0,0].set_ylabel("y (mm)")
+        axes[0, 0].invert_xaxis()
+
+        my_mesh(RED_X, RED_Y, self.red_speckles, axes[1, 0], c_label='photon pairs/sec')
+        axes[1, 0].set_title(f'R2')
+        axes[1,0].set_xlabel("x (mm)")
+        axes[1,0].set_ylabel("y (mm)")
+        axes[1, 0].invert_xaxis()
+
+        if fig4:
+            my_mesh(RED_X, RED_Y, self.red_fixed, axes[2, 0], c_label='photon pairs/sec')
+            axes[2, 0].set_title(f'R3')
+            axes[2, 0].set_xlabel("x (mm)")
+            axes[2, 0].set_ylabel("y (mm)")
+            axes[2, 0].invert_xaxis()
+
+        # Showing only relevant part of blue
+        # middle of beam
+        row_max, col_max = np.unravel_index(np.argmax(self.blue_orig, axis=None), self.blue_orig.shape)
+        xrange_in_um = np.abs(self.red_X[-1] - self.red_X[0]) * 1000
+        yrange_in_um = np.abs(self.red_Y[-1] - self.red_Y[0]) * 1000
+        x_pixels_cam = xrange_in_um / 4.8
+        y_pixels_cam = yrange_in_um / 4.8
+
+        # This is the right size in mms, with same size as red.
+        # Red features are twice as big so we half pixel number to have the same features in frame
+        x_pixels_cam /= 2
+        y_pixels_cam /= 2
+
+        x_pixels_to_side = int(x_pixels_cam / 2)
+        y_pixels_to_side = int(y_pixels_cam / 2)
+
+        blue_slice_of_interest = np.index_exp[row_max - y_pixels_to_side:row_max + y_pixels_to_side,
+                                 col_max - x_pixels_to_side:col_max + x_pixels_to_side]
+
+        # This works because of how my_mesh works, which actually cares only about dx, x[0], x[-1]
+        # + I suffer from L.A.Z.Y
+        BLUE_X = RED_X / 2
+        BLUE_Y = RED_Y / 2
+
+        blue_orig = self.blue_orig[blue_slice_of_interest]
+        my_mesh(BLUE_X, BLUE_Y, blue_orig, axes[0, 1], c_label='arbitrary units')
+        axes[0, 1].set_title('B1')
+        axes[0,1].set_xlabel("x (mm)")
+        axes[0,1].set_ylabel("y (mm)")
+
+        blue_speckles = self.blue_speckles[blue_slice_of_interest]
+        my_mesh(BLUE_X, BLUE_Y, blue_speckles, axes[1, 1], c_label='arbitrary units')
+        axes[1, 1].set_title('B2')
+        axes[1,1].set_xlabel("x (mm)")
+        axes[1,1].set_ylabel("y (mm)")
+
+        if fig4:
+            blue_fixed = self.blue_fixed[blue_slice_of_interest]
+            my_mesh(BLUE_X, BLUE_Y, blue_fixed, axes[2, 1], c_label='arbitrary units')
+            axes[2, 1].set_title('B3')
+            axes[2, 1].set_xlabel("x (mm)")
+            axes[2, 1].set_ylabel("y (mm)")
+
+        fig.show()
+        return fig
+
+    def show_fig5(self):
+        fig, axes = plt.subplots(1, 2, constrained_layout=True)
+
+        # Fix RED_X, RED_Y so we'll be around (0, 0)
+        RED_X = self.red_X - self.red_X.mean()
+        RED_Y = self.red_Y - self.red_Y.mean()
+
+        # Show red
+        my_mesh(RED_X, RED_Y, self.red_second_mode, axes[0], c_label='photon pairs/sec')
+        axes[0].set_title(f'R1')
+        axes[0].set_xlabel("x (mm)")
+        axes[0].set_ylabel("y (mm)")
+        axes[0].invert_xaxis()
+
+        # Showing only relevant part of blue
+        # middle of beam
+        row_max, col_max = np.unravel_index(np.argmax(self.blue_orig, axis=None), self.blue_orig.shape)
+        xrange_in_um = np.abs(self.red_X[-1] - self.red_X[0]) * 1000
+        yrange_in_um = np.abs(self.red_Y[-1] - self.red_Y[0]) * 1000
+        x_pixels_cam = xrange_in_um / 4.8
+        y_pixels_cam = yrange_in_um / 4.8
+
+        # This is the right size in mms, with same size as red.
+        # Red features are twice as big so we half pixel number to have the same features in frame
+        x_pixels_cam /= 2
+        y_pixels_cam /= 2
+
+        x_pixels_to_side = int(x_pixels_cam / 2)
+        y_pixels_to_side = int(y_pixels_cam / 2)
+
+        blue_slice_of_interest = np.index_exp[row_max - y_pixels_to_side:row_max + y_pixels_to_side,
+                                 col_max - x_pixels_to_side:col_max + x_pixels_to_side]
+
+        # This works because of how my_mesh works, which actually cares only about dx, x[0], x[-1]
+        # + I suffer from L.A.Z.Y
+        BLUE_X = RED_X / 2
+        BLUE_Y = RED_Y / 2
+
+        blue_second_mode = self.blue_second_mode[blue_slice_of_interest]
+        my_mesh(BLUE_X, BLUE_Y, blue_second_mode, axes[1], c_label='arbitrary units')
+        axes[1].set_title('B1')
+        axes[1].set_xlabel("x (mm)")
+        axes[1].set_ylabel("y (mm)")
+
+
+        fig.show()
+        return fig
+
     def show_second_mode(self):
         fig, axes = plt.subplots(1, 2)
 
@@ -410,6 +534,52 @@ class DynamicDiffuserResult(object):
             ax2.plot(blue_powers[:, 0], blue_powers[:, 1], 'b-')
         else:
             raise Exception("how many dims are there??")
+
+        fig.show()
+
+        return fig, ax
+
+    def show_fig6(self, conv_rect=False):
+        fig, ax = plt.subplots()
+
+        red_powers = np.array(self.red_powers)
+        blue_powers = np.array(self.blue_powers)
+
+        if red_powers.ndim == 1:
+            ax.plot(self.red_powers, 'r-')
+        elif red_powers.ndim == 2:
+            powers = red_powers[:, 1]
+            if conv_rect:
+                rect = np.ones(30)
+                powers = np.convolve(powers, rect, mode='same') / rect.size
+            lns1 = ax.plot(self.red_powers[:, 0], powers, 'r-', label='coincidence rate')
+
+        else:
+            raise Exception("how many dims are there??")
+
+        ax.axvline(x=self.N1, linestyle='--', color='g')
+        ax.axvline(x=self.N2, linestyle='--', color='p')
+
+        ax2 = ax.twinx()
+        if blue_powers.ndim == 1:
+            ax2.plot(blue_powers, 'b-')
+        elif blue_powers.ndim == 2:
+            powers = blue_powers[:, 1]
+            if conv_rect:
+                rect = np.ones(30)
+                powers = np.convolve(powers, rect, mode='same') / rect.size
+            lns2 = ax2.plot(blue_powers[:, 0], powers, 'b-', label='pump intensity')
+        else:
+            raise Exception("how many dims are there??")
+
+        if conv_rect:
+            lns = lns1 + lns2
+            labs = [l.get_label() for l in lns]
+            ax.legend(lns, labs, loc=0)
+
+        ax.set_xlabel('time (sec)')
+        ax.set_ylabel('Coincidence rate (pairs/sec)')
+        ax2.set_ylabel('pump intensity (arb. units)')
 
         fig.show()
 

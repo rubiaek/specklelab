@@ -44,7 +44,7 @@ def test_spiral():
         print(A, '\n')
 
 
-def my_mesh(X, Y, C, ax=None, clim=None):
+def my_mesh(X, Y, C, ax=None, clim=None, c_label=None):
     if ax is None:
         fig, ax = plt.subplots()
     if len(X) >= 2 and len(Y) >= 2:
@@ -56,7 +56,9 @@ def my_mesh(X, Y, C, ax=None, clim=None):
         im = ax.imshow(C)
     if clim:
         im.set_clim(*clim)
-    ax.figure.colorbar(im, ax=ax)
+    cbar = ax.figure.colorbar(im, ax=ax)
+    if c_label:
+        cbar.set_label(c_label)
     return im
 
 

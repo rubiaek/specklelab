@@ -10,7 +10,7 @@ from opticalsimulator.simulations.alon.randomwalks import fitter
 
 
 class BesselInitialLight(LightSource):
-    def __init__(self, alpha: float, sigma: float = 0, wavelength=1):
+    def __init__(self, alpha: float, sigma=0.0, wavelength=1.0):
         super().__init__(wavelength=wavelength)
         self.alpha = alpha
         self.sigma = sigma
