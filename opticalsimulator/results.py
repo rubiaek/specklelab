@@ -97,20 +97,20 @@ class FullOptimizerExperimentResult(object):
 
         # Show red
         my_mesh(RED_X, RED_Y, self.red_orig, axes[0, 0], c_label='photon pairs/sec')
-        axes[0, 0].set_title(f'R1')
+        axes[0, 0].set_title(f'(R1) Red no diffuser')
         axes[0,0].set_xlabel("x (mm)")
         axes[0,0].set_ylabel("y (mm)")
         axes[0, 0].invert_xaxis()
 
         my_mesh(RED_X, RED_Y, self.red_speckles, axes[1, 0], c_label='photon pairs/sec')
-        axes[1, 0].set_title(f'R2')
+        axes[1, 0].set_title(f'(R2) Red with diffuser')
         axes[1,0].set_xlabel("x (mm)")
         axes[1,0].set_ylabel("y (mm)")
         axes[1, 0].invert_xaxis()
 
         if fig4:
             my_mesh(RED_X, RED_Y, self.red_fixed, axes[2, 0], c_label='photon pairs/sec')
-            axes[2, 0].set_title(f'R3')
+            axes[2, 0].set_title(f'(R3) Red optimized')
             axes[2, 0].set_xlabel("x (mm)")
             axes[2, 0].set_ylabel("y (mm)")
             axes[2, 0].invert_xaxis()
@@ -141,20 +141,20 @@ class FullOptimizerExperimentResult(object):
 
         blue_orig = self.blue_orig[blue_slice_of_interest]
         my_mesh(BLUE_X, BLUE_Y, blue_orig, axes[0, 1], c_label='arbitrary units')
-        axes[0, 1].set_title('B1')
+        axes[0, 1].set_title('(B1) Pump no diffuser')
         axes[0,1].set_xlabel("x (mm)")
         axes[0,1].set_ylabel("y (mm)")
 
         blue_speckles = self.blue_speckles[blue_slice_of_interest]
         my_mesh(BLUE_X, BLUE_Y, blue_speckles, axes[1, 1], c_label='arbitrary units')
-        axes[1, 1].set_title('B2')
+        axes[1, 1].set_title('(B2) Pump with diffuser')
         axes[1,1].set_xlabel("x (mm)")
         axes[1,1].set_ylabel("y (mm)")
 
         if fig4:
             blue_fixed = self.blue_fixed[blue_slice_of_interest]
             my_mesh(BLUE_X, BLUE_Y, blue_fixed, axes[2, 1], c_label='arbitrary units')
-            axes[2, 1].set_title('B3')
+            axes[2, 1].set_title('(B3) Pump optimized')
             axes[2, 1].set_xlabel("x (mm)")
             axes[2, 1].set_ylabel("y (mm)")
 
@@ -548,27 +548,29 @@ class DynamicDiffuserResult(object):
         if red_powers.ndim == 1:
             ax.plot(self.red_powers, 'r-')
         elif red_powers.ndim == 2:
+            red_times = red_powers[:, 0] / 3600
             powers = red_powers[:, 1]
             if conv_rect:
                 rect = np.ones(30)
                 powers = np.convolve(powers, rect, mode='same') / rect.size
-            lns1 = ax.plot(self.red_powers[:, 0], powers, 'r-', label='coincidence rate')
+            lns1 = ax.plot(red_times, powers, 'r-', label='coincidence rate')
 
         else:
             raise Exception("how many dims are there??")
 
-        ax.axvline(x=self.N1, linestyle='--', color='g')
-        ax.axvline(x=self.N2, linestyle='--', color='p')
+        ax.axvline(x=self.N1 / 3600, linestyle='--', color='g')
+        ax.axvline(x=self.N2 / 3600, linestyle='--', color='g')
 
         ax2 = ax.twinx()
         if blue_powers.ndim == 1:
             ax2.plot(blue_powers, 'b-')
         elif blue_powers.ndim == 2:
+            blue_times = blue_powers[:, 0] / 3600
             powers = blue_powers[:, 1]
             if conv_rect:
                 rect = np.ones(30)
                 powers = np.convolve(powers, rect, mode='same') / rect.size
-            lns2 = ax2.plot(blue_powers[:, 0], powers, 'b-', label='pump intensity')
+            lns2 = ax2.plot(blue_times, powers, 'b-', label='pump intensity')
         else:
             raise Exception("how many dims are there??")
 
@@ -577,7 +579,7 @@ class DynamicDiffuserResult(object):
             labs = [l.get_label() for l in lns]
             ax.legend(lns, labs, loc=0)
 
-        ax.set_xlabel('time (sec)')
+        ax.set_xlabel('time (hr)')
         ax.set_ylabel('Coincidence rate (pairs/sec)')
         ax2.set_ylabel('pump intensity (arb. units)')
 

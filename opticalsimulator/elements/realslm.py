@@ -32,7 +32,8 @@ configs = {
         'alpha': 270,  # for 808nm, extrapolated from the data sheet.
         'geometry': '636x512+0+0',
         'monitor': 2,  # If using slmpy
-        'active_mask_slice': np.index_exp[312:582, 323:473]
+        'active_mask_slice': np.index_exp[0:1024, 0:1272]
+        # 'active_mask_slice': np.index_exp[312:582, 323:473]
     }
 }
 
