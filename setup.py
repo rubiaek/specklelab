@@ -2,7 +2,8 @@ import setuptools
 
 setuptools.setup(
     name="specklelab",
-    version="0.1",
+    version="1.0",
     packages=setuptools.find_packages(),
-    scripts=['opticalsimulator/simulations/ronen/less_important/show_scan_result.py']
+    install_requires=['numpy', 'scipy', 'matplotlib', 'uncertainties', 'cv2'],
+    scripts=['opticallab/projects/ronen/less_important/show_scan_result.py']
 )
