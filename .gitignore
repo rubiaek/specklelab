@@ -1,8 +1,9 @@
 .idea
-pycache 
+pycache
 *.pyc 
 .ipynb_checkpoints/
 *.lyx~
 *.lyx\~
 *.lyx#
 *.asv
+*.egg-info/
