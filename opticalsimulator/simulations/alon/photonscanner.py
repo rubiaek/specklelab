@@ -85,8 +85,8 @@ class PhotonScanner(object):
                         s1, s2, coincidence = \
                             s1 * self.integration_time, s2 * self.integration_time, coincidence * self.integration_time
                     self.single1s[i, j], self.single2s[i, j], self.coincidences[i, j] = s1, s2, coincidence
-                    logger.debug(f'pix: {i}, {j}. Singles1: {self.single1s[i, j]}. '
-                                 f'Singles2: {self.single2s[i, j]}. Coincidence: {self.coincidences[i, j]}.')
+                    logger.debug(f'pix: {i}, {j}. Singles1: {self.single1s[i, j]:.3f}. '
+                                 f'Singles2: {self.single2s[i, j]:.3f}. Coincidence: {self.coincidences[i, j]:.3f}.')
 
                     count += 1
                     if count % 5 == 0:

@@ -60,7 +60,7 @@ class PhotonCounter(object):
             raw += self.ser.read_all()
             time.sleep(2.5 * self.SEC_PER_PKT)
             if time.time() - start > self.integration_time * 2:
-                print('Error, not enough info comming in from serial')
+                print('Error, not enough info coming in from serial')
                 break
 
         return self._parse(raw)
