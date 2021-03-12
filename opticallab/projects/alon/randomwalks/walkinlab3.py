@@ -18,21 +18,21 @@ import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
-from opticallab.opticalsimulator import Borders, VimbaCamera
+from opticallab.devices.realcamera import VimbaCamera
+from opticallab.devices.slm.basedevice import BaseSLMDevice
+from opticallab.devices.slm.labslm import get_slm_device
+from opticallab.devices.slm.lcosdevice import LCoSSLMDevice
+from opticallab.devices.slm.monitorimagewriter import MonitorImageWriter
+from opticallab.devices.slm.simulationdevice import SimulationSLMDevice
+from opticallab.devices.slm.slmcontroller import SLMController
+from opticallab.opticalsimulator.general import Borders
 from opticallab.projects.alon import runutils
-from opticallab.projects.alon import Encoder
-from opticallab.opticalsimulator.simulations import BaseSLMDevice
+from opticallab.projects.alon.randomwalks.general_function_encoder import Encoder
 
 try:
-    from opticallab.opticalsimulator.simulations import PhotonScanner
+    from opticallab.projects.alon.photonscanner import PhotonScanner
 except ImportError:
     print("can't scan photons")
-
-from opticallab.opticalsimulator.simulations import get_slm_device
-from opticallab.devices.slm.lcosdevice import LCoSSLMDevice
-from opticallab.opticalsimulator.simulations import MonitorImageWriter
-from opticallab.opticalsimulator.simulations import SimulationSLMDevice
-from opticallab.opticalsimulator.simulations import SLMController
 
 f = 300
 wavelength = 404e-6
@@ -236,7 +236,7 @@ def calc_location_of_red():
     bx, by = 5.75, 9.75
     # red_x = bx + mm_d * np.sqrt(2)
     # red_y = by - mm_d * np.sqrt(2)
-    angle = np.arctan2(bessel_center_y-beam_center_y, bessel_center_x-beam_center_x)
+    angle = np.arctan2(bessel_center_y - beam_center_y, bessel_center_x - beam_center_x)
     red_x = bx - mm_d * np.cos(angle)
     red_y = by + mm_d * np.sin(angle)
 

@@ -11,12 +11,12 @@ import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
-from opticallab.opticalsimulator import Borders, BasicCamera, ZScanner, OpticalSystem, \
+from opticallab.opticalsimulator.elements import Borders, BasicCamera, ZScanner, OpticalSystem, \
     GaussianLightSource, SLMMask, FourierLens, AngularMomentumPropagator
 from opticallab.projects.alon.randomwalks import general_function_encoder
-from opticallab.projects.alon import encode_function_on_slm, \
+from opticallab.projects.alon.randomwalks.general_function_encoder import encode_function_on_slm, \
     get_phases_for_slm4
-from opticallab.opticalsimulator.simulations import BesselInitialLight, FieldCropper, FieldCamera, \
+from opticallab.projects.alon.randomwalks.utils import BesselInitialLight, FieldCropper, FieldCamera, \
     analyse_z0_field
 
 should_analyse_z0_field = True

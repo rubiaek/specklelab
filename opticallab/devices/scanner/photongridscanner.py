@@ -2,13 +2,18 @@ import contextlib
 import logging.handlers
 import os
 
+import matplotlib.figure
+import matplotlib.axes
 import matplotlib.pyplot as plt
 import numpy as np
+import typing
+
+from opticallab.devices.motor import ThorLabsMotors
 from opticallab.devices.photon_counter import PhotonCounter
+from opticallab.devices.scanner import griditerators, gridscan
 from opticallab.devices.scanner.griditerators import GridIterator
 from opticallab.devices.scanner.gridscan import GridScan
 from opticallab.opticalsimulator.general import Borders
-from opticallab.devices.motor import ThorLabsMotors
 
 logger = logging.getLogger('lab.scanner')
 
@@ -89,6 +94,35 @@ def scan_XY(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x
 
         scanner = SimpleScanner(ms, ph, scan, scan_path, iterator)
         scanner.scan()
+
+
+def show_XY_results(path, show_singles=False, title='') -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
+    scan = gridscan.load_results(path)
+    fig, ax = plt.subplots()
+    assert isinstance(ax, matplotlib.axes.Axes)
+    ax.set_title(f'Coincidences {title}')
+    _mesh_plot(ax, scan.xs, scan.ys, scan.coincidences[0, :, :])
+    fig.show()
+
+    if show_singles:
+        fig, axes = plt.subplots(1, 2)
+        _mesh_plot(axes[0], scan.xs, scan.ys, scan.single1s[0, :, :])
+        _mesh_plot(axes[1], scan.xs, scan.ys, scan.single2s[0, :, :])
+
+        axes[0].set_title(f'Single counts 1 {title}')
+        axes[1].set_title(f'Single counts 2 {title}')
+        fig.show()
+    return fig, ax
+
+
+def _mesh_plot(ax, xs, ys, data, c_label=None):
+    # im = ax.pcolormesh(xs, ys, data, vmin=0, shading='auto')
+    # The good thing about pcolorfast is that the values are shown in text when the mouse hovers on a pixel
+    im = ax.pcolorfast(xs, ys, data, vmin=0)
+    ax.invert_yaxis()  # This is useful for the image to be the same as in the camera
+    cbar = ax.figure.colorbar(im, ax=ax)
+    if c_label:
+        cbar.set_label(c_label)
 
 
 @contextlib.contextmanager

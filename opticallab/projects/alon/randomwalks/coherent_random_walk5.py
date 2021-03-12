@@ -7,13 +7,13 @@ import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
-from opticallab.opticalsimulator import Borders, BasicCamera, OpticalSystem, \
+from opticallab.devices.slm.basedevice import BaseSLMDevice
+from opticallab.devices.slm.simulationdevice import SimulationSLMDevice
+from opticallab.devices.slm.slmcontroller import SLMController
+from opticallab.opticalsimulator.elements import Borders, BasicCamera, OpticalSystem, \
     GaussianLightSource, FourierLens, AngularMomentumPropagator
-from opticallab.projects.alon import Encoder
-from opticallab.opticalsimulator.simulations import FieldCamera, FieldCropper, analyse_z0_field
-from opticallab.opticalsimulator.simulations import BaseSLMDevice
-from opticallab.opticalsimulator.simulations import SimulationSLMDevice
-from opticallab.opticalsimulator.simulations import SLMController
+from opticallab.projects.alon.randomwalks.general_function_encoder import Encoder
+from opticallab.projects.alon.randomwalks.utils import FieldCamera, FieldCropper, analyse_z0_field
 
 wavelength = 633e-6
 

@@ -15,11 +15,11 @@ import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
-from opticallab.opticalsimulator import Borders, BasicCamera, ZScanner, OpticalSystem, \
+from opticallab.opticalsimulator.elements import Borders, BasicCamera, ZScanner, OpticalSystem, \
     GaussianLightSource, SLMMask, FourierLens, AngularMomentumPropagator, Mask
 from opticallab.projects.alon.randomwalks import general_function_encoder
-from opticallab.projects.alon import encode_function_on_slm
-from opticallab.opticalsimulator.simulations import FieldCamera, FieldCropper, AmplitudeFlattener, \
+from opticallab.projects.alon.randomwalks.general_function_encoder import encode_function_on_slm
+from opticallab.projects.alon.randomwalks.utils import FieldCamera, FieldCropper, AmplitudeFlattener, \
     analyse_z0_field
 
 wavelength = 633e-6

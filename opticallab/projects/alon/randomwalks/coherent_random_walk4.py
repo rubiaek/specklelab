@@ -6,11 +6,11 @@ import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
+from opticallab.devices.slm.simulationdevice import SimulationSLMDevice
 from opticallab.opticalsimulator.elements import Borders, BasicCamera, ZScanner, OpticalSystem, \
     GaussianLightSource, SLMMask, FourierLens, AngularMomentumPropagator
 from opticallab.projects.alon.randomwalks.general_function_encoder import Encoder
 from opticallab.projects.alon.randomwalks.utils import FieldCamera, FieldCropper, analyse_z0_field
-from opticallab.devices.slm.simulationdevice import SimulationSLMDevice
 
 wavelength = 633e-6
 

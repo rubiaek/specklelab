@@ -8,7 +8,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pyperclip
 
-from opticallab.opticalsimulator.simulations import my_mesh
+from opticallab.projects.ronen.misc_utils import my_mesh
 
 LOGS_DIR = "C:\\temp"
 
@@ -98,14 +98,14 @@ class FullOptimizerExperimentResult(object):
         # Show red
         my_mesh(RED_X, RED_Y, self.red_orig, axes[0, 0], c_label='photon pairs/sec')
         axes[0, 0].set_title(f'(R1) Red no diffuser')
-        axes[0,0].set_xlabel("x (mm)")
-        axes[0,0].set_ylabel("y (mm)")
+        axes[0, 0].set_xlabel("x (mm)")
+        axes[0, 0].set_ylabel("y (mm)")
         axes[0, 0].invert_xaxis()
 
         my_mesh(RED_X, RED_Y, self.red_speckles, axes[1, 0], c_label='photon pairs/sec')
         axes[1, 0].set_title(f'(R2) Red with diffuser')
-        axes[1,0].set_xlabel("x (mm)")
-        axes[1,0].set_ylabel("y (mm)")
+        axes[1, 0].set_xlabel("x (mm)")
+        axes[1, 0].set_ylabel("y (mm)")
         axes[1, 0].invert_xaxis()
 
         if fig4:
@@ -142,14 +142,14 @@ class FullOptimizerExperimentResult(object):
         blue_orig = self.blue_orig[blue_slice_of_interest]
         my_mesh(BLUE_X, BLUE_Y, blue_orig, axes[0, 1], c_label='arbitrary units')
         axes[0, 1].set_title('(B1) Pump no diffuser')
-        axes[0,1].set_xlabel("x (mm)")
-        axes[0,1].set_ylabel("y (mm)")
+        axes[0, 1].set_xlabel("x (mm)")
+        axes[0, 1].set_ylabel("y (mm)")
 
         blue_speckles = self.blue_speckles[blue_slice_of_interest]
         my_mesh(BLUE_X, BLUE_Y, blue_speckles, axes[1, 1], c_label='arbitrary units')
         axes[1, 1].set_title('(B2) Pump with diffuser')
-        axes[1,1].set_xlabel("x (mm)")
-        axes[1,1].set_ylabel("y (mm)")
+        axes[1, 1].set_xlabel("x (mm)")
+        axes[1, 1].set_ylabel("y (mm)")
 
         if fig4:
             blue_fixed = self.blue_fixed[blue_slice_of_interest]
@@ -204,7 +204,6 @@ class FullOptimizerExperimentResult(object):
         axes[1].set_title('B1')
         axes[1].set_xlabel("x (mm)")
         axes[1].set_ylabel("y (mm)")
-
 
         fig.show()
         return fig

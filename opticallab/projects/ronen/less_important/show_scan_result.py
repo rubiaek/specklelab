@@ -1,9 +1,10 @@
-import matplotlib as mpl
-import matplotlib.pyplot as plt
-from opticallab.opticalsimulator import ScanResult
-
 import os
 import sys
+
+import matplotlib as mpl
+import matplotlib.pyplot as plt
+
+from opticallab.projects.ronen.results import ScanResult
 
 try:
     mpl.use('QT5Agg')

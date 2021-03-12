@@ -26,13 +26,14 @@ class GridScan(object):
 def load_results(path) -> GridScan:
     with open(path, 'rb') as f:
         data = np.load(f, allow_pickle=True)
-    return GridScan(data['coincidences'],
+        scan = GridScan(data['coincidences'],
                     data['single1s'],
                     data['single2s'],
-                    data['X'],
-                    data['Y'],
-                    data['Z'],
+                    data['xs'],
+                    data['ys'],
+                    data['zs'],
                     data['integration_time'])
+    return scan
 
 
 def create_empty_grid_scan(xs, ys, zs, integration_time):

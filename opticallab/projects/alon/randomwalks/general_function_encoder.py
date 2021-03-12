@@ -20,8 +20,8 @@ from matplotlib import pyplot as plt
 from scipy.interpolate import interp1d
 from scipy.optimize import fsolve
 
-from opticallab.opticalsimulator import SLMMask
-from opticallab.opticalsimulator.simulations import BaseSLMDevice
+from opticallab.devices.slm.basedevice import BaseSLMDevice
+from opticallab.opticalsimulator.slmmask import SLMMask
 
 should_plot = False
 

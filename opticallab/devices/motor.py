@@ -1,6 +1,7 @@
 import time
 
 import numpy as np
+
 from opticallab.projects.ronen.misc_utils import spiral_motor
 
 SERIAL_PORT = "COM13"
@@ -70,20 +71,28 @@ class ZaberMotors(object):
         self.con.close()
 
 
-try:
-    import thorlabs_apt as apt
-    # If python crashes - open the kinesis program and close it.
-except ImportError:
-    print('cant use thorlabs apt')
-
-
 class ThorLabsMotors(object):
     """All units here are in mm"""
+    _apt = None
 
     def __init__(self, xyz=True):
+
+        # Note: This import takes time, so it is better to do it only when it is really necessary
+        try:
+            import thorlabs_apt as apt
+            # If python crashes - open the kinesis program and close it.
+        except ImportError:
+            raise RuntimeError('cant use thorlabs apt')
+
+        self._apt = apt
+
         apt.core._cleanup()
         apt.core._lib = apt.core._load_library()
         self.serials = apt.list_available_devices()
+
+        if len(self.serials) == 0:
+            raise RuntimeError("There are no available motors. "
+                               "Make sure that the motors are connected and that no other program is using them")
 
         self.xyz = xyz
         if xyz:
@@ -149,7 +158,7 @@ class ThorLabsMotors(object):
             cur_y = dy
             # yield
 
-    @staticmethod
-    def close():
+    def close(self):
+        apt = self._apt
         apt.core._cleanup()
         apt.core._lib = apt.core._load_library()
