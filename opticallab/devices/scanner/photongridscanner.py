@@ -1,12 +1,12 @@
 import contextlib
 import logging.handlers
 import os
+import typing
 
-import matplotlib.figure
 import matplotlib.axes
+import matplotlib.figure
 import matplotlib.pyplot as plt
 import numpy as np
-import typing
 
 from opticallab.devices.motor import ThorLabsMotors
 from opticallab.devices.photon_counter import PhotonCounter
@@ -119,7 +119,11 @@ def _mesh_plot(ax, xs, ys, data, c_label=None):
     # im = ax.pcolormesh(xs, ys, data, vmin=0, shading='auto')
     # The good thing about pcolorfast is that the values are shown in text when the mouse hovers on a pixel
     im = ax.pcolorfast(xs, ys, data, vmin=0)
-    ax.invert_yaxis()  # This is useful for the image to be the same as in the camera
+
+    # This is useful for the image to be the same as in the camera
+    # ax.invert_yaxis()
+    # ax.invert_xaxis()
+
     cbar = ax.figure.colorbar(im, ax=ax)
     if c_label:
         cbar.set_label(c_label)
