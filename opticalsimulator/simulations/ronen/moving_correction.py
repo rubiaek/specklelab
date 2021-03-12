@@ -11,8 +11,7 @@ class MovingAtmosphereExp(object):
     result_path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.ddr'
     optimizer_path = fr'C:\Users\Owner\Google Drive\People\Ronen\results\temp\\{int(time.time())}dynamic_diffuser.optimizer'
 
-    def __init__(self, N1=100, N2=4000, N3=1500, integration_time=3, scan_mode=True):
-        # TODO: check in lab comp. the params
+    def __init__(self, N1=500, N2=2000, N3=2000, integration_time=3, scan_mode=True):
         self.N1 = N1
         self.N2 = N2
         self.N3 = N3
@@ -100,10 +99,7 @@ class MovingAtmosphereExp(object):
         self.result.blue_powers.append((self.get_time(), self.get_blue_power()))
         if also_red:
             self.result.red_powers.append((self.get_time(), self.get_red_power()))
-        else:
-            # Sleep some so when we don't scan red (which takes approx. 9X(integration_time+1)) we won't measure 100
-            # points per second
-            time.sleep(self.integration_time)
+
         self.result.saveto(self.result_path)
         self.optimizer.slm.restore_position()
 
@@ -117,27 +113,35 @@ class MovingAtmosphereExp(object):
         g = self.optimizer.optimize(method=Optimizer.PARTITIONING,
                                     iterations=(self.optimizer.macro_pixels_x_slm ** 2) * 200)
 
-        RED_SAMPLE_DIST = 20
+        RED_SAMPLE_DIST = 30
 
-        for i in range(self.N1):
-            print(f"N1: {i}")
-            also_red = i % RED_SAMPLE_DIST == 0
+        counter = 0
+        while self.get_time() < self.N1:
+            counter += 1
+            print(f"counter: {counter}")
+            also_red = counter % RED_SAMPLE_DIST == 0
             self.do_iter(also_red=also_red)
+            if not also_red:
+                time.sleep(5)
 
         self.result.N1 = self.get_time()
 
-        for i in range(self.N2):
-            print(f"N2: {i}")
+        while self.get_time() < (self.N1 + self.N2):
+            counter += 1
+            print(f"counter: {counter}")
             next(g)  # Does the optimize step
-            also_red = i % RED_SAMPLE_DIST == 0
+            also_red = counter % RED_SAMPLE_DIST == 0
             self.do_iter(also_red=also_red)
 
         self.result.N2 = self.get_time()
 
-        for i in range(self.N3):
-            print(f"N3: {i}")
-            also_red = i % RED_SAMPLE_DIST == 0
+        while self.get_time() < (self.N1 + self.N2 + self.N3):
+            counter += 1
+            print(f"counter: {counter}")
+            also_red = counter % RED_SAMPLE_DIST == 0
             self.do_iter(also_red=also_red)
+            if not also_red:
+                time.sleep(5)
 
         self.result.N3 = self.get_time()
 
@@ -146,6 +150,6 @@ class MovingAtmosphereExp(object):
 
 
 if __name__ == "__main__":
-    exp = MovingAtmosphereExp()
+    exp = MovingAtmosphereExp(N1=60*60, N2=60*60*3, N3=60*60*3, scan_mode=False, integration_time=60)
     exp.run()
     exp.finish()
