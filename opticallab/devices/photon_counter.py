@@ -1,7 +1,10 @@
+import logging
 import time
 
 import numpy as np
 import serial
+
+logger = logging.getLogger('lab.photoncounter')
 
 
 class PhotonCounter(object):
@@ -60,6 +63,7 @@ class PhotonCounter(object):
             raw += self.ser.read_all()
             time.sleep(2.5 * self.SEC_PER_PKT)
             if time.time() - start > self.integration_time * 2:
+                logger.warning('Error, not enough info coming in from serial')
                 print('Error, not enough info coming in from serial')
                 break
 

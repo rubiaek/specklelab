@@ -7,7 +7,6 @@ import matplotlib.axes
 import matplotlib.figure
 import matplotlib.pyplot as plt
 import numpy as np
-
 from opticallab.devices.motor import ThorLabsMotors
 from opticallab.devices.photon_counter import PhotonCounter
 from opticallab.devices.scanner import griditerators, gridscan
@@ -65,9 +64,15 @@ class SimpleScanner(object):
 
 
 def scan_XY(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y, z,
-            run_name, results_dir, order='x+y+z+'):
+            run_name, results_dir, order='x+y+z-'):
+    scan_XYZ(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y, [z],
+             run_name, results_dir, order)
+
+
+def scan_XYZ(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y, zs,
+             run_name, results_dir, order='x+y+z-'):
     with get_photon_motors(integration_time) as (ph, ms):
-        logger.info('starting scan')
+        logger.info('Start scanning')
 
         results_dir = results_dir
         scan_path = os.path.join(results_dir, run_name)
@@ -79,18 +84,19 @@ def scan_XY(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x
         logger.debug(f'Center at {scanning_borders.center_x}X{scanning_borders.center_y}')
         logger.debug(f'pixel_size {pixel_size_x}X{pixel_size_y}')
         logger.debug(f'pixels: {x_pixels}X{y_pixels}')
-        logger.debug(f'z={z}')
+        logger.debug(f'zs={zs}')
         logger.debug(f'Integration time: {integration_time}[s]')
-        logger.debug(f'scan results path: {scan_path}')
+        logger.info(f'scan results path: {scan_path}')
 
         xs = start_x + pixel_size_x * np.arange(x_pixels)
         ys = start_y + pixel_size_y * np.arange(y_pixels)
-        scan = gridscan.create_empty_grid_scan(xs, ys, [z], integration_time)
+        scan = gridscan.create_empty_grid_scan(xs, ys, zs, integration_time)
 
+        zs_pixels = len(zs)
         if order == 'spiral':
-            iterator = griditerators.SpiralIterator(x_pixels, y_pixels, 1)
+            iterator = griditerators.SpiralIterator(x_pixels, y_pixels, zs_pixels)
         else:
-            iterator = griditerators.AxisIterator(x_pixels, y_pixels, 1, order)
+            iterator = griditerators.AxisIterator(x_pixels, y_pixels, zs_pixels, order)
 
         scanner = SimpleScanner(ms, ph, scan, scan_path, iterator)
         scanner.scan()

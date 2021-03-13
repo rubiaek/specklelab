@@ -2,7 +2,8 @@ import numpy as np
 
 
 class GridScan(object):
-    def __init__(self, coincidences, single1s, single2s, xs, ys, zs, integration_time):
+    def __init__(self, coincidences: np.ndarray, single1s: np.ndarray, single2s: np.ndarray,
+                 xs: np.ndarray, ys: np.ndarray, zs: np.ndarray, integration_time: float):
         self.coincidences = coincidences
         self.single1s = single1s
         self.single2s = single2s
@@ -27,12 +28,12 @@ def load_results(path) -> GridScan:
     with open(path, 'rb') as f:
         data = np.load(f, allow_pickle=True)
         scan = GridScan(data['coincidences'],
-                    data['single1s'],
-                    data['single2s'],
-                    data['xs'],
-                    data['ys'],
-                    data['zs'],
-                    data['integration_time'])
+                        data['single1s'],
+                        data['single2s'],
+                        data['xs'],
+                        data['ys'],
+                        data['zs'],
+                        data['integration_time'])
     return scan
 
 
