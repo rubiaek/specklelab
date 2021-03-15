@@ -1,8 +1,9 @@
 import os
 import time
-from opticalsimulator import RealSLMDevice, VimbaCamera
+from opticalsimulator.elements.realslm import RealSLMDevice
+from opticalsimulator.elements.realcamera import VimbaCamera
 
-BASE_PATH = "C:\\temp\\"
+BASE_PATH = r'C:\Users\Owner\Google Drive\People\Ronen\results\temp'
 
 slm1 = RealSLMDevice(1)
 slm2 = RealSLMDevice(2, use_mirror=True)

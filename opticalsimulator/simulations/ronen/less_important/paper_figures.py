@@ -1,3 +1,4 @@
+import os
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -6,6 +7,7 @@ from opticalsimulator.results import FullOptimizerExperimentResult, DynamicDiffu
 
 import matplotlib as mpl
 
+from simulations.ronen.misc_utils import my_mesh
 
 mpl.use('QT5Agg')
 
@@ -106,10 +108,67 @@ def fig2():
     fig.savefig(FIG2_OUT_PATH)
 
 
+def new_fig2():
+    # NEW_FIG_2_DATA_DIR_PATH = r"C:\Temp\2021.03.15\6"
+    NEW_FIG_2_DATA_DIR_PATH = r"C:\Users\ronen\Google Drive (complexphoton@mail.huji.ac.il)\People\Ronen\results\2021-03-15\9"
+    # NEW_FIG_2_DATA_DIR_PATH = r"C:\ronen\HUJI\Amirim\Paper\Data For Figures\new_fig_2"
+    NEW_FIG_2_OUT_PATH = r"C:\ronen\HUJI\Amirim\Paper\Lyx Figures\Figure 2 new - phase screens.png"
+
+    plt.rcParams.update({'font.size': 14})
+    plt.rcParams["figure.figsize"] = (7, 4.5)
+
+    fig, axes = plt.subplots(2, 2, constrained_layout=True)
+    d = 70
+    # Take only relevant part of phase mask
+    A1 = np.load(os.path.join(NEW_FIG_2_DATA_DIR_PATH, 'gauss_diffuser_phase.diffuser'))['diffuser'][315+d:485+d, 325:470]
+    A2 = np.load(os.path.join(NEW_FIG_2_DATA_DIR_PATH, 'kolmogorov_diffuser_phase.clouds'))['diffuser'][315+d:485+d, 325:470]
+
+    im1 = axes[0, 0].imshow(A1, cmap='gray')
+    im2 = axes[0, 1].imshow(A2, cmap='gray')
+    cb1 = fig.colorbar(im1, ax=axes[0, 0])
+    cb2 = fig.colorbar(im2, ax=axes[0, 1])
+    cb1.set_label("Phase (Rad)")
+    cb2.set_label("Phase (Rad)")
+    axes[0, 0].set_title('(A1) Gaussian screen')
+    axes[0, 1].set_title('(B1) Kolmogorov screen')
+
+    axes[0, 0].get_xaxis().set_visible(False)
+    axes[0, 0].get_yaxis().set_visible(False)
+    axes[0, 1].get_xaxis().set_visible(False)
+    axes[0, 1].get_yaxis().set_visible(False)
+
+    B1 = np.load(os.path.join(NEW_FIG_2_DATA_DIR_PATH, 'gauss_speckles_cam.cam'))['image'][200:420, 440:660]
+    B2 = np.load(os.path.join(NEW_FIG_2_DATA_DIR_PATH, 'kolmogorov_speckles_cam.cam'))['image'][200:420, 440:660]
+
+    x_pixels, y_pixels = B1.shape
+    # each pixel is 4.8 um = 4.8e-3 mm
+    BLUE_X = np.linspace(0, x_pixels * 4.8e-3, x_pixels)
+    BLUE_X -= np.mean(BLUE_X)
+    BLUE_Y = np.linspace(0, y_pixels * 4.8e-3, y_pixels)
+    BLUE_Y -= np.mean(BLUE_Y)
+
+    my_mesh(BLUE_X, BLUE_Y, B1, axes[1, 0], c_label='arbitrary units')
+    my_mesh(BLUE_X, BLUE_Y, B2, axes[1, 1], c_label='arbitrary units')
+
+    axes[1, 0].set_title('(A2) Gaussian speckles')
+    axes[1, 1].set_title('(B2) Kolmogorov speckles')
+
+    axes[1, 0].set_xlabel("x (mm)")
+    axes[1, 0].set_ylabel("y (mm)")
+    axes[1, 1].set_xlabel("x (mm)")
+    axes[1, 1].set_ylabel("y (mm)")
+
+    fig.show()
+
+    plt.show()
+    fig.savefig(NEW_FIG_2_OUT_PATH)
+
+
 if __name__ == "__main__":
     # fig3()
     # fig4()
     # fig5()
     # fig6()
     # create_fig2_data()
-    fig2()
+    # fig2()
+    new_fig2()
