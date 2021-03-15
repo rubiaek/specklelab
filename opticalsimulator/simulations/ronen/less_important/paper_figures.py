@@ -47,6 +47,7 @@ def fig4():
 
 
 def fig5():
+    plt.rcParams["figure.figsize"] = (6.75, 2.1)
     r = FullOptimizerExperimentResult()
     r.loadfrom(FIG5_DATA_PATH)
     fig = r.show_fig5()
@@ -79,7 +80,7 @@ def create_fig2_data():
 
 def fig2():
     plt.rcParams.update({'font.size': 14})
-    plt.rcParams["figure.figsize"] = (8, 3)
+    plt.rcParams["figure.figsize"] = (8, 2.5)
 
     fig, axes = plt.subplots(1, 2, constrained_layout=True)
     A1 = np.load(FIG2_DATA1_PATH)['diffuser']
@@ -91,8 +92,8 @@ def fig2():
     cb2 = fig.colorbar(im2, ax=axes[1])
     cb1.set_label("Phase (Rad)")
     cb2.set_label("Phase (Rad)")
-    axes[0].set_title('A')
-    axes[1].set_title('B')
+    axes[0].set_title('(A) Gaussian')
+    axes[1].set_title('(B) Kolmogorov')
 
     axes[0].get_xaxis().set_visible(False)
     axes[0].get_yaxis().set_visible(False)
@@ -109,6 +110,6 @@ if __name__ == "__main__":
     # fig3()
     # fig4()
     # fig5()
-    fig6()
+    # fig6()
     # create_fig2_data()
-    # fig2()
+    fig2()
