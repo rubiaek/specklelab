@@ -161,6 +161,31 @@ class FullOptimizerExperimentResult(object):
         fig.show()
         return fig
 
+    def show_nano(self):
+
+        fig, axes = plt.subplots(2, 1, constrained_layout=True)
+
+        # Fix RED_X, RED_Y so we'll be around (0, 0)
+        RED_X = self.red_X - self.red_X.mean()
+        RED_Y = self.red_Y - self.red_Y.mean()
+
+        # Show red
+        my_mesh(RED_X, RED_Y, self.red_speckles, axes[0], c_label='photon pairs/sec')
+        axes[0].set_title(f'Correlations Before Opt.')
+        axes[0].set_xlabel("x (mm)")
+        axes[0].set_ylabel("y (mm)")
+        axes[0].invert_xaxis()
+
+
+        my_mesh(RED_X, RED_Y, self.red_fixed, axes[1], c_label='photon pairs/sec')
+        axes[1].set_title(f'Correlations After Opt.')
+        axes[1].set_xlabel("x (mm)")
+        axes[1].set_ylabel("y (mm)")
+        axes[1].invert_xaxis()
+        fig.show()
+
+        return fig
+
     def show_fig5(self):
         fig, axes = plt.subplots(1, 2, constrained_layout=True)
 

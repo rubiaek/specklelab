@@ -120,8 +120,8 @@ def new_fig2():
     fig, axes = plt.subplots(2, 2, constrained_layout=True)
     d = 70
     # Take only relevant part of phase mask
-    A1 = np.load(os.path.join(NEW_FIG_2_DATA_DIR_PATH, 'gauss_diffuser_phase.diffuser'))['diffuser'][315+d:485+d, 325:470]
-    A2 = np.load(os.path.join(NEW_FIG_2_DATA_DIR_PATH, 'kolmogorov_diffuser_phase.clouds'))['diffuser'][315+d:485+d, 325:470]
+    A1 = np.load(os.path.join(NEW_FIG_2_DATA_DIR_PATH, 'gauss_diffuser_phase.diffuser'))['diffuser'][315+d:460+d, 325:470]
+    A2 = np.load(os.path.join(NEW_FIG_2_DATA_DIR_PATH, 'kolmogorov_diffuser_phase.clouds'))['diffuser'][315+d:460+d, 325:470]
 
     im1 = axes[0, 0].imshow(A1, cmap='gray')
     im2 = axes[0, 1].imshow(A2, cmap='gray')
@@ -164,6 +164,17 @@ def new_fig2():
     fig.savefig(NEW_FIG_2_OUT_PATH)
 
 
+def fig_nano():
+    FIG_NANO_OUT_PATH = r"C:\ronen\HUJI\Amirim\Paper\Lyx Figures\Figure Nano.png"
+    plt.rcParams["figure.figsize"] = (3, 4)
+    r = FullOptimizerExperimentResult()
+    r.loadfrom(FIG5_DATA_PATH)
+    fig = r.show_nano()
+    plt.show()
+
+    fig.savefig(FIG_NANO_OUT_PATH)
+
+
 if __name__ == "__main__":
     # fig3()
     # fig4()
@@ -171,4 +182,5 @@ if __name__ == "__main__":
     # fig6()
     # create_fig2_data()
     # fig2()
-    new_fig2()
+    # new_fig2()
+    fig_nano()
