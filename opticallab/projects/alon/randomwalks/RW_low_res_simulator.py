@@ -16,14 +16,18 @@ from opticallab.projects.alon.randomwalks.utils import BesselInitialLight
 
 
 class Simulator(object):
-    def __init__(self, alpha, sigma, prop_distance, pixels_per_site=20, sites=5):
+    def __init__(self, alpha, sigma, prop_distance, fiber_width, pixels_per_site=20, sites=5):
         self.alpha = alpha
         self.sigma = sigma
         self.sites = sites
         self.site_size = np.pi / alpha
+        self.fiber_width = fiber_width
+        self.pixels_per_site = pixels_per_site
         site_size = self.site_size
 
-        width = site_size * sites * 4
+        print(f'site_size: {site_size}')
+
+        width = site_size * sites * 6
         self.pixels = pixels_per_site * sites * 4
         self.pixel_size = width / self.pixels
         pixel_size = self.pixel_size
@@ -34,8 +38,12 @@ class Simulator(object):
         x_pixels = self.pixels
         y_pixels = 5
 
+        alpha = alpha * 2  # Due to 2X telescope
+        alpha = alpha / 2  # Since red light is twice as large as the blue
+        wavelength = walkinlab3.wavelength * 2  # Due to SPDC
+        self.wavelength = wavelength
         light_source = BesselInitialLight(alpha=alpha, sigma=sigma,
-                                          wavelength=walkinlab3.wavelength)
+                                          wavelength=wavelength)
 
         fig, ax = plt.subplots()
         assert isinstance(fig, matplotlib.figure.Figure)
@@ -52,7 +60,7 @@ class Simulator(object):
         fig.set_visible(False)
         self.prop_fig = fig
 
-        self.theoretical_scan *= 1.3  # Ugly patch to make things normalized, (when using window_size)
+        # self.theoretical_scan *= 1.3  # Ugly patch to make things normalized, (when using window_size)
 
     def show_propagation(self):
         self.prop_fig.set_visible(True)
@@ -88,13 +96,16 @@ class Simulator(object):
             ax.plot([x, x], [0, 1], '--g')
 
         # Show windows
-        indexes = self._indexes_around_site(0, 20)
+        window_size = self.fiber_width / self.site_size * self.pixels_per_site
+        window_size = int(window_size)
+        print(f'Window size: {window_size}')
+        indexes = self._indexes_around_site(0, window_size)
         x = self.xs[indexes[0]]
         ax.plot([x, x], [0, 1], '-r')
         x = self.xs[indexes[-1]]
         ax.plot([x, x], [0, 1], '-r')
 
-        indexes = self._indexes_around_site(1, 20)
+        indexes = self._indexes_around_site(1, window_size)
         x = self.xs[indexes[0]]
         ax.plot([x, x], [0, 1], '-r')
         x = self.xs[indexes[-1]]
@@ -109,17 +120,18 @@ class Simulator(object):
         assert isinstance(ax, matplotlib.axes.Axes)
         fig.canvas.set_window_title(f'Site m={m} fig')
 
-        ax.plot(self.zs, site_intensity)
+        ax.plot(self.zs, site_intensity, label='Simulated')
         ax.set_title(f'Propagation for site {m}')
         ax.set_xlabel('z mm')
         ax.set_ylabel('Intensity')
 
         # add theoretical
-        wavelength = 404e-6
+        wavelength = self.wavelength
         light_k = 2 * np.pi / wavelength
         func = lambda z: (scipy.special.jv(m, self.alpha ** 2 * z / (4 * light_k))) ** 2
         expected = func(self.zs)
-        ax.plot(self.zs, expected)
+        ax.plot(self.zs, expected, label='Theoretical')
+        ax.legend()
 
     def show_all_sites(self, window_size=1):
         for m in range(self.sites):
@@ -134,7 +146,7 @@ class Simulator(object):
         return site_index - int(window_size / 2) + np.arange(window_size)
 
 
-def main():
+def old_simulations():
     # simulator = Simulator(alpha=60, sigma=0.6, prop_distance=250, sites=10)
     simulator = Simulator(alpha=60, sigma=0.6, prop_distance=125, sites=5)
     # simulator = Simulator(alpha=60, sigma=2, prop_distance=125, sites=5)
@@ -143,6 +155,18 @@ def main():
     # simulator.plot_site(0)
     # simulator.show_all_sites(window_size=1)
     simulator.show_all_sites(window_size=18)
+
+
+def main():
+    simulator = Simulator(alpha=78.5, sigma=0.6, prop_distance=50, fiber_width=0.025, pixels_per_site=50, sites=4)
+    # simulator = Simulator(alpha=60, sigma=2, prop_distance=125, sites=5)
+    # simulator.show_propagation()
+    simulator.show_z0()
+    # simulator.plot_site(0)
+    # simulator.show_all_sites(window_size=1)
+    simulator.show_propagation()
+    simulator.show_all_sites(window_size=30)
+
     plt.show()
 
 

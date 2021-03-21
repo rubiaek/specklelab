@@ -5,7 +5,7 @@ import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
-from opticallab.opticalsimulator import LightSource, OpticalDevice, FieldGrid
+from opticallab.opticalsimulator.elements import LightSource, OpticalDevice, FieldGrid
 from opticallab.projects.alon.randomwalks import fitter
 
 

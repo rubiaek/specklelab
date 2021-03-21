@@ -121,6 +121,44 @@ def show_XY_results(path, show_singles=False, title='') -> typing.Tuple[matplotl
     return fig, ax
 
 
+def show_XYZ_results(path, title='') -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
+    scan = gridscan.load_results(path)
+
+    num_of_plots = len(scan.zs)
+    rows = int(np.sqrt(num_of_plots))
+    cols = int(np.round(num_of_plots / rows))
+
+    if num_of_plots - rows * cols >= 1:
+        cols += 1
+    # fig, axes = plt.subplots(rows, cols)
+    fig, axes = plt.subplots(rows, cols)
+
+    for i, z in enumerate(scan.zs):
+        ax = axes.flat[num_of_plots - i - 1]
+        assert isinstance(ax, matplotlib.axes.Axes)
+        ax.set_title(f'z={z}')
+        _mesh_plot(ax, scan.xs, scan.ys, scan.coincidences[i, :, :])
+    fig.show()
+
+    return fig, axes
+
+
+def show_z_propagation(scan) -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
+    if isinstance(scan, str):
+        scan = gridscan.load_results(scan)
+    fig, ax = plt.subplots()
+    assert isinstance(ax, matplotlib.axes.Axes)
+    _mesh_plot(ax, scan.ys, scan.zs, scan.coincidences[:, :, 0])
+
+    ax.invert_yaxis()
+
+    ax.set_title('Propagation')
+    ax.set_xlabel('x [mm]')
+    ax.set_ylabel('z [mm]')
+
+    return fig, ax
+
+
 def _mesh_plot(ax, xs, ys, data, c_label=None):
     # im = ax.pcolormesh(xs, ys, data, vmin=0, shading='auto')
     # The good thing about pcolorfast is that the values are shown in text when the mouse hovers on a pixel

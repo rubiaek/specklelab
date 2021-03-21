@@ -2,7 +2,10 @@ import logging
 import time
 
 import numpy as np
-import serial
+try:
+    import serial
+except ModuleNotFoundError:
+    print("Can't use photon counter")
 
 logger = logging.getLogger('lab.photoncounter')
 

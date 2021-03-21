@@ -65,6 +65,33 @@ def basic_propagation1():
     plt.show()
 
 
+def basic_propagation2():
+    fig, axes = plt.subplots(1, 2)
+
+    borders = Borders(-1, -0.5, 1, 0.5)
+    x_pixels = 1000
+    y_pixels = 5
+
+    alpha_blue = 80
+    alpha_red = alpha_blue / 2  # Image in the red is twice as large...
+    alpha_red *= 2  # Due to the additional telescope
+    wavelength_blue = 404e-6
+    wavelength_red = wavelength_blue * 2
+
+    sigma = 0.2
+
+    light_source = BesselInitialLight(alpha=alpha_red, sigma=sigma, wavelength=wavelength_red)
+    input_camera = BasicCamera('z=0 plane', axes[0])
+    z_scanner = ZScanner(40, 200, axes[1])
+
+    simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
+    simulator.add_device(input_camera)
+    simulator.add_device(z_scanner)
+    simulator.simulate()
+
+    plt.show()
+
+
 def basic_propagation_with_real_params():
     fig, axes = plt.subplots(1, 2)
 
@@ -457,7 +484,7 @@ def test_encoding_method1():
 
 
 def main():
-    basic_propagation1()
+    basic_propagation2()
     # basic_propagation_with_real_params()
     # simulate_using_slm_config3()
     # simulate_using_slm_config4()
