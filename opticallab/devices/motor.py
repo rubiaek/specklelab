@@ -4,6 +4,11 @@ import numpy as np
 
 from opticallab.projects.ronen.misc_utils import spiral_motor
 
+try:
+    import py_thorlabs_ctrl.kinesis
+except ImportError:
+    raise RuntimeError('cant use thorlabs apt')
+
 SERIAL_PORT = "COM13"
 
 
@@ -72,93 +77,57 @@ class ZaberMotors(object):
 
 
 class ThorLabsMotors(object):
-    """All units here are in mm"""
-    _apt = None
+    """
+    Uses this library to communicate with the motors:
+    https://github.com/rwalle/py_thorlabs_ctrl
+    Note: I (Alon) changed a little bit the library itself
 
-    def __init__(self, xyz=True):
+    All units here are in mm
+    """
 
-        # Note: This import takes time, so it is better to do it only when it is really necessary
-        try:
-            import thorlabs_apt as apt
-            # If python crashes - open the kinesis program and close it.
-        except ImportError:
-            raise RuntimeError('cant use thorlabs apt')
+    _KINESIS_PATH = r'C:\Program Files\Thorlabs\Kinesis'
 
-        self._apt = apt
+    def __init__(self):
+        py_thorlabs_ctrl.kinesis.init(self._KINESIS_PATH)
+        from py_thorlabs_ctrl.kinesis.motor import KCubeDCServo
+        from py_thorlabs_ctrl.kinesis.motor import KCubeStepper
+        self._KCubeDCServo = KCubeDCServo
 
-        apt.core._cleanup()
-        apt.core._lib = apt.core._load_library()
-        self.serials = apt.list_available_devices()
+        self.x_motor = self._create_motor(26001271, KCubeStepper)
+        self.y_motor = self._create_motor(27500306, KCubeDCServo)
+        self.z_motor = self._create_motor(27501989, KCubeDCServo)
 
-        if len(self.serials) == 0:
-            raise RuntimeError("There are no available motors. "
-                               "Make sure that the motors are connected and that no other program is using them")
+        self._moving_timeout = 20 * 1000
 
-        self.xyz = xyz
-        if xyz:
-            self.x_motor = apt.Motor(26001271)
-            self.y_motor = apt.Motor(27500306)
-            self.z_motor = apt.Motor(27501989)
-        else:
-            self.motors = [apt.Motor(ser[1]) for ser in self.serials]
+    def _create_motor(self, serial_number, motor_class):
+        kcube = motor_class(serial_number)
+        kcube.create()
+        kcube.enable()
+        return kcube
 
-    @staticmethod
-    def move_relative(motor, mms):
+    def move_relative(self, motor, mms):
         """move in mm units"""
-        motor.move_by(mms, blocking=True)
+        motor.move_relative(mms, self._moving_timeout)
 
-    @staticmethod
-    def move_absolute(motor, location):
+    def move_absolute(self, motor, location):
         """Location in mms"""
-        motor.move_to(location, blocking=True)
+        motor.move_absolute(location, self._moving_timeout)
 
     def move_x_relative(self, mms):
-        if not self.xyz:
-            raise Exception('this will work only if self.xyz ! ')
         self.move_relative(self.x_motor, mms)
 
     def move_y_relative(self, mms):
-        if not self.xyz:
-            raise Exception('this will work only if self.xyz ! ')
         self.move_relative(self.y_motor, mms)
 
     def move_x_absolute(self, location):
-        if not self.xyz:
-            raise Exception('this will work only if self.xyz ! ')
         self.move_absolute(self.x_motor, location)
 
     def move_y_absolute(self, location):
-        if not self.xyz:
-            raise Exception('this will work only if self.xyz ! ')
         self.move_absolute(self.y_motor, location)
 
     def move_z_absolute(self, location):
-        if not self.xyz:
-            raise Exception('this will work only if self.xyz ! ')
         self.move_absolute(self.z_motor, location)
 
-    def spiral_scan(self, x_pixels, y_pixels, abs_beginning_x, abs_beginning_y, pixel_size=0.5, sleep_period=0.2):
-        # Pixel Size in mm
-
-        self.move_x_absolute(abs_beginning_x)
-        self.move_y_absolute(abs_beginning_y)
-
-        cur_x = 0
-        cur_y = 0
-        for (dx, dy) in spiral_motor(x_pixels, y_pixels):
-            print(abs_beginning_x + dx * pixel_size, abs_beginning_y + dy * pixel_size)
-            rel_x = dx - cur_x
-            rel_y = dy - cur_y
-            if rel_x != 0:
-                self.move_x_relative(rel_x * pixel_size)
-            if rel_y != 0:
-                self.move_y_relative(rel_y * pixel_size)
-            time.sleep(sleep_period)
-            cur_x = dx
-            cur_y = dy
-            # yield
-
     def close(self):
-        apt = self._apt
-        apt.core._cleanup()
-        apt.core._lib = apt.core._load_library()
+        for motor in [self.x_motor, self.y_motor, self.z_motor]:
+            motor.disconnect()
