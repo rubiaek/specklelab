@@ -4,7 +4,7 @@ import logging.handlers
 import os
 import time
 
-RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon"
+RESULTS_BASE_DIR = r"C:\Users\Owner\Google Drive\People\Alon\results"
 
 
 def show_running_time_message(total_seconds, abort_waiting_time=5):
