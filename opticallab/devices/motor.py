@@ -1,5 +1,3 @@
-import time
-
 import numpy as np
 
 from opticallab.projects.ronen.misc_utils import spiral_motor
@@ -97,7 +95,7 @@ class ThorLabsMotors(object):
         self.y_motor = self._create_motor(27500306, KCubeDCServo)
         self.z_motor = self._create_motor(27501989, KCubeDCServo)
 
-        self._moving_timeout = 20 * 1000
+        self._moving_timeout = 20 * 1000  # In milliseconds
 
     def _create_motor(self, serial_number, motor_class):
         kcube = motor_class(serial_number)
@@ -107,11 +105,14 @@ class ThorLabsMotors(object):
 
     def move_relative(self, motor, mms):
         """move in mm units"""
-        motor.move_relative(mms, self._moving_timeout)
+        motor.move_relative(float(mms), self._moving_timeout)
 
     def move_absolute(self, motor, location):
         """Location in mms"""
-        motor.move_absolute(location, self._moving_timeout)
+        # Note: location may be float or numpy.float64, but if it is numpy.float64, the motor doesn't move to the
+        # right place. For example, moving to 12.5 will result in moving to 12.0. This is why we have to convert
+        # the type here
+        motor.move_absolute(float(location), self._moving_timeout)
 
     def move_x_relative(self, mms):
         self.move_relative(self.x_motor, mms)
