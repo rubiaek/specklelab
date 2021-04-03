@@ -5,7 +5,7 @@ from opticallab.projects.ronen.misc_utils import spiral_motor
 try:
     import py_thorlabs_ctrl.kinesis
 except ImportError:
-    raise RuntimeError('cant use thorlabs apt')
+    print('cant use thorlabs apt')
 
 SERIAL_PORT = "COM13"
 

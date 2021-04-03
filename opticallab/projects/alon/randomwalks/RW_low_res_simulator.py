@@ -4,10 +4,9 @@ In this scan, each scanned pixel is mapped to a single fiber in the waveguide eq
 """
 
 import matplotlib.axes
-import matplotlib.axes
 import matplotlib.figure
+import matplotlib.lines
 import numpy as np
-import scipy.special
 import scipy.special
 from matplotlib import pyplot as plt
 from opticallab.opticalsimulator.elements import ZScanner, OpticalSystem, get_borders_around_center
@@ -111,16 +110,21 @@ class Simulator(object):
         x = self.xs[indexes[-1]]
         ax.plot([x, x], [0, 1], '-r')
 
-    def show_site(self, m, window_size=1):
+    def plot_simulated_site(self, ax: matplotlib.axes.Axes, m, window_size) -> matplotlib.lines.Line2D:
         # x_index = self._x_to_index(m * self.site_size)
         pixels_intensities: np.ndarray = self.theoretical_scan[:, self._indexes_around_site(m, window_size)]
         site_intensity = pixels_intensities.sum(axis=1) / window_size
+
+        lines = ax.plot(self.zs, site_intensity, label=f'Simulated site: {m}')
+        return lines[0]
+
+    def show_site(self, m, window_size=1):
 
         fig, ax = plt.subplots()
         assert isinstance(ax, matplotlib.axes.Axes)
         fig.canvas.set_window_title(f'Site m={m} fig')
 
-        ax.plot(self.zs, site_intensity, label='Simulated')
+        self.plot_simulated_site(ax, m, window_size)
         ax.set_title(f'Propagation for site {m}')
         ax.set_xlabel('z mm')
         ax.set_ylabel('Intensity')
@@ -158,7 +162,7 @@ def old_simulations():
 
 
 def main():
-    simulator = Simulator(alpha=78.5, sigma=0.6, prop_distance=50, fiber_width=0.025, pixels_per_site=50, sites=4)
+    simulator = Simulator(alpha=78.5, sigma=0.2, prop_distance=50, fiber_width=0.025, pixels_per_site=50, sites=4)
     # simulator = Simulator(alpha=60, sigma=2, prop_distance=125, sites=5)
     # simulator.show_propagation()
     simulator.show_z0()

@@ -121,7 +121,7 @@ def show_XY_results(path, show_singles=False, title='') -> typing.Tuple[matplotl
     return fig, ax
 
 
-def show_XYZ_results(path, title='') -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
+def show_XYZ_results(path, flip_Z=False) -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
     scan = gridscan.load_results(path)
 
     num_of_plots = len(scan.zs)
@@ -133,10 +133,17 @@ def show_XYZ_results(path, title='') -> typing.Tuple[matplotlib.figure.Figure, m
     # fig, axes = plt.subplots(rows, cols)
     fig, axes = plt.subplots(rows, cols)
 
+    max_z = scan.zs[-1]
+
     for i, z in enumerate(scan.zs):
         ax = axes.flat[num_of_plots - i - 1]
         assert isinstance(ax, matplotlib.axes.Axes)
-        ax.set_title(f'z={z}')
+        if flip_Z:
+            z_label = f'z={max_z - z}'
+        else:
+            z_label = f'z={z}'
+
+        ax.set_title(z_label)
         _mesh_plot(ax, scan.xs, scan.ys, scan.coincidences[i, :, :])
     fig.show()
 

@@ -72,17 +72,21 @@ def basic_propagation2():
     x_pixels = 1000
     y_pixels = 5
 
-    alpha_blue = 80
+    alpha_blue = 78
     alpha_red = alpha_blue / 2  # Image in the red is twice as large...
-    alpha_red *= 2  # Due to the additional telescope
     wavelength_blue = 404e-6
     wavelength_red = wavelength_blue * 2
 
-    sigma = 0.2
+    sigma_blue = 0.4
+    sigma_red = sigma_blue * 2
 
-    light_source = BesselInitialLight(alpha=alpha_red, sigma=sigma, wavelength=wavelength_red)
+    telescope_factor = 1/3
+    alpha_red /= telescope_factor
+    sigma_red *= telescope_factor
+
+    light_source = BesselInitialLight(alpha=alpha_red, sigma=sigma_red, wavelength=wavelength_red)
     input_camera = BasicCamera('z=0 plane', axes[0])
-    z_scanner = ZScanner(40, 200, axes[1])
+    z_scanner = ZScanner(25, 200, axes[1])
 
     simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
     simulator.add_device(input_camera)
