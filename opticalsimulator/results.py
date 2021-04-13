@@ -161,6 +161,53 @@ class FullOptimizerExperimentResult(object):
         fig.show()
         return fig
 
+    def show_fig3v2(self):
+        fig, axes = plt.subplots(1, 2, constrained_layout=True)
+
+        # Fix RED_X, RED_Y so we'll be around (0, 0)
+        RED_X = self.red_X - self.red_X.mean()
+        RED_Y = self.red_Y - self.red_Y.mean()
+
+        my_mesh(RED_X, RED_Y, self.red_speckles, axes[0], c_label='photon pairs/sec')
+        axes[0].set_title(f'(R) SPDC with diffuser')
+        axes[0].set_xlabel("x (mm)")
+        axes[0].set_ylabel("y (mm)")
+        axes[0].invert_xaxis()
+
+
+        # Showing only relevant part of blue
+        # middle of beam
+        row_max, col_max = np.unravel_index(np.argmax(self.blue_orig, axis=None), self.blue_orig.shape)
+        xrange_in_um = np.abs(self.red_X[-1] - self.red_X[0]) * 1000
+        yrange_in_um = np.abs(self.red_Y[-1] - self.red_Y[0]) * 1000
+        x_pixels_cam = xrange_in_um / 4.8
+        y_pixels_cam = yrange_in_um / 4.8
+
+        # This is the right size in mms, with same size as red.
+        # Red features are twice as big so we half pixel number to have the same features in frame
+        x_pixels_cam /= 2
+        y_pixels_cam /= 2
+
+        x_pixels_to_side = int(x_pixels_cam / 2)
+        y_pixels_to_side = int(y_pixels_cam / 2)
+
+        blue_slice_of_interest = np.index_exp[row_max - y_pixels_to_side:row_max + y_pixels_to_side,
+                                 col_max - x_pixels_to_side:col_max + x_pixels_to_side]
+
+        # This works because of how my_mesh works, which actually cares only about dx, x[0], x[-1]
+        # + I suffer from L.A.Z.Y
+        BLUE_X = RED_X / 2
+        BLUE_Y = RED_Y / 2
+
+        blue_speckles = self.blue_speckles[blue_slice_of_interest]
+        my_mesh(BLUE_X, BLUE_Y, blue_speckles, axes[1], c_label='arbitrary units')
+        axes[1].set_title('(B) Pump with diffuser')
+        axes[1].set_xlabel("x (mm)")
+        axes[1].set_ylabel("y (mm)")
+
+        fig.show()
+        return fig
+
     def show_nano(self):
 
         fig, axes = plt.subplots(2, 1, constrained_layout=True)
@@ -258,6 +305,30 @@ class FullOptimizerExperimentResult(object):
         ax[1].set_title("Fixer")
 
         fig.show()
+
+    def show_diffuser(self):
+        fig, ax = plt.subplots()
+
+        pixel_size_x = 12.5e-3  # mm
+        MAX_UM = pixel_size_x * 150
+        X = np.linspace(-MAX_UM/2, MAX_UM/2)
+        Y = X
+        dx = (X[1] - X[0]) / 2
+        dy = (Y[1] - Y[0]) / 2
+        extent = (X[0]-dx, X[-1]+dx, Y[0]-dy, Y[-1]+dy)
+
+        # 150 pixels, and picture is 150, 270 or something like that...
+        d = 70
+        im = ax.imshow(self.diffuser[d:d+150, :], cmap='gray', extent=extent)
+        ax.set_xlabel("x (mm)")
+        ax.set_ylabel("y (mm)")
+
+        cbar = fig.colorbar(im, ax=ax)
+        cbar.set_label("Phase (Rad)")
+        ax.set_title("Kolmogorov Phase screen")
+        fig.show()
+
+        return fig
 
     def saveto(self, path):
         try:
@@ -564,7 +635,7 @@ class DynamicDiffuserResult(object):
 
         return fig, ax
 
-    def show_fig6(self, conv_rect=False):
+    def show_fig6(self, conv_rect=30):
         fig, ax = plt.subplots()
 
         red_powers = np.array(self.red_powers)
@@ -576,7 +647,7 @@ class DynamicDiffuserResult(object):
             red_times = red_powers[:, 0] / 3600
             powers = red_powers[:, 1]
             if conv_rect:
-                rect = np.ones(30)
+                rect = np.ones(conv_rect)
                 powers = np.convolve(powers, rect, mode='same') / rect.size
             lns1 = ax.plot(red_times, powers, 'r-', label='coincidence rate')
 
@@ -593,7 +664,7 @@ class DynamicDiffuserResult(object):
             blue_times = blue_powers[:, 0] / 3600
             powers = blue_powers[:, 1]
             if conv_rect:
-                rect = np.ones(30)
+                rect = np.ones(conv_rect)
                 powers = np.convolve(powers, rect, mode='same') / rect.size
             lns2 = ax2.plot(blue_times, powers, 'b-', label='pump intensity')
         else:

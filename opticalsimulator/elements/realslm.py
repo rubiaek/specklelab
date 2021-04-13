@@ -241,7 +241,7 @@ class RealSLMDevice(object):
         # print(f_Xs[int(N_y / 2), int(N_x / 2)], f_Ys[int(N_y / 2), int(N_x / 2)])
         rand_spectrum = (np.random.randn(N_y, N_x) + 1j * np.random.randn(N_y, N_x)) * np.sqrt(PSD)
         ifft = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(rand_spectrum), norm='ortho'))
-        self.update_phase(np.angle(ifft))
+        self.update_phase(np.real(ifft))
 
     def set_kolmogorov(self, cn2=1e-16, L=100, l_o=10, l_i=0.5e-2, is_test=False):
         """
@@ -294,7 +294,7 @@ class RealSLMDevice(object):
         phase_screen = np.fft.fftshift(np.fft.ifft2(np.fft.ifftshift(rand_spectrum))) * df_x*df_y * N_x*N_y
         phase_screen = self._add_subharms(phase_screen)
 
-        phase_screen = np.real(phase_screen)
+        phase_screen = np.angle(phase_screen)
 
         self.update_phase_in_active(phase_screen)
         return phase_screen

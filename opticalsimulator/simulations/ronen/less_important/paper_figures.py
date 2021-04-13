@@ -38,6 +38,17 @@ def fig3():
     fig.savefig(FIG3_OUT_PATH)
 
 
+def fig3v2():
+    FIG3_OUT_PATHV2 = r"C:\ronen\HUJI\Amirim\Paper\Lyx Figures\Figure 3 new - Speckle pattern.png"
+    plt.rcParams["figure.figsize"] = (6.8, 2)
+    r = FullOptimizerExperimentResult()
+    r.loadfrom(FIG3_DATA_PATH)
+    fig = r.show_fig3v2(fig4='fig3v2')
+    plt.show()
+
+    fig.savefig(FIG3_OUT_PATHV2)
+
+
 def fig4():
     plt.rcParams["figure.figsize"] = (6, 6)
     r = FullOptimizerExperimentResult()
@@ -58,13 +69,13 @@ def fig5():
     fig.savefig(FIG5_OUT_PATH)
 
 
-def fig6():
+def fig6(conv_rect=30):
     plt.rcParams.update({'font.size': 14})
     plt.rcParams["figure.figsize"] = (9, 5)
 
     ddr = DynamicDiffuserResult()
     ddr.loadfrom(FIG6_DATA_PATH)
-    fig, ax = ddr.show_fig6(conv_rect=True)
+    fig, ax = ddr.show_fig6(conv_rect=conv_rect)
     plt.show()
 
     fig.savefig(FIG6_OUT_PATH)
@@ -175,12 +186,27 @@ def fig_nano():
     fig.savefig(FIG_NANO_OUT_PATH)
 
 
+def only_kolmogorov_phase():
+    plt.rcParams.update({'font.size': 12})
+    plt.rcParams["figure.figsize"] = (5.2, 4)
+
+    FIG_OUT_KOLMOGOROV = r"C:\ronen\HUJI\Amirim\Paper\Lyx Figures\Figure kolmogorov phase screen.png"
+    r = FullOptimizerExperimentResult()
+    r.loadfrom(FIG5_DATA_PATH)
+    fig = r.show_diffuser()
+    plt.show()
+
+    fig.savefig(FIG_OUT_KOLMOGOROV)
+
+
 if __name__ == "__main__":
     # fig3()
     # fig4()
     # fig5()
-    # fig6()
+    fig6(conv_rect=30)
     # create_fig2_data()
     # fig2()
     # new_fig2()
-    fig_nano()
+    # fig_nano()
+    # only_kolmogorov_phase()
+    # fig3v2()
