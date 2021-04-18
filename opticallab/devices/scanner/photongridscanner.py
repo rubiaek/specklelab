@@ -64,13 +64,13 @@ class SimpleScanner(object):
 
 
 def scan_XY(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y, z,
-            run_name, results_dir, order='x+y+z-'):
+            run_name, results_dir, order='x+y+z+'):
     scan_XYZ(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y, [z],
              run_name, results_dir, order)
 
 
 def scan_XYZ(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_x, pixel_size_y, zs,
-             run_name, results_dir, order='x+y+z-'):
+             run_name, results_dir, order='x+y+z+'):
     with get_photon_motors(integration_time) as (ph, ms):
         logger.info('Start scanning')
 
@@ -87,6 +87,8 @@ def scan_XYZ(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_
         logger.debug(f'zs={zs}')
         logger.debug(f'Integration time: {integration_time}[s]')
         logger.info(f'scan results path: {scan_path}')
+        print('scan results path: ')
+        print(scan_path)
 
         xs = start_x + pixel_size_x * np.arange(x_pixels)
         ys = start_y + pixel_size_y * np.arange(y_pixels)
@@ -136,7 +138,7 @@ def show_XYZ_results(path, flip_Z=False) -> typing.Tuple[matplotlib.figure.Figur
     max_z = scan.zs[-1]
 
     for i, z in enumerate(scan.zs):
-        ax = axes.flat[num_of_plots - i - 1]
+        ax = axes.flat[i]
         assert isinstance(ax, matplotlib.axes.Axes)
         if flip_Z:
             z_label = f'z={max_z - z}'
@@ -155,7 +157,8 @@ def show_z_propagation(scan) -> typing.Tuple[matplotlib.figure.Figure, matplotli
         scan = gridscan.load_results(scan)
     fig, ax = plt.subplots()
     assert isinstance(ax, matplotlib.axes.Axes)
-    _mesh_plot(ax, scan.ys, scan.zs, scan.coincidences[:, :, 0])
+    im = ax.pcolorfast(scan.ys, scan.zs, scan.coincidences[:, :, 0], vmin=0)
+    ax.figure.colorbar(im, ax=ax)
 
     ax.invert_yaxis()
 
@@ -173,7 +176,7 @@ def _mesh_plot(ax, xs, ys, data, c_label=None):
 
     # This is useful for the image to be the same as in the camera
     # ax.invert_yaxis()
-    # ax.invert_xaxis()
+    ax.invert_xaxis()
 
     cbar = ax.figure.colorbar(im, ax=ax)
     if c_label:
