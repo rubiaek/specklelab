@@ -93,6 +93,7 @@ def scan_XYZ(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_
         xs = start_x + pixel_size_x * np.arange(x_pixels)
         ys = start_y + pixel_size_y * np.arange(y_pixels)
         scan = gridscan.create_empty_grid_scan(xs, ys, zs, integration_time)
+        scan.save(scan_path)
 
         zs_pixels = len(zs)
         if order == 'spiral':
@@ -159,8 +160,6 @@ def show_z_propagation(scan) -> typing.Tuple[matplotlib.figure.Figure, matplotli
     assert isinstance(ax, matplotlib.axes.Axes)
     im = ax.pcolorfast(scan.ys, scan.zs, scan.coincidences[:, :, 0], vmin=0)
     ax.figure.colorbar(im, ax=ax)
-
-    ax.invert_yaxis()
 
     ax.set_title('Propagation')
     ax.set_xlabel('x [mm]')
