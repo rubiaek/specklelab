@@ -97,20 +97,20 @@ class FullOptimizerExperimentResult(object):
 
         # Show red
         my_mesh(RED_X, RED_Y, self.red_orig, axes[0, 0], c_label='photon pairs/sec')
-        axes[0, 0].set_title(f'(R1) SPDC no diffuser')
+        axes[0, 0].set_title(f'(a) SPDC no diffuser')
         axes[0,0].set_xlabel("x (mm)")
         axes[0,0].set_ylabel("y (mm)")
         axes[0, 0].invert_xaxis()
 
         my_mesh(RED_X, RED_Y, self.red_speckles, axes[1, 0], c_label='photon pairs/sec')
-        axes[1, 0].set_title(f'(R2) SPDC with diffuser')
+        axes[1, 0].set_title(f'(c) Two-photon speckle')
         axes[1,0].set_xlabel("x (mm)")
         axes[1,0].set_ylabel("y (mm)")
         axes[1, 0].invert_xaxis()
 
         if fig4:
             my_mesh(RED_X, RED_Y, self.red_fixed, axes[2, 0], c_label='photon pairs/sec')
-            axes[2, 0].set_title(f'(R3) SPDC optimized')
+            axes[2, 0].set_title(f'(e) SPDC optimized')
             axes[2, 0].set_xlabel("x (mm)")
             axes[2, 0].set_ylabel("y (mm)")
             axes[2, 0].invert_xaxis()
@@ -141,20 +141,20 @@ class FullOptimizerExperimentResult(object):
 
         blue_orig = self.blue_orig[blue_slice_of_interest]
         my_mesh(BLUE_X, BLUE_Y, blue_orig, axes[0, 1], c_label='arbitrary units')
-        axes[0, 1].set_title('(B1) Pump no diffuser')
+        axes[0, 1].set_title('(b) Pump no diffuser')
         axes[0,1].set_xlabel("x (mm)")
         axes[0,1].set_ylabel("y (mm)")
 
         blue_speckles = self.blue_speckles[blue_slice_of_interest]
         my_mesh(BLUE_X, BLUE_Y, blue_speckles, axes[1, 1], c_label='arbitrary units')
-        axes[1, 1].set_title('(B2) Pump with diffuser')
+        axes[1, 1].set_title('(d) Pump speckle')
         axes[1,1].set_xlabel("x (mm)")
         axes[1,1].set_ylabel("y (mm)")
 
         if fig4:
             blue_fixed = self.blue_fixed[blue_slice_of_interest]
             my_mesh(BLUE_X, BLUE_Y, blue_fixed, axes[2, 1], c_label='arbitrary units')
-            axes[2, 1].set_title('(B3) Pump optimized')
+            axes[2, 1].set_title('(f) Pump optimized')
             axes[2, 1].set_xlabel("x (mm)")
             axes[2, 1].set_ylabel("y (mm)")
 
@@ -242,7 +242,7 @@ class FullOptimizerExperimentResult(object):
 
         # Show red
         my_mesh(RED_X, RED_Y, self.red_second_mode, axes[0], c_label='photon pairs/sec')
-        axes[0].set_title(f'(R1) SPDC second mode')
+        axes[0].set_title(f'(a) SPDC second mode')
         axes[0].set_xlabel("x (mm)")
         axes[0].set_ylabel("y (mm)")
         axes[0].invert_xaxis()
@@ -273,7 +273,7 @@ class FullOptimizerExperimentResult(object):
 
         blue_second_mode = self.blue_second_mode[blue_slice_of_interest]
         my_mesh(BLUE_X, BLUE_Y, blue_second_mode, axes[1], c_label='arbitrary units')
-        axes[1].set_title('(B1) Pump second mode')
+        axes[1].set_title('(b) Pump second mode')
         axes[1].set_xlabel("x (mm)")
         axes[1].set_ylabel("y (mm)")
 
