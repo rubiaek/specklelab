@@ -5,6 +5,7 @@ import typing
 import matplotlib.axes
 import matplotlib.figure
 import matplotlib.pyplot as plt
+from matplotlib_scalebar.scalebar import ScaleBar
 import numpy as np
 import pyperclip
 
@@ -330,6 +331,22 @@ class FullOptimizerExperimentResult(object):
 
         return fig
 
+    def show_diffuser_plain(self):
+        fig, ax = plt.subplots()
+
+        d = 70
+        im = ax.imshow(self.diffuser[d:d+150, :], cmap='gray')
+        cbar = fig.colorbar(im, ax=ax)
+        ax.set_axis_off()
+        # cbar.set_label("Phase (Rad)")
+        # ax.set_title("Kolmogorov Phase screen")
+        # scalebar = ScaleBar(0.2)  # 1 pixel = 0.2 meter
+        # ax.add_artist(scalebar)
+
+        fig.show()
+
+        return fig
+
     def saveto(self, path):
         try:
             f = open(path, 'wb')
@@ -635,6 +652,56 @@ class DynamicDiffuserResult(object):
 
         return fig, ax
 
+    def show_fig6_new(self, conv_rect=30):
+        fig, ax = plt.subplots()
+
+        red_powers = np.array(self.red_powers)
+        blue_powers = np.array(self.blue_powers)
+
+        red_times = red_powers[:, 0] / 3600
+        powers = red_powers[:, 1]
+
+        red_index_mask = red_times > (self.N1 / 3600)
+        powers = powers[red_index_mask]
+        red_times = red_times[red_index_mask]
+
+        if conv_rect:
+            rect = np.ones(conv_rect)
+            powers = np.convolve(powers, rect, mode='full') / rect.size
+            powers = powers[:-conv_rect+1]
+        lns1 = ax.plot(red_times, powers, 'r-', label='coincidence rate')
+
+        ax.axvline(x=self.N1 / 3600, linestyle='--', color='g')
+        ax.axvline(x=self.N2 / 3600, linestyle='--', color='g')
+
+        ax2 = ax.twinx()
+        blue_times = blue_powers[:, 0] / 3600
+        powers = blue_powers[:, 1]
+
+        blue_index_mask = blue_times > (self.N1 / 3600)
+        powers = powers[blue_index_mask]
+        blue_times = blue_times[blue_index_mask]
+
+        if conv_rect:
+            rect = np.ones(conv_rect)
+            powers = np.convolve(powers, rect, mode='full') / rect.size
+            powers = powers[:-conv_rect+1]
+        lns2 = ax2.plot(blue_times, powers, 'b-', label='pump intensity')
+
+        if conv_rect:
+            lns = lns1 + lns2
+            labs = [l.get_label() for l in lns]
+            ax.legend(lns, labs, loc=0)
+
+        ax.set_xlabel('time (hr)')
+        ax.set_ylabel('Coincidence rate (pairs/sec)')
+        ax2.set_ylabel('pump intensity (arb. units)')
+
+        fig.show()
+
+        return fig, ax
+
+
     def show_fig6(self, conv_rect=30):
         fig, ax = plt.subplots()
 
@@ -648,7 +715,8 @@ class DynamicDiffuserResult(object):
             powers = red_powers[:, 1]
             if conv_rect:
                 rect = np.ones(conv_rect)
-                powers = np.convolve(powers, rect, mode='same') / rect.size
+                powers = np.convolve(powers, rect, mode='full') / rect.size
+                powers = powers[:-conv_rect + 1]
             lns1 = ax.plot(red_times, powers, 'r-', label='coincidence rate')
 
         else:
@@ -665,7 +733,8 @@ class DynamicDiffuserResult(object):
             powers = blue_powers[:, 1]
             if conv_rect:
                 rect = np.ones(conv_rect)
-                powers = np.convolve(powers, rect, mode='same') / rect.size
+                powers = np.convolve(powers, rect, mode='full') / rect.size
+                powers = powers[:-conv_rect + 1]
             lns2 = ax2.plot(blue_times, powers, 'b-', label='pump intensity')
         else:
             raise Exception("how many dims are there??")

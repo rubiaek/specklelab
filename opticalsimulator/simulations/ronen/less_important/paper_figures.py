@@ -75,7 +75,7 @@ def fig6(conv_rect=30):
 
     ddr = DynamicDiffuserResult()
     ddr.loadfrom(FIG6_DATA_PATH)
-    fig, ax = ddr.show_fig6(conv_rect=conv_rect)
+    fig, ax = ddr.show_fig6_new(conv_rect=conv_rect)
     plt.show()
 
     fig.savefig(FIG6_OUT_PATH)
@@ -199,14 +199,28 @@ def only_kolmogorov_phase():
     fig.savefig(FIG_OUT_KOLMOGOROV)
 
 
+def only_kolmogorov_plain():
+    plt.rcParams.update({'font.size': 12})
+    plt.rcParams["figure.figsize"] = (5.2, 4)
+
+    FIG_OUT_KOLMOGOROV = r"C:\ronen\HUJI\Amirim\Paper\Lyx Figures\Figure kolmogorov phase screen plain.png"
+    r = FullOptimizerExperimentResult()
+    r.loadfrom(FIG5_DATA_PATH)
+    fig = r.show_diffuser_plain()
+    plt.show()
+
+    fig.savefig(FIG_OUT_KOLMOGOROV)
+
+
 if __name__ == "__main__":
     # fig3()
     # fig4()
     # fig5()
-    fig6(conv_rect=30)
+    # fig6(conv_rect=30)
     # create_fig2_data()
     # fig2()
     # new_fig2()
     # fig_nano()
     # only_kolmogorov_phase()
+    only_kolmogorov_plain()
     # fig3v2()
