@@ -2,7 +2,7 @@ import numpy as np
 from scipy.stats import norm
 
 
-def get_kolmogorov(N_x, N_y, pixel_size_x, pixel_size_y, cn2=1e-16, L=100, l_o=10, l_i=0.5e-2, is_test=False):
+def get_kolmogorov(N_x, N_y, pixel_size_x, pixel_size_y, cn2=1e-16, L=100, l_o=10, l_i=0.5e-2, r0=None, is_test=False):
     """
     is_test is for comparing phase generation to matlab. use also:
     phase = np.round(slm1.set_kolmogorov(cn2=1e-16, L=3800, is_test=True), 4)
@@ -11,11 +11,11 @@ def get_kolmogorov(N_x, N_y, pixel_size_x, pixel_size_y, cn2=1e-16, L=100, l_o=1
     k_spdc = 2 * np.pi / 808e-9
     # L = 100  # m
     # cn2 = 1e-16  # 1e-17, 1e-16, 1e-15 for easy, moderate and hard torbulence
-    r0 = (0.4229 * (k_spdc ** 2) * L * cn2) ** (-3 / 5)  # m, for the SPDC wavelength
+    r0 = r0 or (0.4229 * (k_spdc ** 2) * L * cn2) ** (-3 / 5)  # m, for the SPDC wavelength
 
-    l_o *= 1e-3
-    l_i *= 1e-3
-    r0 *= 1e-3
+    # l_o *= 1e-3
+    # l_i *= 1e-3
+    # r0 *= 1e-3
 
     if is_test:
         N_x = 128
