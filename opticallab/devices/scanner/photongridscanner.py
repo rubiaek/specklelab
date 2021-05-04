@@ -139,12 +139,13 @@ def show_XYZ_results(path, flip_Z=False) -> typing.Tuple[matplotlib.figure.Figur
     max_z = scan.zs[-1]
 
     for i, z in enumerate(scan.zs):
-        ax = axes.flat[i]
-        assert isinstance(ax, matplotlib.axes.Axes)
         if flip_Z:
+            ax = axes.flat[-i-1]
             z_label = f'z={max_z - z}'
         else:
+            ax = axes.flat[i]
             z_label = f'z={z}'
+        assert isinstance(ax, matplotlib.axes.Axes)
 
         ax.set_title(z_label)
         _mesh_plot(ax, scan.xs, scan.ys, scan.coincidences[i, :, :])
