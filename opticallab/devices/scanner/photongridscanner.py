@@ -173,6 +173,8 @@ def _mesh_plot(ax, xs, ys, data, c_label=None):
     # im = ax.pcolormesh(xs, ys, data, vmin=0, shading='auto')
     # The good thing about pcolorfast is that the values are shown in text when the mouse hovers on a pixel
     im = ax.pcolorfast(xs, ys, data, vmin=0)
+    Xs, Ys = np.meshgrid(xs, ys)
+    ax.plot(Xs.flat, Ys.flat, '.')  # This shows which point was actually measured
 
     # This is useful for the image to be the same as in the camera
     # ax.invert_yaxis()

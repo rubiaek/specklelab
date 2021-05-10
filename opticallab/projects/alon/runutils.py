@@ -56,4 +56,5 @@ def initialize_logger(results_dir):
     file_handler.setLevel('DEBUG')
     logger.setLevel('DEBUG')
 
-    print(f'log file path: {log_file_path}')
+    print(f'log file path: ')
+    print(log_file_path)
