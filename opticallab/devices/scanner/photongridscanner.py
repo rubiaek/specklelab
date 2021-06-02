@@ -154,12 +154,13 @@ def show_XYZ_results(path, flip_Z=False) -> typing.Tuple[matplotlib.figure.Figur
     return fig, axes
 
 
-def show_z_propagation(scan) -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
+def show_z_propagation(scan, light_baseline=0.0) -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
     if isinstance(scan, str):
         scan = gridscan.load_results(scan)
     fig, ax = plt.subplots()
     assert isinstance(ax, matplotlib.axes.Axes)
-    im = ax.pcolorfast(scan.ys, scan.zs, scan.coincidences[:, :, 0], vmin=0)
+    intensity = scan.coincidences[:, :, 0] - light_baseline
+    im = ax.pcolorfast(scan.ys, scan.zs, intensity, vmin=0)
     ax.figure.colorbar(im, ax=ax)
 
     ax.set_title('Propagation')
@@ -172,7 +173,15 @@ def show_z_propagation(scan) -> typing.Tuple[matplotlib.figure.Figure, matplotli
 def _mesh_plot(ax, xs, ys, data, c_label=None):
     # im = ax.pcolormesh(xs, ys, data, vmin=0, shading='auto')
     # The good thing about pcolorfast is that the values are shown in text when the mouse hovers on a pixel
-    im = ax.pcolorfast(xs, ys, data, vmin=0)
+    # Yet, pcolorfast does not support shading='nearest'
+
+    xx = np.append(xs, xs[-1] + xs[1] - xs[0])
+    yy = np.append(ys, ys[-1] + ys[1] - ys[0])
+    im = ax.pcolorfast(xx, yy, data, vmin=0)
+
+    # im = ax.pcolormesh(xs, ys, data, vmin=0, shading='nearest')
+
+
     Xs, Ys = np.meshgrid(xs, ys)
     ax.plot(Xs.flat, Ys.flat, '.')  # This shows which point was actually measured
 
