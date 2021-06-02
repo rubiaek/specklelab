@@ -41,7 +41,8 @@ def initialize_logger(results_dir):
     stream_handler.setFormatter(formatter)
 
     logs_dir = os.path.join(results_dir, 'logs')
-    os.mkdir(logs_dir)
+    if not os.path.isdir(logs_dir):
+        os.mkdir(logs_dir)
     # file_handler = logging.handlers.RotatingFileHandler(os.path.join(logs_dir, 'log.txt'),
     #                                                     maxBytes=int(1e5), backupCount=20)
     log_file_path = os.path.join(logs_dir, 'log.txt')
