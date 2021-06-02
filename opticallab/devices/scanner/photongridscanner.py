@@ -7,6 +7,7 @@ import matplotlib.axes
 import matplotlib.figure
 import matplotlib.pyplot as plt
 import numpy as np
+
 from opticallab.devices.motor import ThorLabsMotors
 from opticallab.devices.photon_counter import PhotonCounter
 from opticallab.devices.scanner import griditerators, gridscan
@@ -105,6 +106,22 @@ def scan_XYZ(integration_time, start_x, start_y, x_pixels, y_pixels, pixel_size_
         scanner.scan()
 
 
+def continue_scan(scan_path):
+    scan = gridscan.load_results(scan_path)
+
+    with get_photon_motors(scan.integration_time) as (ph, ms):
+        logger.info('Start scanning')
+
+        logger.info(f'scan results path: {scan_path}')
+        print('scan results path: ')
+        print(scan_path)
+
+        iterator = griditerators.AxisIterator(len(scan.xs), len(scan.ys), len(scan.zs), 'x+y+z+')
+
+        scanner = SimpleScanner(ms, ph, scan, scan_path, iterator)
+        scanner.scan()
+
+
 def show_XY_results(path, show_singles=False, title='') -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
     scan = gridscan.load_results(path)
     fig, ax = plt.subplots()
@@ -140,7 +157,7 @@ def show_XYZ_results(path, flip_Z=False) -> typing.Tuple[matplotlib.figure.Figur
 
     for i, z in enumerate(scan.zs):
         if flip_Z:
-            ax = axes.flat[-i-1]
+            ax = axes.flat[-i - 1]
             z_label = f'z={max_z - z}'
         else:
             ax = axes.flat[i]
@@ -180,7 +197,6 @@ def _mesh_plot(ax, xs, ys, data, c_label=None):
     im = ax.pcolorfast(xx, yy, data, vmin=0)
 
     # im = ax.pcolormesh(xs, ys, data, vmin=0, shading='nearest')
-
 
     Xs, Ys = np.meshgrid(xs, ys)
     ax.plot(Xs.flat, Ys.flat, '.')  # This shows which point was actually measured
