@@ -122,12 +122,12 @@ def continue_scan(scan_path):
         scanner.scan()
 
 
-def show_XY_results(path, show_singles=False, title='') -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
+def show_XY_results(path, show_singles=False, show_scan_dots=False, title='') -> typing.Tuple[matplotlib.figure.Figure, matplotlib.axes.Axes]:
     scan = gridscan.load_results(path)
     fig, ax = plt.subplots()
     assert isinstance(ax, matplotlib.axes.Axes)
     ax.set_title(f'Coincidences {title}')
-    _mesh_plot(ax, scan.xs, scan.ys, scan.coincidences[0, :, :])
+    _mesh_plot(ax, scan.xs, scan.ys, scan.coincidences[0, :, :], show_scan_dots=show_scan_dots)
     fig.show()
 
     if show_singles:
@@ -187,7 +187,7 @@ def show_z_propagation(scan, light_baseline=0.0) -> typing.Tuple[matplotlib.figu
     return fig, ax
 
 
-def _mesh_plot(ax, xs, ys, data, c_label=None):
+def _mesh_plot(ax, xs, ys, data, c_label=None, show_scan_dots=False):
     # im = ax.pcolormesh(xs, ys, data, vmin=0, shading='auto')
     # The good thing about pcolorfast is that the values are shown in text when the mouse hovers on a pixel
     # Yet, pcolorfast does not support shading='nearest'
@@ -198,8 +198,9 @@ def _mesh_plot(ax, xs, ys, data, c_label=None):
 
     # im = ax.pcolormesh(xs, ys, data, vmin=0, shading='nearest')
 
-    Xs, Ys = np.meshgrid(xs, ys)
-    ax.plot(Xs.flat, Ys.flat, '.')  # This shows which point was actually measured
+    if show_scan_dots:
+        Xs, Ys = np.meshgrid(xs, ys)
+        ax.plot(Xs.flat, Ys.flat, '.')  # This shows which point was actually measured
 
     # This is useful for the image to be the same as in the camera
     # ax.invert_yaxis()
