@@ -140,3 +140,7 @@ def analyse_z0_field(cropped_field: FieldGrid, all_field: Optional[FieldGrid], x
     ax.set_ylim(0, 2 * np.pi)
     ax.set_xlabel('x [mm]')
     ax.set_ylabel('phase mod pi [rad]')
+
+
+# oneliner to turn npz to mat file:
+# python -c "import pylab, scipy.io; scipy.io.savemat('tmp.mat', pylab.np.load('diffuser.diffuser'))"

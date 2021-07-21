@@ -13,6 +13,8 @@ def get_kolmogorov(N_x, N_y, pixel_size_x, pixel_size_y, cn2=1e-16, L=100, l_o=1
     # cn2 = 1e-16  # 1e-17, 1e-16, 1e-15 for easy, moderate and hard torbulence
     r0 = r0 or (0.4229 * (k_spdc ** 2) * L * cn2) ** (-3 / 5)  # m, for the SPDC wavelength
 
+    print("r0", r0)
+
     # l_o *= 1e-3
     # l_i *= 1e-3
     # r0 *= 1e-3

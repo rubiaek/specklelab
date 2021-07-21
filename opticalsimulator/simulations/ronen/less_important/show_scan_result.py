@@ -5,12 +5,12 @@ from opticalsimulator.results import ScanResult
 import os
 import sys
 
-mpl.use('QT5Agg')
+# mpl.use('QT5Agg')
 
 path = sys.argv[1]
 name = os.path.basename(path)
 
 r = ScanResult()
 r.loadfrom(path)
-r.show(False, title=name)
+r.show(True, title=name)
 plt.show()

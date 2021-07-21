@@ -103,5 +103,5 @@ def kolmogorov_prop_double_screen(cn2=10e-15, L=1e3):
 
 if __name__ == "__main__":
     # kolmogorov_prop_single_screen(cn2=1e-13, L=1e3)
-    kolmogorov_prop_double_screen(cn2=1e-17, L=1e3)
+    kolmogorov_prop_double_screen(cn2=1e-15, L=1e3)
     plt.show()

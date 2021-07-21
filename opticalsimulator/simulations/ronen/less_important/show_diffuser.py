@@ -5,7 +5,6 @@ import matplotlib.pyplot as plt
 from opticalsimulator.results import show_phase_mask
 
 import matplotlib as mpl
-mpl.use('QT5Agg')
 
 path = sys.argv[1]
 name = os.path.basename(path)
