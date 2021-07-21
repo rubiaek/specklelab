@@ -33,6 +33,109 @@ class FullOptimizerExperimentResult(object):
 
         self.title = title
 
+    @property
+    def enhancement(self):
+        # print("### SPDC ENHANCEMENT ###")
+        # Choose pixels using original focus
+        max_power = self.red_orig.max().max()
+        # print('max_power:', max_power)
+        limit_power = max_power / 4
+        # print('limit_power:', limit_power)
+        relevant_pixels = self.red_orig > limit_power
+        original_tot_power = np.sum(self.red_orig[relevant_pixels])
+        # print("original_tot_power", original_tot_power)
+
+        if True:
+            fig, ax = plt.subplots()
+            ax.set_title("Relevant pixels")
+            ax.imshow(relevant_pixels)
+            fig.show()
+
+        # Sum powers after fixing
+        relevant_powers = self.red_fixed[relevant_pixels]
+        # print("relevant_powers", relevant_powers)
+        power_after_fix = np.sum(relevant_powers)
+        # print("power_after_fix", power_after_fix)
+
+        # estimate random speckle intensity
+        mean_speckle_pixel = self.red_speckles.mean()
+        # print("mean_speckle_pixel", mean_speckle_pixel)
+
+        # print("len of relevant pixels:", len(relevant_powers))
+        power_in_speckles = mean_speckle_pixel * len(relevant_powers)
+        # print("power_in_speckles", power_in_speckles)
+
+        enhancement = power_after_fix / power_in_speckles
+        # print('enhancement', enhancement)
+
+
+        efficiency = power_after_fix / original_tot_power
+        # print("efficiency", efficiency)
+
+        efficiency_minus_speckles = (power_after_fix - power_in_speckles) / (original_tot_power - power_in_speckles)
+        # print("(efficiency_minus_speckles", efficiency_minus_speckles, ")")
+
+        print(f'\n------SPDC--------\npower before : {original_tot_power:.2f}\n'
+              f'power speckles : {power_in_speckles:.2f}\n'
+              f'power after fix : {power_after_fix:.2f}\n'
+              f'before / speckles : {original_tot_power / power_in_speckles:.2f}\n'
+              f'enhancement : {enhancement:.2f}\n'
+              f'efficiency : {efficiency:.2f}\n'
+              f'------------------\n')
+
+        return enhancement
+
+    @property
+    def pump_enhancement(self):
+        # print("### PUMP ENHANCEMENT ###")
+        # Choose pixels using original focus
+        max_power = self.blue_orig.max().max()
+        # print('max_power:', max_power)
+        limit_power = max_power / 4
+        # print('limit_power:', limit_power)
+        relevant_pixels = self.blue_orig > limit_power
+        original_tot_power = np.sum(self.blue_orig[relevant_pixels])
+        # print("original_tot_power", original_tot_power)
+
+        if True:
+            fig, ax = plt.subplots()
+            ax.set_title("Relevant pixels")
+            ax.imshow(relevant_pixels)
+            fig.show()
+
+        # Sum powers after fixing
+        relevant_powers = self.blue_fixed[relevant_pixels]
+        # print("relevant_powers", relevant_powers)
+        power_after_fix = np.sum(relevant_powers)
+        # print("power_after_fix", power_after_fix)
+
+        # estimate random speckle intensity
+        mean_speckle_pixel = self.blue_speckles[self._blue_slice_of_interest].mean()
+        # print("mean_speckle_pixel", mean_speckle_pixel)
+
+        # print("len of relevant pixels:", len(relevant_powers))
+        power_in_speckles = mean_speckle_pixel * len(relevant_powers)
+        # print("power_in_speckles", power_in_speckles)
+
+        enhancement = power_after_fix / power_in_speckles
+        # print('\nenhancement', enhancement)
+
+        efficiency = power_after_fix / original_tot_power
+        # print("efficiency", efficiency)
+
+        efficiency_minus_speckle = (power_after_fix - power_in_speckles) / (original_tot_power - power_in_speckles)
+        # print("(efficiency_minus_speckle", efficiency_minus_speckle, ")")
+
+        print(f'\n------PUMP--------\npower before : {original_tot_power:.2f}\n'
+              f'power speckles : {power_in_speckles:.2f}\n'
+              f'power after fix : {power_after_fix:.2f}\n'
+              f'before / speckles : {original_tot_power / power_in_speckles:.2f}\n'
+              f'enhancement : {enhancement:.2f}\n'
+              f'efficiency : {efficiency:.2f}\n'
+              f'------------------\n')
+
+        return enhancement
+
     def show(self, title=None):
         fig, axes = plt.subplots(3, 2, constrained_layout=True)
         title = title or self.title
@@ -86,7 +189,7 @@ class FullOptimizerExperimentResult(object):
 
         fig.show()
 
-    def show_fig3(self, fig4=True):
+    def show_fig3(self, fig4=True, insets=True):
         if not fig4:
             fig, axes = plt.subplots(2, 2, constrained_layout=True)
         else:
@@ -115,6 +218,46 @@ class FullOptimizerExperimentResult(object):
             axes[2, 0].set_xlabel("x (mm)")
             axes[2, 0].set_ylabel("y (mm)")
             axes[2, 0].invert_xaxis()
+
+        if insets:
+            from mpl_toolkits.axes_grid1.inset_locator import inset_axes
+            from mpl_toolkits.axes_grid1.colorbar import colorbar
+
+            singles_before_ax = axes[0, 0].inset_axes((0, 0, 0.3, 0.3))
+            before_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\figs_4_5_all_data\red_before.scan"'
+            if not fig4:
+                before_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\fig_3_all_data\red_before.scan"'
+            r = ScanResult()
+            r.loadfrom(before_path)
+            im = singles_before_ax.imshow(r.single2s, clim=(0, r.single2s.max()))
+            singles_before_ax.set_axis_off()
+
+            self._add_cbar_to_inset(inset_ax=singles_before_ax, im=im)
+
+            singles_speckles_ax = axes[1, 0].inset_axes((0, 0, 0.3, 0.3))
+            speckles_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\figs_4_5_all_data\red_speckles.scan"'
+            if not fig4:
+                speckles_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\fig_3_all_data\red_speckles.scan"'
+            r = ScanResult()
+            r.loadfrom(speckles_path)
+            im = singles_speckles_ax.imshow(r.single2s, clim=(0, r.single2s.max()))
+            singles_speckles_ax.set_axis_off()
+
+            self._add_cbar_to_inset(inset_ax=singles_speckles_ax, im=im)
+
+        if insets and fig4:
+            from mpl_toolkits.axes_grid1.inset_locator import inset_axes
+            from mpl_toolkits.axes_grid1.colorbar import colorbar
+
+            singles_after_ax = axes[2, 0].inset_axes((0, 0, 0.3, 0.3))
+            after_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\figs_4_5_all_data\red_fixed.scan"'
+            r = ScanResult()
+            r.loadfrom(after_path)
+            im = singles_after_ax.imshow(r.single2s, clim=(0, r.single2s.max()))
+            singles_after_ax.set_axis_off()
+
+            self._add_cbar_to_inset(inset_ax=singles_after_ax, im=im)
+
 
         # Showing only relevant part of blue
         # middle of beam
@@ -162,6 +305,60 @@ class FullOptimizerExperimentResult(object):
         fig.show()
         return fig
 
+    def _add_cbar_to_inset(self, inset_ax, im):
+        from mpl_toolkits.axes_grid1.inset_locator import inset_axes
+        from mpl_toolkits.axes_grid1.colorbar import colorbar
+
+        option = 1
+        if option == 1:
+            return
+        elif option == 2:
+            cbar_ax = inset_axes(inset_ax,
+                                 width="5%",  # width = 10% of parent_bbox width
+                                 height="100%",  # height : 50%
+                                 loc='lower right',
+                                 bbox_to_anchor=(0.05, 0., 1, 1),
+                                 bbox_transform=inset_ax.transAxes,
+                                 borderpad=0,
+                                 )
+            cbar = colorbar(im, cax=cbar_ax, ticks=[1000, 4000])
+            cbar.ax.tick_params(labelsize=6, colors='white')
+            cbar.ax.yaxis.set_ticks_position('right')
+        elif option == 3:
+            cbar_ax = inset_axes(inset_ax,
+                                        width="5%",  # width = 10% of parent_bbox width
+                                        height="100%",  # height : 50%
+                                        loc='lower left',
+                                        bbox_to_anchor=(-0.1, 0., 1, 1),
+                                        bbox_transform=inset_ax.transAxes,
+                                        borderpad=0,
+                                        )
+            cbar = colorbar(im, cax=cbar_ax, ticks=[1000, 5000])
+            cbar.ax.tick_params(labelsize=6, colors='black')
+            cbar.ax.yaxis.set_ticks_position('left')
+
+    @property
+    def _blue_slice_of_interest(self):
+        # Showing only relevant part of blue
+        # middle of beam
+        row_max, col_max = np.unravel_index(np.argmax(self.blue_orig, axis=None), self.blue_orig.shape)
+        xrange_in_um = np.abs(self.red_X[-1] - self.red_X[0]) * 1000
+        yrange_in_um = np.abs(self.red_Y[-1] - self.red_Y[0]) * 1000
+        x_pixels_cam = xrange_in_um / 4.8
+        y_pixels_cam = yrange_in_um / 4.8
+
+        # This is the right size in mms, with same size as red.
+        # Red features are twice as big so we half pixel number to have the same features in frame
+        x_pixels_cam /= 2
+        y_pixels_cam /= 2
+
+        x_pixels_to_side = int(x_pixels_cam / 2)
+        y_pixels_to_side = int(y_pixels_cam / 2)
+
+        blue_slice_of_interest = np.index_exp[row_max - y_pixels_to_side:row_max + y_pixels_to_side,
+                                 col_max - x_pixels_to_side:col_max + x_pixels_to_side]
+        return blue_slice_of_interest
+
     def show_fig3v2(self):
         fig, axes = plt.subplots(1, 2, constrained_layout=True)
 
@@ -170,7 +367,7 @@ class FullOptimizerExperimentResult(object):
         RED_Y = self.red_Y - self.red_Y.mean()
 
         my_mesh(RED_X, RED_Y, self.red_speckles, axes[0], c_label='photon pairs/sec')
-        axes[0].set_title(f'(R) SPDC with diffuser')
+        axes[0].set_title(f'(a) Two-photon speckle')
         axes[0].set_xlabel("x (mm)")
         axes[0].set_ylabel("y (mm)")
         axes[0].invert_xaxis()
@@ -202,7 +399,7 @@ class FullOptimizerExperimentResult(object):
 
         blue_speckles = self.blue_speckles[blue_slice_of_interest]
         my_mesh(BLUE_X, BLUE_Y, blue_speckles, axes[1], c_label='arbitrary units')
-        axes[1].set_title('(B) Pump with diffuser')
+        axes[1].set_title('(b) Pump speckle')
         axes[1].set_xlabel("x (mm)")
         axes[1].set_ylabel("y (mm)")
 
@@ -234,7 +431,7 @@ class FullOptimizerExperimentResult(object):
 
         return fig
 
-    def show_fig5(self):
+    def show_fig5(self, insets=True):
         fig, axes = plt.subplots(1, 2, constrained_layout=True)
 
         # Fix RED_X, RED_Y so we'll be around (0, 0)
@@ -247,6 +444,19 @@ class FullOptimizerExperimentResult(object):
         axes[0].set_xlabel("x (mm)")
         axes[0].set_ylabel("y (mm)")
         axes[0].invert_xaxis()
+
+        if insets:
+            from mpl_toolkits.axes_grid1.inset_locator import inset_axes
+            from mpl_toolkits.axes_grid1.colorbar import colorbar
+
+            inset_ax = axes[0].inset_axes((0, 0, 0.3, 0.3))
+            second_mode_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\figs_4_5_all_data\red_second_mode.scan"'
+            r = ScanResult()
+            r.loadfrom(second_mode_path)
+            im = inset_ax.imshow(r.single2s, clim=(0, r.single2s.max()))
+            inset_ax.set_axis_off()
+
+            self._add_cbar_to_inset(inset_ax, im)
 
         # Showing only relevant part of blue
         # middle of beam
@@ -372,7 +582,7 @@ class FullOptimizerExperimentResult(object):
             print(e)
             traceback.print_exc()
 
-    def loadfrom(self, path=None):
+    def loadfrom(self, path=None, remove_accidentals=True):
         if path is None:
             paths = glob.glob(f"{LOGS_DIR}\\*scan*.npz*")
             for i, path in enumerate(paths):
@@ -406,6 +616,32 @@ class FullOptimizerExperimentResult(object):
 
         f.close()
 
+        if remove_accidentals:
+
+            before_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\figs_4_5_all_data\red_before.scan"'
+            if remove_accidentals == 'fig3':
+                before_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\fig_3_all_data\red_before.scan"'
+
+            speckles_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\figs_4_5_all_data\red_speckles.scan"'
+            if remove_accidentals == 'fig3':
+                speckles_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\fig_3_all_data\red_speckles.scan"'
+
+            after_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\figs_4_5_all_data\red_fixed.scan"'
+
+            second_mode_path = r'"C:\ronen\HUJI\Amirim\Paper\Data For Figures\figs_4_5_all_data\red_second_mode.scan"'
+
+
+            self.red_orig -= self._get_accidentals(before_path)
+            self.red_speckles -= self._get_accidentals(speckles_path)
+            self.red_fixed -= self._get_accidentals(after_path)
+            self.red_second_mode -= self._get_accidentals(second_mode_path)
+
+    def _get_accidentals(self, scan_path):
+        s = ScanResult()
+        s.loadfrom(scan_path)
+        accidentals = s.single1s * s.single2s * 2 * 4e-9  # ~0.14, 4e-9 is windows size of coincidence
+        return accidentals
+
 
 class OptimizerResult(object):
     def __init__(self, diffuser_phase_grid=None, original_speckle_pattern=None, best_result=None,
@@ -418,6 +654,46 @@ class OptimizerResult(object):
         self.powers = powers
         self.mid_results = mid_results
         self.opt_method = opt_method
+
+    @property
+    def enhacement(self):
+        # Choose pixels using original focus
+        print("## Relevant only for simulation!! ##")
+        max_power = self.original_good.max()
+        print('max_power:', max_power)
+        limit_power = max_power / 4
+        print('limit_power:', limit_power)
+        relevant_pixels = self.original_good > limit_power
+        original_tot_power = np.sum(self.original_good[relevant_pixels])
+        print("original_tot_power", original_tot_power)
+
+        if False:
+            fig, ax = plt.subplots()
+            ax.set_title("Relevant pixels")
+            ax.imshow(relevant_pixels)
+            fig.show()
+
+        # Sum powers after fixing
+        relevant_powers = self.best_result[relevant_pixels]
+        # print("relevant_powers", relevant_powers)
+        power_after_fix = np.sum(relevant_powers)
+        print("power_after_fix", power_after_fix)
+
+        # estimate random speckle intensity
+        relevant_powers = self.original_speckle_pattern[relevant_pixels]
+        # print("relevant_powers", relevant_powers)
+        power_speckles = np.sum(relevant_powers)
+        print("power_before_fix", power_speckles)
+
+        enhancement = power_after_fix / power_speckles
+        print('enhancement', enhancement)
+
+        efficiency1 = power_after_fix / original_tot_power
+        efficiency2 = (power_after_fix - power_speckles) / (original_tot_power - power_speckles)
+        print("efficiency1", efficiency1)
+        print("efficiency2", efficiency2)
+
+        return enhancement
 
     def show_all(self):
         self.show_diffuser()
@@ -452,6 +728,13 @@ class OptimizerResult(object):
 
         fig.show()
         fig.canvas.flush_events()
+
+    def show_optimization_review(self):
+        fig, ax = plt.subplots()
+        ax.plot(self.powers)
+        ax.set_xlabel("Iterations")
+        ax.set_ylabel("Power (Arb. units)")
+        return fig, ax
 
     @property
     def best_slm_phase_grid(self):
@@ -623,6 +906,58 @@ class DynamicDiffuserResult(object):
         self.red_powers = red_powers
         self.blue_powers = blue_powers
 
+    @property
+    def enhancement(self):
+        print("\n#### SPDC ####")
+        red_powers = np.array(self.red_powers)
+        powers = red_powers[:, 1]
+
+        conv_rect = 30
+        rect = np.ones(conv_rect)
+        powers = np.convolve(powers, rect, mode='full') / rect.size
+        powers = powers[:-conv_rect+1]
+
+        red_times = red_powers[:, 0] / 3600
+        indexes_with_opt = np.logical_and(red_times > 0.33, red_times < 3.5)
+        indexes_no_opt = np.logical_and(red_times > 4.3, red_times < 7)
+        powers_with_opt = powers[indexes_with_opt]
+        powers_no_opt = powers[indexes_no_opt]
+
+        mean_power_with_opt = powers_with_opt.mean()
+        mean_power_no_opt = powers_no_opt.mean()
+        print('mean_power_with_opt', mean_power_with_opt)
+        print('mean_power_no_opt', mean_power_no_opt)
+
+        enhancement = mean_power_with_opt / mean_power_no_opt
+        print("enhancement", enhancement)
+        return enhancement
+
+    @property
+    def pump_enhancement(self):
+        print("\n#### PUMP ####")
+        blue_powers = np.array(self.blue_powers)
+        powers = blue_powers[:, 1]
+
+        conv_rect = 30
+        rect = np.ones(conv_rect)
+        powers = np.convolve(powers, rect, mode='full') / rect.size
+        powers = powers[:-conv_rect + 1]
+
+        blue_times = blue_powers[:, 0] / 3600
+        indexes_with_opt = np.logical_and(blue_times > 0.33, blue_times < 3.5)
+        indexes_no_opt = np.logical_and(blue_times > 4.3, blue_times < 7)
+        powers_with_opt = powers[indexes_with_opt]
+        powers_no_opt = powers[indexes_no_opt]
+
+        mean_power_with_opt = powers_with_opt.mean()
+        mean_power_no_opt = powers_no_opt.mean()
+        print('pump mean_power_with_opt', mean_power_with_opt)
+        print('pump mean_power_no_opt', mean_power_no_opt)
+
+        enhancement = mean_power_with_opt / mean_power_no_opt
+        print("enhancement", enhancement)
+        return enhancement
+
     def show(self, title=''):
         fig, ax = plt.subplots()
         ax.set_title(f'Power at focus {title}')
@@ -767,7 +1102,7 @@ class DynamicDiffuserResult(object):
             print(e)
             traceback.print_exc()
 
-    def loadfrom(self, path=None, BAK=True):
+    def loadfrom(self, path=None, BAK=True, remove_accidentals=True):
         if path is None:
             BAK = '' if not BAK else '.BAK'
             paths = glob.glob(f"{LOGS_DIR}\\*scan*.npz*")
@@ -790,6 +1125,10 @@ class DynamicDiffuserResult(object):
         self.blue_powers = data['blue_powers']
 
         f.close()
+
+        if remove_accidentals:
+            accidentals = 3800 * 4500 * 4e-9 * 2  # = 0.14  # singles1 * singles2 * window size * 2
+            self.red_powers[:, 1] -= accidentals
 
 
 def show_phase_mask(A, title='diffuser'):
