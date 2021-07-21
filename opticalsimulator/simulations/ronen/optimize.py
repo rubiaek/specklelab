@@ -29,14 +29,15 @@ class Optimizer(object):
     MACRO_PIXELS_Y_SLM = int(np.round(MICRO_PIXELS_Y / MAG))
     MACRO_PIXELS_X_DIFFUSER = int(np.round(MICRO_PIXELS_X / MAG))
     MACRO_PIXELS_Y_DIFFUSER = int(np.round(MICRO_PIXELS_Y / MAG))
-    FIELD_PIXELS_X = 200
-    FIELD_PIXELS_Y = 200
+    FIELD_PIXELS_X = 1000
+    FIELD_PIXELS_Y = 1000
     SLICES_OF_INTEREST = [np.index_exp[99:101, 99:101]]
     OUTPUT_OF_INTEREST = np.index_exp[97:105, 97:105]
     POINTS_FOR_LOCK_IN = 6
+    N = 1024  # For simulation grid size
 
     BORDERS = Borders(-0.010, -0.010, 0.010, 0.010)
-    WAVELENGTH = 808e-9
+    WAVELENGTH = 404e-9
     FOCAL_LENGTH = 0.300
 
     PARTITIONING = 'partitioning'
@@ -73,10 +74,10 @@ class Optimizer(object):
         self.timestamp = datetime.datetime.now().strftime('%Y_%m_%d_%H_%M_%S')
 
         if self.is_simulation:
-            self.light_source = GaussianLightSource(sigma=0.0035, wavelength=self.WAVELENGTH)
+            self.light_source = GaussianLightSource(sigma=0.0014, wavelength=self.WAVELENGTH)
             self.slm = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
             self.diffuser = SLMMask(self.BORDERS, pixels_x=self.MICRO_PIXELS_X, pixels_y=self.MICRO_PIXELS_Y)
-            self.farfield = FourierLens(f=self.FOCAL_LENGTH)
+            self.farfield = FourierLens() #f=self.FOCAL_LENGTH)
         else:
             self.slm = RealSLMDevice(1)
             # self.diffuser = RealSLMDevice(2, use_mirror=True)
@@ -117,7 +118,10 @@ class Optimizer(object):
         print(f'Mean power before optimization: {self.init_power}')
 
     def _init_good_before(self):
-        im = self.get_image()
+        if not self.is_simulation:
+            im = self.get_image()
+        else:  # is simulation
+            im = self.simulate_propagation_new(fixer_mask=-self.diffuser_mask)
         self.result.original_good = im
 
     def _init_diffuser(self, should_save=False, force_mask=None):
@@ -132,7 +136,11 @@ class Optimizer(object):
 
         if should_save:
             plt.pause(0.2)
-            im = self.get_image()
+            if not self.is_simulation:
+                im = self.get_image()
+            else: # is simulation
+                fixer_mask = np.zeros((4, 4))
+                im = self.simulate_propagation_new(fixer_mask)
             self.result.original_speckle_pattern = im
 
     # Optimization functions
@@ -241,11 +249,18 @@ class Optimizer(object):
         time.sleep(self.sleep_period)
 
         if self.is_simulation:
-            field = self.simulate_propagation()
-            powers = self._field_to_powers(field)
+            # field = self.simulate_propagation()
+            # powers = self._field_to_powers(field)
+            powers = self.simulate_propagation_new(fixer_mask=phase_mask)
+            interest_size = 3
+            N = self.N
+            interest_powers = powers[N // 2 - interest_size: N // 2 + interest_size,
+                             N // 2 - interest_size: N // 2 + interest_size]
+            power = sum(sum(interest_powers))
+
         else:
             powers = self.camera.get_image()
-        power = self.power_at_target(powers)
+            power = self.power_at_target(powers)
 
         # If lock in method - save only when in best. if in ge - once in a while
         if is_best:
@@ -322,6 +337,30 @@ class Optimizer(object):
         field = self.farfield.prop_through(field)
         return field
 
+    def simulate_propagation_new(self, fixer_mask):
+        sigma = 1e-3
+        N = self.N
+        dx = 12.5e-6
+        dy = 12.5e-6
+        X = np.arange(-N/2, N/2) * dx
+        Y = np.arange(-N/2, N/2) * dy
+        Xs, Ys = np.meshgrid(X, Y)
+        G = np.exp(-(Xs**2 + Ys**2) / (sigma**2))
+
+        tot_mask = np.zeros((N, N))
+        d_lines, d_rows = self.diffuser_mask.shape
+
+        fixer_mask = cv2.resize(fixer_mask, (d_rows, d_lines), interpolation=cv2.INTER_AREA)
+        phase_mask = self.diffuser_mask + fixer_mask
+
+        tot_mask[N//2 - d_lines//2 : N//2 + d_lines//2, N//2 - d_rows//2 : N//2 + d_rows//2] = phase_mask
+
+        G_proped_phase = G * np.exp(1j * tot_mask)
+        farfield = np.fft.fftshift(np.fft.fft2(np.fft.ifftshift(G_proped_phase)))
+
+        farfield_powers = np.abs(farfield) ** 2
+        return farfield_powers * 1e-7
+
     def _field_to_powers(self, field):
         return np.abs(field.Es) ** 2
 
@@ -359,12 +398,11 @@ class Optimizer(object):
 
 
 if __name__ == '__main__':
-    if True:  # Lab
+    if False:  # Lab
         exposure_time = 4000
         slm_macro_pixels = 30
 
         sleep_period = 0.01
-        a = 333
         b = 460
         path = "C:\\temp\\cn2=1e-15,L=1e3.e1.clouds"
         diffuser_mask = np.load(path)['diffuser']
@@ -384,14 +422,14 @@ if __name__ == '__main__':
         # print(o.genetic_res)
 
     else:  # Simulation
-        path = r"C:\Temp\cn2=1e-15,L=1000.diffuser"
+        path = r"C:\ronen\HUJI\Amirim\Paper\Data For Figures\figs_4_5_all_data\diffuser.diffuser"
         A = np.load(path)['diffuser']
         # A = np.random.rand(10, 10)*2*np.pi
-        o = Optimizer(is_simulation=True, run_name='temp',
+        o = Optimizer(is_simulation=True, run_name='40X40',
                       diffuser_mask=A,
-                      macro_pixels_x_slm=20, macro_pixels_y_slm=20,
+                      macro_pixels_x_slm=40, macro_pixels_y_slm=40,
                       sleep_period=0.001)
-        g = o.optimize(method=Optimizer.CONTINUOUS, iterations=(o.macro_pixels_x_slm**2)*5)
+        g = o.optimize(method=Optimizer.PARTITIONING, iterations=(o.macro_pixels_x_slm**2)*5)
         # g = o.optimize(method=Optimizer.GENETIC, iterations=(o.macro_pixels_x_slm**2)*2)
         for i in g:
             pass
