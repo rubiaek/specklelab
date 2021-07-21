@@ -16,6 +16,7 @@ class VimbaCamera(OpticalDevice):
     def __init__(self, camera_num, exposure_time=None, borders: Borders = None):
         '''
             You can check camera_num using vimb.get_all_cameras()[0].get_model()
+            exposure_time in us (micro seconds)
         '''
         self.camera_num = camera_num
         self.borders = None
