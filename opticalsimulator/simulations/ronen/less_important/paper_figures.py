@@ -7,6 +7,7 @@ from opticalsimulator.results import FullOptimizerExperimentResult, DynamicDiffu
 
 import matplotlib as mpl
 
+from results import OptimizerResult
 from simulations.ronen.misc_utils import my_mesh
 
 mpl.use('QT5Agg')
@@ -31,7 +32,7 @@ FIG2_OUT_PATH = r"C:\ronen\HUJI\Amirim\Paper\Lyx Figures\Figure 22 - Diffuser ph
 def fig3():
     plt.rcParams["figure.figsize"] = (6, 3.8)
     r = FullOptimizerExperimentResult()
-    r.loadfrom(FIG3_DATA_PATH)
+    r.loadfrom(FIG3_DATA_PATH, remove_accidentals='fig3')
     fig = r.show_fig3(fig4=False)
     plt.show()
 
@@ -40,10 +41,10 @@ def fig3():
 
 def fig3v2():
     FIG3_OUT_PATHV2 = r"C:\ronen\HUJI\Amirim\Paper\Lyx Figures\Figure 3 new - Speckle pattern.png"
-    plt.rcParams["figure.figsize"] = (6.8, 2)
+    plt.rcParams["figure.figsize"] = (6.8, 2.1)
     r = FullOptimizerExperimentResult()
-    r.loadfrom(FIG3_DATA_PATH)
-    fig = r.show_fig3v2(fig4='fig3v2')
+    r.loadfrom(FIG3_DATA_PATH, remove_accidentals='fig3')
+    fig = r.show_fig3v2()
     plt.show()
 
     fig.savefig(FIG3_OUT_PATHV2)
@@ -52,7 +53,7 @@ def fig3v2():
 def fig4():
     plt.rcParams["figure.figsize"] = (6, 6)
     r = FullOptimizerExperimentResult()
-    r.loadfrom(FIG4_DATA_PATH)
+    r.loadfrom(FIG4_DATA_PATH, remove_accidentals=True)
     fig = r.show_fig3(fig4=True)
     plt.show()
 
@@ -62,7 +63,7 @@ def fig4():
 def fig5():
     plt.rcParams["figure.figsize"] = (6.75, 2.1)
     r = FullOptimizerExperimentResult()
-    r.loadfrom(FIG5_DATA_PATH)
+    r.loadfrom(FIG5_DATA_PATH, remove_accidentals=True)
     fig = r.show_fig5()
     plt.show()
 
@@ -212,15 +213,32 @@ def only_kolmogorov_plain():
     fig.savefig(FIG_OUT_KOLMOGOROV)
 
 
+def optimization_process_for_review():
+    plt.rcParams.update({'font.size': 14})
+    plt.rcParams["figure.figsize"] = (9, 5)
+
+    ro = OptimizerResult()
+    DATA_PATH = r"C:\ronen\HUJI\Amirim\Paper\Data For Figures\figs_4_5_all_data\optimization.optimizer"
+    ro.loadfrom(DATA_PATH)
+    fig, ax = ro.show_optimization_review()
+    plt.show()
+
+    FIG22_REVIEW_OUT_PATH = r"C:\ronen\HUJI\Amirim\Paper\Lyx Figures\Figure optimization for review.png"
+    fig.savefig(FIG22_REVIEW_OUT_PATH)
+
+
 if __name__ == "__main__":
     # fig3()
-    # fig4()
-    # fig5()
-    # fig6(conv_rect=30)
+    fig4()
+    fig5()
+    fig6(conv_rect=30)
+    fig3v2()
+
     # create_fig2_data()
     # fig2()
     # new_fig2()
     # fig_nano()
     # only_kolmogorov_phase()
-    only_kolmogorov_plain()
-    # fig3v2()
+    # only_kolmogorov_plain()
+    # optimization_process_for_review()
+    # plt.show()
