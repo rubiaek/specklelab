@@ -64,7 +64,7 @@ class PhotonCounter(object):
         raw = b''
         while len(raw) < self.buffer_size:
             raw += self.ser.read_all()
-            time.sleep(2.5 * self.SEC_PER_PKT)
+            time.sleep(self.SEC_PER_PKT)
             if time.time() - start > self.integration_time * 2:
                 logger.warning('Not enough info coming in from serial')
                 break
@@ -82,7 +82,7 @@ class PhotonCounter(object):
 
         pkts = raw.split(b'\xff')
         pkts = [pkt for pkt in pkts if len(pkt) == 40]  # Remove bad packets
-        pkts = pkts[1:]  # Remove first packet - apparently it tends to be bad (TODO: check this)
+        # pkts = pkts[1:]  # Remove first packet - apparently it tends to be bad (TODO: check this)
         actual_exp_time = len(pkts) * 0.1  # each pkt is 0.1 seconds
 
         if option == 1:
