@@ -21,7 +21,7 @@ class PhotonCounter(object):
 
     def __init__(self, serial_port='COM1', integration_time=1):
         self.serial_port = serial_port
-        assert integration_time >= 0.2, 'PhotonCounter doesn\'t support integration_time<0.2'
+        assert integration_time >= 0.1, 'PhotonCounter doesn\'t support integration_time<0.1'
         self.integration_time = integration_time
 
         # buffer size should place for enough packets in single integration time
@@ -64,8 +64,8 @@ class PhotonCounter(object):
         raw = b''
         while len(raw) < self.buffer_size:
             raw += self.ser.read_all()
-            time.sleep(self.SEC_PER_PKT)
-            if time.time() - start > self.integration_time * 2:
+            time.sleep(self.SEC_PER_PKT / 3)
+            if time.time() - start > self.integration_time * 2.5:
                 logger.warning('Not enough info coming in from serial')
                 break
 
@@ -123,7 +123,13 @@ class PhotonCounter(object):
 
         D_0 = cls.W @ d_array  # Matrix multiplication
         D = np.sum(D_0, 1)
-        s = np.std(D_0, 1, ddof=1)  # This is the way it was in matlab, and the default behavior of matlab
+        # This is the way it was in matlab, and the default behavior of matlab
+        # s = np.std(D_0, 1, ddof=1)
+        # Yet, we would like to support the case where there is only 1 packet, and using ddof=1
+        # prints a warning. Run this for example: 
+        # >>> np.std([123], ddof=1)
+        # Therefore we don't use ddof=1. Anyway, this parameter is never checked
+        s = np.std(D_0, 1)
 
         return D, s
 
