@@ -7,17 +7,20 @@ import os
 import cv2
 import matplotlib.axes
 import matplotlib.figure
+import matplotlib.image
 import numpy as np
 from matplotlib import pyplot as plt
 
-from opticallab import opticalsimulator
-from opticallab.opticalsimulator import ZScanner, OpticalSystem, get_borders_around_center
-from opticallab.opticalsimulator import ScanResult
+import opticallab
+from opticallab.opticalsimulator.freespace import ZScanner
+from opticallab.opticalsimulator.general import get_borders_around_center
+from opticallab.opticalsimulator.opticalsystem import OpticalSystem
 from opticallab.projects.alon.randomwalks import walkinlab3
-from opticallab.opticalsimulator.simulations import BesselInitialLight
+from opticallab.projects.alon.randomwalks.utils import BesselInitialLight
+from opticallab.projects.ronen.results import ScanResult
 
 # results_base_dir = r"C:\Users\Owner\Google Drive\People\Alon"
-results_base_dir = os.path.join(opticalsimulator.__path__[0], r'../../Results')
+results_base_dir = os.path.join(opticallab.__path__[0], r'../../Results')
 results_base_dir = os.path.abspath(results_base_dir)
 
 
@@ -44,15 +47,8 @@ class Analyzer(object):
     def show_propagation(self):
         fig, ax = plt.subplots()
         assert isinstance(ax, matplotlib.axes.Axes)
-        ax.set_title('light propagation')
-        ax.set_xlabel('x (mm)')
-        ax.set_ylabel('propagation (mm)')
 
-        xs = self.xs - np.mean(self.xs)
-        zs = self.distances
-        # zs.append(self.max_distance)
-
-        im = ax.pcolormesh(xs, zs, self.scan, shading='nearest', vmin=0)
+        im = self.plot_propagation(ax)
         fig.savefig(os.path.join(self.output_dir, 'propagation.png'))
         fig.colorbar(im, ax=ax)
         fig.savefig(os.path.join(self.output_dir, 'propagation-colorbar.png'))
@@ -61,8 +57,37 @@ class Analyzer(object):
         ax = plt.Axes(fig, [0., 0., 1., 1.])
         ax.set_axis_off()
         fig.add_axes(ax)
+
+        xs = self.xs - np.mean(self.xs)
+        zs = self.distances
+
         ax.pcolormesh(xs, zs, self.scan, shading='nearest', vmin=0)
         fig.savefig(os.path.join(self.output_dir, 'propagation-no-borders.png'))
+
+    def plot_propagation(self, ax: matplotlib.axes.Axes):
+        assert isinstance(ax, matplotlib.axes.Axes)
+        ax.set_title('light propagation')
+        ax.set_xlabel('x [mm]')
+        ax.set_ylabel('propagation [mm]')
+
+        xs = self.xs - np.mean(self.xs)
+        zs = self.distances
+        # zs.append(self.max_distance)
+
+        im = ax.pcolormesh(xs, zs, self.scan, shading='nearest', vmin=0)
+        return im
+
+    def plot_single_counts(self, ax: matplotlib.axes.Axes):
+        ax.set_title('light propagation')
+        ax.set_xlabel('x [mm]')
+        ax.set_ylabel('propagation [mm]')
+
+        xs = self.xs - np.mean(self.xs)
+        zs = self.distances
+        # zs.append(self.max_distance)
+
+        im = ax.pcolormesh(xs, zs, self.scan, shading='nearest', vmin=0)
+        return im
 
     def show_propagation_high_res(self):
         high_res = cv2.resize(self.scan, (1000, 1000))
@@ -74,25 +99,8 @@ class Analyzer(object):
     def show_theoretical(self):
         fig, ax = plt.subplots()
 
-        width = self.scan_pixels * self.scan_pixel_size
-        borders = get_borders_around_center(0, 0, width * 2, 1)
-        x_pixels = 1000
-        y_pixels = 5
+        theoretical_scan, width, borders = self.plot_theoretical(ax)
 
-        light_source = BesselInitialLight(alpha=self.bessel_alpha, sigma=self.bessel_sigma,
-                                          wavelength=walkinlab3.wavelength)
-        z_scanner = ZScanner(self.distances[-1], 1000, ax)
-
-        simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
-        simulator.add_device(z_scanner)
-        simulator.simulate()
-
-        theoretical_scan = z_scanner.get_image()
-
-        ax.set_title('propagation in free-space, simulated')
-        ax.set_xlabel('mm')
-        ax.set_ylabel('propagation (mm)')
-        ax.set_xlim(-width / 4, width / 4)
         fig.savefig(os.path.join(self.output_dir, 'simulated.png'))
 
         fig = plt.figure(frameon=False)
@@ -106,7 +114,6 @@ class Analyzer(object):
         ax.set_xlim(-width / 4, width / 4)
 
         # fig.savefig(os.path.join(self.output_dir, 'theoretical-no-borders.png'))
-
 
         should_convolve = False
         # This takes a lot of time...
@@ -126,13 +133,44 @@ class Analyzer(object):
             assert isinstance(fig, matplotlib.figure.Figure)
             ax.imshow(low_res, aspect='auto', origin='lower')
 
-        low_res = cv2.resize(theoretical_scan, (80*4, 20), interpolation=cv2.INTER_AREA)
+        low_res = cv2.resize(theoretical_scan, (80 * 4, 20), interpolation=cv2.INTER_AREA)
         fig, ax = plt.subplots()
         assert isinstance(ax, matplotlib.axes.Axes)
         assert isinstance(fig, matplotlib.figure.Figure)
         ax.imshow(low_res, extent=extent, aspect='auto', origin='lower')
         ax.set_xlim(-width / 4, width / 4)
         fig.savefig(os.path.join(self.output_dir, 'theoretical-low-res.png'))
+
+    def plot_theoretical(self, ax: matplotlib.axes.Axes, fix_to_red=False, additional_prop=0):
+        width = self.scan_pixels * self.scan_pixel_size
+        borders = get_borders_around_center(0, 0, width * 2, 1)
+        x_pixels = 1000
+        y_pixels = 5
+
+        light_source = BesselInitialLight(alpha=self.bessel_alpha, sigma=self.bessel_sigma,
+                                          wavelength=walkinlab3.wavelength)
+        z_scanner = ZScanner(self.distances[-1] + additional_prop, 1000, ax)
+
+        simulator = OpticalSystem(borders, x_pixels, y_pixels, light_source)
+        simulator.add_device(z_scanner)
+        simulator.simulate()
+
+        theoretical_scan = z_scanner.get_image()
+
+        im:matplotlib.image.AxesImage = ax.images[0]
+
+        ax.set_title('propagation in free-space, simulated')
+        ax.set_xlabel('mm')
+        ax.set_ylabel('propagation (mm)')
+        ax.set_xlim(-width / 4, width / 4)
+
+        if fix_to_red:
+            extent = im.get_extent()
+            print(extent)
+            im.set_extent([extent[0] * 2, extent[1] * 2, extent[2], extent[3]])
+            ax.set_xlim(-width / 2, width / 2)
+
+        return theoretical_scan, width, borders
 
     def _get_total_scan(self, paths):
         scan = np.zeros((len(self.distances), self.scan_pixels))

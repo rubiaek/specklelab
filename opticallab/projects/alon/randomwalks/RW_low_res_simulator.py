@@ -46,7 +46,7 @@ class Simulator(object):
 
         fig, ax = plt.subplots()
         assert isinstance(fig, matplotlib.figure.Figure)
-        fig.canvas.set_window_title('Propagation fig')
+        fig.canvas.manager.set_window_title('Propagation fig')
         z_scanner = ZScanner(prop_distance, 1000, ax)
         self.zs = z_scanner.zs
 

@@ -7,6 +7,10 @@ from matplotlib import pyplot as plt
 from opticallab.projects.alon.randomwalks import analyzewalkinlab2, analyzephotonswalk
 
 
+import os
+os.chdir(r'/media/Windows/Users/Alon/Documents/Uni/Amirim/Results')
+
+
 def plot_blue():
     fig, axes = plt.subplots(2)
     ax = axes[0]
@@ -52,7 +56,7 @@ def plot_red():
              '2020-11-14_02-35-45',
              '2020-11-14_13-00-39']
     distances = [0, 85, 162.5, 205, 265, 350]
-    output_dir = os.path.join(os.getcwd(), 'Figures')
+    output_dir = os.path.join(os.getcwd(), 'ForPaper/Figures')
 
     integration_time = 120
 
@@ -77,14 +81,14 @@ def plot_red():
     axes[0].set_title('')
     axes[1].set_title('')
 
-    fig.savefig('Figures/red.png')
+    fig.savefig('ForPaper/Figures/red.png')
 
     plt.show()
 
 
 def main():
     matplotlib.rc('font', size=16)
-    plot_blue()
+    # plot_blue()
     plot_red()
 
 

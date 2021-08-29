@@ -1,14 +1,17 @@
 import os
 
+import matplotlib.axes
 import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
 
 from opticallab import opticalsimulator
-from opticallab.opticalsimulator import Borders, ZScanner, OpticalSystem, get_borders_around_center
-from opticallab.projects.alon.randomwalks import fitter, walkinlab2
-from opticallab.opticalsimulator.simulations import BesselInitialLight
 from opticallab.devices.slm import lcosphasemask, labslm
+from opticallab.opticalsimulator.freespace import ZScanner
+from opticallab.opticalsimulator.general import Borders, get_borders_around_center
+from opticallab.opticalsimulator.opticalsystem import OpticalSystem
+from opticallab.projects.alon.randomwalks import fitter, walkinlab2
+from opticallab.projects.alon.randomwalks.utils import BesselInitialLight
 
 # results_base_dir = r"C:\Users\Owner\Google Drive\People\Alon"
 
@@ -20,7 +23,7 @@ class Analyzer(object):
     PIXEL_TO_MILLIMETER = 4.8e-3
 
     def __init__(self, basedir, max_distance, dz,
-                 relevant_borders=Borders(170, 81, 214, 293), bessel_alpha=30, bessel_sigma=0.4):
+                 relevant_borders=Borders(170, 81, 214, 293), bessel_alpha=30, bessel_sigma=0.4, z0=0):
         self.dir = basedir
 
         mask = labslm.configs[1]['active_mask_slice']
@@ -34,13 +37,14 @@ class Analyzer(object):
 
         self.results_dir = os.path.abspath(results_dir)
         self.output_dir = os.path.join(self.results_dir, 'analyzed')
-        if not os.path.exists(self.output_dir):
-            os.mkdir(self.output_dir)
+        # if not os.path.exists(self.output_dir):
+        #     os.mkdir(self.output_dir)
 
         self.max_distance = max_distance
         self.dz = dz
+        self.z0 = z0
         self.relevant_borders = relevant_borders
-        self.zs = np.arange(0, max_distance, dz)
+        self.zs = np.arange(self.z0, max_distance, dz)
 
         self.bessel_alpha = bessel_alpha
         self.bessel_sigma = bessel_sigma
@@ -113,8 +117,20 @@ class Analyzer(object):
         im.set_extent((-width / 2, width / 2, self.zs[0], self.zs[-1] + self.dz))
         fig.savefig(os.path.join(self.output_dir, 'propagation.png'))
 
-    def show_theoretical(self):
-        fig, ax = plt.subplots()
+    def plot_propagation(self, ax:matplotlib.axes.Axes):
+        propagation = np.zeros((len(self.zs), self.relevant_borders.height))
+        for i, z in enumerate(self.zs):
+            relevant = self._get_relevant_image(z)
+            averaged = np.mean(relevant, axis=1)
+            propagation[i, :] = averaged
+        ax.set_title('light propagation')
+        ax.set_ylabel('propagation (mm)')
+        im = ax.imshow(propagation, origin='lower', aspect='auto')
+        ax.set_xlabel('mm')
+        width = self.relevant_borders.height * self.PIXEL_TO_MILLIMETER
+        im.set_extent((-width / 2, width / 2, self.zs[0], self.zs[-1] + self.dz))
+
+    def plot_theoretical(self, ax:matplotlib.axes.Axes):
 
         width = self.relevant_borders.height * self.PIXEL_TO_MILLIMETER
         borders = get_borders_around_center(0, 0, width * 2, 1)
@@ -122,6 +138,8 @@ class Analyzer(object):
         y_pixels = 5
 
         alpha_factor = 1  # Weirdly, alpha isn't what it's supposed to be
+
+        print(self.bessel_alpha)
 
         light_source = BesselInitialLight(alpha=self.bessel_alpha * alpha_factor, sigma=self.bessel_sigma,
                                           wavelength=walkinlab2.wavelength)
@@ -135,7 +153,17 @@ class Analyzer(object):
         ax.set_xlabel('mm')
         ax.set_ylabel('propagation (mm)')
         ax.set_xlim(-width / 2, width / 2)
+
+        if self.z0 > 0:
+            ax.set_ylim(bottom=self.z0)
+
+    def show_theoretical(self):
+        fig, ax = plt.subplots()
+
+        self.plot_theoretical(ax)
+
         fig.savefig(os.path.join(self.output_dir, 'simulated.png'))
+
 
     def fit_to_bessel(self, z=0):
         relevant = self._get_relevant_image(z)
@@ -146,7 +174,7 @@ class Analyzer(object):
         def func(x, alpha, sigma, center): return (scipy.special.jv(0, alpha * (x - center)) * np.exp(
             -x ** 2 / (2 * sigma ** 2))) ** 2
 
-        relevant_xs = np.logical_and(xs > 0.01, xs<0.4)
+        relevant_xs = np.logical_and(xs > 0.01, xs < 0.4)
         # relevant_xs = np.logical_and(relevant_xs, intensity < 0.4)  # To avoid taking values where the intensity is in saturation
         # xs = xs[relevant_xs]
         # intensity = intensity[relevant_xs]
