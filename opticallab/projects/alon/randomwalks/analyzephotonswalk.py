@@ -35,7 +35,7 @@ class Analyzer(object):
         self.output_dir = os.path.join(results_base_dir, output_dir)
         self.scan_pixel_size = scan_pixel_size
         self.scan_pixels = scan_pixels
-        self.scan = self._get_total_scan(paths)
+        self.scan, self.singles = self._get_total_scan(paths)
 
         if not light_baseline:
             self.light_baseline = np.min(self.scan)
@@ -78,15 +78,15 @@ class Analyzer(object):
         return im
 
     def plot_single_counts(self, ax: matplotlib.axes.Axes):
-        ax.set_title('light propagation')
-        ax.set_xlabel('x [mm]')
-        ax.set_ylabel('propagation [mm]')
+        # ax.set_title('light propagation')
+        # ax.set_xlabel('x [mm]')
+        # ax.set_ylabel('propagation [mm]')
 
         xs = self.xs - np.mean(self.xs)
         zs = self.distances
         # zs.append(self.max_distance)
 
-        im = ax.pcolormesh(xs, zs, self.scan, shading='nearest', vmin=0)
+        im = ax.pcolormesh(xs, zs, self.singles, shading='nearest', vmin=0)
         return im
 
     def show_propagation_high_res(self):
@@ -174,19 +174,21 @@ class Analyzer(object):
 
     def _get_total_scan(self, paths):
         scan = np.zeros((len(self.distances), self.scan_pixels))
+        singles = np.zeros(scan.shape)
         for i, path in enumerate(paths):
-            scan[i, :] = self._get_scan(path)
-        return scan
+            scan[i, :], singles[i, :] = self._get_scan(path)
+        return scan, singles
 
-    def _get_scan(self, path) -> ScanResult:
+    def _get_scan(self, path) -> (np.ndarray, np.ndarray):
         scan_name = 'bessel.scan'
         scan_path = os.path.join(self.results_dir, path, scan_name)
         results = ScanResult()
         results.loadfrom(scan_path)
-        scan = results.coincidences[:, -1]
+        coincidence = results.coincidences[:, -1]
+        singles = results.single2s[:, -1]
 
         self.xs = results.Y
-        return scan
+        return coincidence, singles
 
 
 def main():

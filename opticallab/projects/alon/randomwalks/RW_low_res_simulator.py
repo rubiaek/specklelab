@@ -9,6 +9,7 @@ import matplotlib.lines
 import numpy as np
 import scipy.special
 from matplotlib import pyplot as plt
+
 from opticallab.opticalsimulator.elements import ZScanner, OpticalSystem, get_borders_around_center
 from opticallab.projects.alon.randomwalks import fitter, walkinlab3
 from opticallab.projects.alon.randomwalks.utils import BesselInitialLight
@@ -37,8 +38,8 @@ class Simulator(object):
         x_pixels = self.pixels
         y_pixels = 5
 
-        alpha = alpha * 2  # Due to 2X telescope
-        alpha = alpha / 2  # Since red light is twice as large as the blue
+        # alpha = alpha * 2  # Due to 2X telescope
+        # alpha = alpha / 2  # Since red light is twice as large as the blue
         wavelength = walkinlab3.wavelength * 2  # Due to SPDC
         self.wavelength = wavelength
         light_source = BesselInitialLight(alpha=alpha, sigma=sigma,
@@ -60,6 +61,10 @@ class Simulator(object):
         self.prop_fig = fig
 
         # self.theoretical_scan *= 1.3  # Ugly patch to make things normalized, (when using window_size)
+
+    def plot_propagation(self, ax: matplotlib.axes.Axes):
+        extent = (self.xs[0], self.xs[-1] + self.pixel_size, 0, self.zs[-1])
+        ax.imshow(self.theoretical_scan, origin='lower', extent=extent, aspect='auto')
 
     def show_propagation(self):
         self.prop_fig.set_visible(True)

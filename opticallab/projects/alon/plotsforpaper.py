@@ -3,11 +3,11 @@ import os
 import matplotlib
 import matplotlib.axes
 from matplotlib import pyplot as plt
+from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 
 from opticallab.projects.alon.randomwalks import analyzewalkinlab2, analyzephotonswalk
+from projects.alon.randomwalks import analyzephotonswalk3
 
-
-import os
 os.chdir(r'/media/Windows/Users/Alon/Documents/Uni/Amirim/Results')
 
 
@@ -26,20 +26,7 @@ def plot_blue():
     analyzer.plot_propagation(axes[0])
     analyzer.plot_theoretical(axes[1])
 
-    ax: matplotlib.axes.Axes = axes[1]
-    ax.set_title('simulation')
-
-    axes[0].set_ylabel('z [mm]')
-    axes[1].set_ylabel('z [mm]')
-
-    axes[0].set_xlabel('x [mm]')
-    axes[1].set_xlabel('x [mm]')
-
-    axes[0].label_outer()
-    axes[1].label_outer()
-
-    axes[0].set_title('')
-    axes[1].set_title('')
+    _set_labels(axes)
 
     # analyzer.fit_to_bessel(z=0)
     # analyzer.show_relevant_area(z=0)
@@ -69,6 +56,26 @@ def plot_red():
     analyzer.plot_propagation(axes[0])
     analyzer.plot_theoretical(axes[1], fix_to_red=True, additional_prop=40)
 
+    _set_labels(axes)
+
+    in_axis = _create_singles_axis(axes[0])
+    analyzer.plot_single_counts(in_axis)
+
+    print(f'mean of singles {analyzer.singles.mean()}, mean of coincidence {analyzer.scan.mean()}')
+
+    fig.savefig('ForPaper/Figures/Fig-red.png')
+
+    plt.show()
+
+
+def _create_singles_axis(ax)->matplotlib.axes.Axes:
+    in_axis: matplotlib.axes.Axes = inset_axes(ax, width="25%", height="25%", loc="lower right", borderpad=0)
+    in_axis.tick_params(labelleft=False, left=False, labelbottom=False, bottom=False)
+    in_axis.set_title("singles", color="w")
+    return in_axis
+
+
+def _set_labels(axes):
     axes[0].set_ylabel('z [mm]')
     axes[1].set_ylabel('z [mm]')
 
@@ -81,7 +88,25 @@ def plot_red():
     axes[0].set_title('')
     axes[1].set_title('')
 
-    fig.savefig('ForPaper/Figures/red.png')
+
+def plot_red_with_prop_old():
+    # TODO: We need a better measurement
+    path = "Bessel3/bessel_with_prop.scan"
+    # path = "Bessel4_2021-08-21_00-12-09__bessel4/bessel_with_prop.scan"
+    analyzer = analyzephotonswalk3.Analyzer(path, 0.3, y0=11.4675)
+
+    fig, axes = plt.subplots(2)
+    analyzer.plot_propagation(axes[0])
+    analyzer.plot_theoretical(axes[1])
+
+    _set_labels(axes)
+
+    in_axis = _create_singles_axis(axes[0])
+    analyzer.plot_single_counts(in_axis)
+
+    # print(f'mean of singles {analyzer.singles.mean()}, mean of coincidence {analyzer.scan.mean()}')
+
+    fig.savefig('ForPaper/Figures/Fig-red-with-prop.png')
 
     plt.show()
 
@@ -90,6 +115,7 @@ def main():
     matplotlib.rc('font', size=16)
     # plot_blue()
     plot_red()
+    # plot_red_with_prop_old()
 
 
 if __name__ == '__main__':
